@@ -1,0 +1,95 @@
+"""Takes the pictures of the README from the real window, with the files of the examples folder and a model that is played by a script:
+
+    python tests/make_pictures.py            all
+    python tests/make_pictures.py check      one
+"""
+import io
+import os
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE)]
+import walk  # noqa: E402
+
+FOLDER, FILES = HERE.parent / "docs", HERE.parent / "examples"
+WIDE, HIGH = 1500, 940
+
+
+def main(only: set):
+    from playwright.sync_api import sync_playwright
+    os.environ["STAGE_MODEL"] = "C:/models/gemma-4-12B.gguf"
+    FOLDER.mkdir(exist_ok=True)
+    port = walk.free(8311)
+    p = walk.server(port, home=tempfile.mkdtemp(prefix="klade_pictures_"))
+    try:
+        with sync_playwright() as play:
+            page = walk.browser(play).new_page(viewport={"width": WIDE, "height": HIGH}, color_scheme="dark")
+            w = walk.Walk(page, f"http://127.0.0.1:{port}/", {f.name: f for f in FILES.iterdir()}, "en", sizes=[(WIDE, HIGH)], themes=[])
+
+            def shot(name, high=HIGH):
+                page.mouse.move(5, 500)
+                page.wait_for_timeout(700)
+                im = Image.open(io.BytesIO(page.screenshot())).convert("RGB").crop((0, 0, WIDE, high))
+                im.quantize(200, dither=Image.Dither.NONE).save(FOLDER / f"{name}.png", optimize=True)
+                print(name, (FOLDER / f"{name}.png").stat().st_size // 1024, "KB")
+
+            def big():
+                page.set_viewport_size({"width": WIDE, "height": HIGH})
+            for name, doing in {k[3:]: v for k, v in globals().items() if k.startswith("of_")}.items():
+                if not only or name in only:
+                    big()
+                    shot(name, doing(w, page) or HIGH)
+    finally:
+        p.kill()
+
+
+def of_start(w, page):
+    w.home()
+    return 640
+
+
+def of_slides(w, page):
+    w.go("summarize", "Annual report 2025.docx")
+    if page.locator(".board .btn.primary").count():
+        page.locator(".board .btn.primary").first.click()
+    page.wait_for_selector(".strip img", timeout=90_000)
+    page.wait_for_function("!document.querySelector('.slides-wait, .strip [data-waiting]')", timeout=90_000)
+    page.wait_for_timeout(2500)
+    return 640
+
+
+def of_check(w, page):
+    w.go("check", "Annual report 2025.docx")
+    w.done(".check-list", 3000)
+
+
+def of_excel(w, page):
+    w.go("excel", "Annual report 2025.docx")
+    w.done(".book", 1500)
+
+
+def of_proofread(w, page):
+    w.helper("proof", "Letter with typing mistakes.docx")
+    page.wait_for_timeout(1500)
+    return 620
+
+
+def of_bank(w, page):
+    w.helper("bank", "Bank statement.csv")
+    page.wait_for_timeout(1000)
+    return 760
+
+
+def of_compare(w, page):
+    w.go("compare", "Annual report 2025 - draft.docx", "Annual report 2025.docx")
+    page.wait_for_timeout(5000)
+    return 620
+
+
+if __name__ == "__main__":
+    main(set(sys.argv[1:]))

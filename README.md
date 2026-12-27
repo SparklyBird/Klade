@@ -1,0 +1,252 @@
+# Klade
+
+[![Tests](https://github.com/SparklyBird/Klade/actions/workflows/tests.yml/badge.svg)](https://github.com/SparklyBird/Klade/actions/workflows/tests.yml)
+
+**Paperwork on your own computer.** Klade turns reports into slides, Word files into Excel, finds mistakes in annual reports, corrects and translates letters, and sorts invoices and bank statements. The AI is a model on your PC, so no document has to leave it.
+
+*Klade* is Latvian for notebook.
+
+![The first page of Klade](docs/start.png)
+
+- **About 20 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit.
+- **Numbers are checked, not trusted.** A small model invents things. Every statement on a slide needs a sentence of the report behind it, with the same numbers. What does not fit is thrown away.
+- **Most jobs need no AI at all:** checking, comparing, converting, matching lists, PDF pages, invoices.
+- **English, Latvian and Russian** window, 12 color themes.
+- **Real Office files come out:** PowerPoint with editable charts, Excel with formulas, Word with tracked changes.
+
+## Examples
+
+All files are in the [examples](examples) folder, so you can try each one. The company in them is invented. The pictures are taken by a script, and the answers of the model in them are scripted too: real ones differ a little each time.
+
+### A report becomes slides
+
+Drop `Annual report 2025.docx` and choose **Slides**. Three pages of text and tables become eight slides. The key numbers, the profit statement and the balance sheet get their own, the growth in percent is calculated by Klade.
+
+![Slides made from an annual report](docs/slides.png)
+
+Then write in the chat what should be different:
+
+| You write | What happens |
+|---|---|
+| Make all titles dark blue | All titles change at once |
+| Shorten slide 6 | The model rewrites the lines, the numbers stay |
+| Add a slide about the new pier | Facts are looked up in the report, each with its sentence |
+| Put this on slide 3 (with a picture from the clipboard) | The picture stands on slide 3 |
+| How many boats were rented out? | "412 boats", with the sentence it is from |
+
+Drop a PowerPoint file of your company beside the report, and the slides get its look.
+
+### Mistakes in an annual report
+
+Drop `Annual report 2025.docx` and choose **Check for mistakes**. It has five mistakes on purpose, and no AI is needed to find them:
+
+| Klade says | Why |
+|---|---|
+| A total does not add up | The rows above *Total current assets* give 77,450, the report says 74,750 |
+| A total does not add up | *Total assets* is wrong because of it |
+| An amount differs from its note | *Trade receivables* are 21,430 in the balance sheet and 20,980 in note 2 |
+| This date does not exist | 31.02.2026 |
+| A typing mistake? | "aproved", maybe "approved" |
+
+![Mistakes in an annual report](docs/check.png)
+
+Type the right number and press **Correct in the Word file**. You get a copy with only that number changed, or your document with a comment at every place.
+
+### Word becomes Excel
+
+Drop `Annual report 2025.docx` and choose **Excel**. Everything stands on one sheet and looks like the Word file. Amounts are real numbers, and totals are formulas:
+
+| | A | B | C | D |
+|---|---|---|---|---|
+| 32 | Turnover | 3 | 286,400 | 251,800 |
+| 33 | Cost of sales | | (171,200) | (156,300) |
+| 34 | **Gross profit** | | `=SUM(C32:C33)` | `=SUM(D32:D33)` |
+
+![A Word report as Excel](docs/excel.png)
+
+### Typing mistakes
+
+Drop `Letter with typing mistakes.docx` and choose **Proofread**. The result is a Word file with tracked changes.
+
+> Before: Teh harbour is open evry day from April to October. Please book your berth at least two days bevore you arrive.
+>
+> After: **The** harbour is open **every** day from April to October. Please book your berth at least two days **before** you arrive.
+
+![Corrections with tracked changes](docs/proofread.png)
+
+What may have been right is only suggested, for example "short-term" instead of "long-term". Without a model Klade looks the words up in a dictionary.
+
+### Where the money went
+
+Drop `Bank statement.csv` and choose **Sort a bank statement**. Every payment gets a category, and the balance at the start plus all payments has to give the balance at the end.
+
+![A bank statement by category](docs/bank.png)
+
+Drop both invoices and the statement together and choose **Paid or not**:
+
+| Invoice | Supplier | Total | State |
+|---|---|---|---|
+| HT-77 | Harbour Tools Ltd | 242.00 | paid on 10.10.2025 |
+| HT-81 | Harbour Tools Ltd | 423.50 | not paid, overdue |
+
+### What changed since the draft
+
+Drop `Annual report 2025 - draft.docx` and `Annual report 2025.docx` and choose **Compare**. Three amounts and six sentences are different.
+
+![Two versions side by side](docs/compare.png)
+
+### More to try
+
+| Files | Job | What comes out |
+|---|---|---|
+| `Rental agreement.docx` | Ask questions: "What is the monthly rent?" | "1,450.00 euro", with the sentence marked on the page |
+| `Rental agreement.docx` | Dates and deadlines | A calendar file: pay by the 5th, end on 07.03.2027 |
+| `Rental agreement.docx` | Hide private data | "Signed by director [Person 1] for [Company 1]" |
+| `Reminder letter.docx` and `Customers.csv` | Letters from a table | Three letters, one for each customer |
+| `Invoice HT-77.docx` and `Invoice HT-81.docx` | Invoice table | Excel with number, dates, net, VAT and total |
+| `Annual report 2025.docx` | Next year's report | The same report for 2026 with an empty column for the new amounts |
+| none | Write a new file: "how to make an apple pie with cinnamon, for 8 people" | A recipe as Word, PDF, Excel or slides |
+
+Every job is described in the [guide](docs/guide.md).
+
+## Start
+
+You need Windows, macOS or Linux and Python 3.10 or newer. Klade is made for Windows: slide pictures and "same as the original" come from PowerPoint, Word and Excel there, or from LibreOffice.
+
+```
+git clone https://github.com/SparklyBird/Klade.git
+cd Klade
+Klade.bat
+```
+
+1. `Klade.bat` (`./klade.sh` on Mac and Linux) creates `.venv`, installs packages and opens the window. Closing the window stops it.
+2. For a model on your PC, run `install-local-model.bat` once.
+3. In Klade open **Settings**, choose **Local model**, paste the path to your `.gguf` file, save. Or choose **Cloud API** and paste a key of OpenAI, Claude, Gemini, OpenRouter, xAI or Groq.
+
+Without any of the two everything works that needs no AI.
+
+The window is Microsoft Edge without tabs, with its own profile. If neither Edge nor Chrome is found, Klade opens as a normal browser tab.
+
+## Local models
+
+Klade opens the `.gguf` file directly with `llama-cpp-python`. No LM Studio, no Ollama, no extra server.
+
+`install-local-model.bat` picks a ready-made GPU build and checks that it works. It needs only the normal NVIDIA driver, no Visual Studio and no CUDA Toolkit. It downloads about 0.6 GB of NVIDIA libraries plus the runtime. Running it again updates.
+
+`test-model.bat` tries a model without the app: drag a `.gguf` file onto it. It loads the model, makes `test-result.pptx` from a built-in sample report, and prints the speed. `test-result.txt` holds what the model was asked and what it answered.
+
+**Which model.** Any `.gguf` that llama.cpp supports. Speed depends on one thing: does it fit in graphics memory? On a 10 GB card, files up to roughly 7.5 GB run fully or almost fully on the GPU. A 13 GB file runs partly on the CPU and is many times slower. `test-everything.bat --only model` shows how a model does with files whose right answers are known.
+
+**A second model for Latvian.** Most small models understand Latvian but invent words when they write it. A model made for the languages of the EU, like EuroLLM 9B Instruct, writes real Latvian, but it calculates and answers worse. So Settings has a second field, "Model for Latvian texts". Klade uses it to translate into Latvian, to correct Latvian and to write new Latvian files. Slides, questions, invoices, the chat and everything that needs facts from a file stay with the first model. Only one of them is in the graphics memory at a time, so a change takes as long as loading it. The field can stay empty.
+
+**GPU layers.** `-1` is automatic: everything if it fits, otherwise as many layers as your free graphics memory holds. If loading fails, Klade retries with fewer. Any other number is used as given. `0` is CPU only.
+
+**Context size** is how much text the model reads per step. The default is 8192.
+
+**Speed.** The model can only write JSON of the right shape. Checking that against a vocabulary of 262,000 entries for every token would take longer than the model itself, so Klade checks the most likely tokens first.
+
+**Thinking models** run with thinking off. It would cost thousands of extra tokens per step.
+
+<details>
+<summary>Installing the runtime by hand</summary>
+
+`install-local-model.bat cuda`, `vulkan` or `cpu` forces one build. The CUDA option runs:
+
+```
+.venv\Scripts\python -m pip install numpy typing-extensions diskcache jinja2 nvidia-cublas-cu12 nvidia-cuda-runtime-cu12
+.venv\Scripts\python -m pip install --upgrade --force-reinstall --no-deps --only-binary=:all: --index-url https://abetlen.github.io/llama-cpp-python/whl/cu125 llama-cpp-python
+```
+
+To compile it yourself you need the CUDA Toolkit and Visual Studio Build Tools:
+
+```
+$env:CMAKE_ARGS = "-DGGML_CUDA=on"        # PowerShell
+.venv\Scripts\python -m pip install --force-reinstall --no-cache-dir --no-binary=llama-cpp-python llama-cpp-python
+```
+
+</details>
+
+## Privacy
+
+- With a local model nothing leaves your computer. With a cloud key the text of your file goes to that company.
+- The server listens on 127.0.0.1 only. There is no account and no statistics.
+- Settings, last files and learned words are in `.klade` in your user folder. An API key is stored there in plain text.
+
+Read the results before you use them. Klade can see whether numbers agree, not whether they are true.
+
+## Project
+
+```
+app/desktop.py     starts the server and the window
+app/server.py      settings, uploads, jobs
+app/chat.py        requests in plain words -> actions
+app/attach.py      files for the chat: clipboard, paths, pictures
+app/recent.py      the last files
+app/readers/       PDF, Word, PowerPoint, Excel, text -> blocks
+app/llm/           local .gguf models, cloud APIs
+app/summarize/     extract, check, plan, pictures
+app/convert/       Word and other documents -> .xlsx and .pdf
+app/check/         mistakes in a report and their correction, two files side by side
+app/helpers/       the office jobs, one file for each
+app/pdf.py         everything about PDF files, on top of PDFium
+app/spelling.py    dictionaries: which words exist, and the usual words of reports
+app/dictionaries/  Latvian (LGPL 2.1), English (MIT and BSD), Russian (BSD), each with its license, and terms.csv to add words of your own
+app/ocr.py         text recognition for scans and photos
+app/styles.py      looks the user gave a name
+app/render/        .pptx and .docx writers
+  look.py            learns the look of an example deck
+  designs.py         the built-in designs
+  pptx_builder.py    composes the slides
+  logo.py            finds the free corner for a logo
+app/tools/         runtime installer, model test, file for pictures
+app/static/        built UI (source in frontend/, React)
+frontend/src/texts.json   the window in Latvian and Russian
+docs/              the guide and the pictures
+examples/          files to try, made by tests/make_examples.py
+tests/
+```
+
+```
+.venv/Scripts/python -m pip install pytest
+.venv/Scripts/python -m pytest tests -q
+.venv/Scripts/python -m app.ocr                     # language files, then set KLADE_TESSDATA to their folder to test scans too
+.venv/Scripts/python tests/demo_server.py 8765      # UI with a fake model, no key needed
+cd frontend && npm install && npm run build         # only after UI changes
+```
+
+**`test-everything.bat`** tests the whole app on your computer without you, in about an hour, and shows how far it is. Close Klade first, because the model needs the graphics memory. Only invented files are used, your last files and settings stay as they are, and nothing is sent anywhere. The answer is `test-report.zip` with a list, what the model wrote, and small pictures of the pages.
+
+| Part | What it does |
+|---|---|
+| `model` | Gives the model from Settings files whose right answers are known: slides, chat, questions, invoices, corrections, translation, private data |
+| `office` | Opens everything Klade makes in Word, Excel and PowerPoint, and compares every formula with what Excel gets |
+| `window` | Opens every page in three languages, 12 themes and five window sizes. Looks for things that stick out, words that are cut off, weak contrast, missing translations, and buttons that were there before and are gone. Then presses the buttons and checks what they did: change a slide, undo, present, stop a job. In the end it clicks 600 times at random |
+| `rules` | All other tests, with new random reports, lists and invoices each time |
+
+`test-everything.bat --only office` runs one part. "LOOK" in the list means that the model answered differently than expected, which can still be right.
+
+`tests/test_everything.py` gives every job every kind of file, about 80 of them: damaged, locked, renamed, empty, huge. It also plays a model that answers nonsense or stops in the middle. A longer run: set `KLADE_ALL=1` and `KLADE_SEEDS=100`. `KLADE_FIRST` is the number of the first random file, so a failure can be repeated.
+
+After a wanted change of the window: `python tests/walk.py en --remember` writes down what every page has now, and `python tests/make_pictures.py` takes the pictures of this page again.
+
+## Troubleshooting
+
+- **"The local model runtime is not installed" or "too old for this model".** Close Klade, run `install-local-model.bat`.
+- **"It works, but only on the CPU".** Same fix. If it falls back to CPU again, update the NVIDIA driver.
+- **Local model is very slow.** Close games and other programs that use graphics memory, or use a smaller model.
+- **Many statements removed.** The model is too weak for this report. Try a stronger one.
+- **No slide pictures.** They need PowerPoint or LibreOffice on this computer.
+- **Word or PowerPoint hangs while Klade draws pages.** Set `KLADE_OFFICE=0`, then only LibreOffice is used.
+- **Window does not open.** Set `KLADE_BROWSER_TAB=1` to use your normal browser. `KLADE_PORT` changes the port (default 8137).
+
+## Built with
+
+[llama.cpp](https://github.com/ggml-org/llama.cpp), [PDFium](https://pdfium.googlesource.com/pdfium/) with [pypdfium2](https://github.com/pypdfium2-team/pypdfium2), [python-docx](https://github.com/python-openxml/python-docx), [python-pptx](https://github.com/scanny/python-pptx), [openpyxl](https://openpyxl.readthedocs.io), [XlsxWriter](https://github.com/jmcnamara/XlsxWriter), [ReportLab](https://www.reportlab.com), [FastAPI](https://github.com/fastapi/fastapi), [React](https://react.dev), [Tesseract](https://github.com/tesseract-ocr/tesseract) with [tesserocr](https://github.com/sirfz/tesserocr), and [spylls](https://github.com/zverok/spylls) with the dictionaries of LibreOffice.
+
+## License
+
+[Personal Use License](LICENSE). Klade is free for personal use at home. You may read, run, change and share it for that.
+
+Not allowed: using it in or for a company, selling it, or making a changed version and selling that. For anything else ask the author first: [github.com/SparklyBird](https://github.com/SparklyBird). This is source-available software, not open source.
+
+Files you make with Klade are yours. Fonts, dictionaries and libraries keep their own licenses, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

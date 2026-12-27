@@ -1,0 +1,190 @@
+"""One invented file of every kind, for the tests that try everything. No name, number or company in them is real."""
+import io
+import zipfile
+from pathlib import Path
+
+import annual_report
+import openpyxl
+from docx import Document as Docx
+from docx.shared import Pt
+from PIL import Image, ImageDraw
+from prints import Print
+from pptx import Presentation
+from pptx.util import Inches
+
+FACTS = ["Revenue grew 12.4% to 48.2 million euros in 2025, driven by strong demand in the Baltic region.", "Customer satisfaction reached 91% in the annual survey.", "Operating costs increased by 5.1% because of higher logistics prices.",
+         "The board expects revenue growth of 8% to 10% in 2026.", "The harbour served 1 240 boats in 2025, 85 more than the year before.", "A new pier was opened on 14.05.2025 and cost 310 000 euros."]
+QUARTERS = [["Quarter", "Revenue (EUR m)"], ["Q1", "10.1"], ["Q2", "11.5"], ["Q3", "12.9"], ["Q4", "13.7"]]
+CONTRACT = ["The fee of 1 450.00 euro is paid by the 5th day of each month.", "The contract ends on 07.03.2027. It can be renewed until 05.02.2027.", "It was signed on 12.03.2024 by director Anna Miller for SIA “Blue Boat”, Reg. No. 40009999991.",
+            "Questions go to anna@blueboat.example or +371 20000001. The office is at Ostas iela 5, Rīga, LV-1000."]
+UBL = """<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+<cbc:ID>SAIL-7</cbc:ID><cbc:IssueDate>2025-10-01</cbc:IssueDate><cbc:DueDate>2025-10-15</cbc:DueDate><cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+<cac:AccountingSupplierParty><cac:Party><cac:PartyName><cbc:Name>Sail Ltd</cbc:Name></cac:PartyName><cac:PartyLegalEntity><cbc:RegistrationName>Sail Ltd</cbc:RegistrationName><cbc:CompanyID>40009999991</cbc:CompanyID></cac:PartyLegalEntity></cac:Party></cac:AccountingSupplierParty>
+<cac:TaxTotal><cbc:TaxAmount currencyID="EUR">21.00</cbc:TaxAmount></cac:TaxTotal>
+<cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount currencyID="EUR">100.00</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="EUR">121.00</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="EUR">121.00</cbc:PayableAmount></cac:LegalMonetaryTotal>
+</Invoice>"""
+CAMT = """<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Id>1</Id><Acct><Id><IBAN>LV00TEST0000000000000</IBAN></Id><Ccy>EUR</Ccy></Acct>
+<Bal><Tp><CdOrPrtry><Cd>OPBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">500.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2025-10-01</Dt></Dt></Bal>
+<Bal><Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp><Amt Ccy="EUR">379.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Dt><Dt>2025-10-31</Dt></Dt></Bal>
+<Ntry><Amt Ccy="EUR">121.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><BookgDt><Dt>2025-10-09</Dt></BookgDt><NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Sail Ltd</Nm></Cdtr></RltdPties><RmtInf><Ustrd>Invoice SAIL-7</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry>
+</Stmt></BkToCstmrStmt></Document>"""
+
+
+def table(doc, rows):
+    t = doc.add_table(len(rows), len(rows[0]))
+    for r, row in enumerate(rows):
+        for c, v in enumerate(row):
+            t.cell(r, c).text = str(v)
+    return t
+
+
+def word(path: Path, title: str, parts: list):
+    """parts: words, ("h", heading) or a table as a list of rows"""
+    d = Docx()
+    d.add_paragraph(title, style="Title")
+    for x in parts:
+        if isinstance(x, tuple):
+            d.add_heading(x[1], 1)
+        elif isinstance(x, list):
+            table(d, x)
+        else:
+            d.add_paragraph(x)
+    d.sections[0].footer.paragraphs[0].text = f"{title}, page"
+    d.save(path)
+
+
+def picture(path: Path, words: list, size=(1240, 900)):
+    im = Image.new("RGB", size, "white")
+    draw = ImageDraw.Draw(im)
+    for i, w in enumerate(words):
+        draw.text((60, 60 + 60 * i), w, fill="black", font_size=32)
+    draw.rectangle((40, 40, size[0] - 40, size[1] - 40), outline="navy", width=4)
+    im.save(path)
+
+
+def pdf(path: Path, pages: list, **more):
+    d = Print()
+    for lines in pages:
+        p = d.page()
+        for i, line in enumerate(lines):
+            p.write((60, 80 + 22 * i), line, size=16 if not i else 11)
+    d.save(path, **more)
+
+
+def make(folder: Path) -> dict:
+    """{short name: file}"""
+    folder.mkdir(parents=True, exist_ok=True)
+    f = lambda name: folder / name
+    annual_report.build().save(f("Gada pārskats 2025.docx"))
+    word(f("Report.docx"), "Annual Report 2025", [("h", "Results"), FACTS[0], FACTS[1], QUARTERS, FACTS[2], ("h", "Outlook"), *FACTS[3:]])
+    word(f("Report draft.docx"), "Annual Report 2025", [("h", "Results"), FACTS[0].replace("48.2", "47.9"), FACTS[1], [*QUARTERS[:4], ["Q4", "13.1"]], ("h", "Outlook"), *FACTS[3:]])
+    word(f("Contract.docx"), "Service contract", [("h", "Payment"), CONTRACT[0], ("h", "End"), *CONTRACT[1:]])
+    word(f("Mistakes.docx"), "Harbour report", ["The harbour recieve 120 boats evry summer.", "In the long-term items stand amounts for later.", "Teh pier was repaired.", "The new flurbiton was painted.", [["Item", "2025"], ["Fees", "12 400"], ["Repairs per yaer", "3 100"]]])
+    for i, (net, vat) in enumerate((("200.00", "42.00"), ("100.00", "21.00")), 1):
+        word(f(f"Invoice {i}.docx"), "Harbour Tools Ltd", ["Reg. No. 40009999991", f"Invoice No: HT-{76 + i}", f"Invoice date: 0{i}.10.2025", "Due date: 20.10.2025", f"Subtotal {net} EUR", f"VAT 21% {vat} EUR", f"Total due {float(net) + float(vat):.2f} EUR"])
+    word(f("Letter.docx"), "Reminder", ["Dear {Customer},", "your invoice of {Amount} EUR has not been paid yet. Please pay it by {Date}.", "Harbour Tools Ltd"])
+    Docx().save(f("Empty.docx"))
+    book = openpyxl.Workbook()
+    for row in (["Date", "Invoice", "Supplier", "Total"], ["01.10.2025", "HT-77", "Harbour Tools Ltd", 242.0], ["02.10.2025", "HT-78", "Harbour Tools Ltd", 121.0], ["05.10.2025", "R-12", "Rope Ltd", 55.5], ["Total", None, None, "=SUM(D2:D4)"]):
+        book.active.append(row)
+    book.create_sheet("Second").append(["Only words here"])
+    book.save(f("Ledger.xlsx"))
+    f("Supplier.csv").write_text("Document;Amount\nHT 77;-242,00\nHT 78;-120,00\nHT 99;-10,00\n", "utf-8")
+    f("Customers.csv").write_text("Customer;Amount;Date\nMorning Ltd;1 250,00;31.01.2026\nEvening Ltd;99,90;15.02.2026\n", "utf-8")
+    f("Statement.csv").write_text('"Date";"Partner";"Details";"Amount";"Debit/Credit"\n"01.10.2025";"";"Opening balance";"1000,00";"K"\n"09.10.2025";"Harbour Tools Ltd";"Invoice HT-77";"242,00";"D"\n"10.10.2025";"RIMI HYPER 12";"PURCHASE";"25,40";"D"\n'
+                                  '"12.10.2025";"SIA Laivu Nams";"Salary";"1500,00";"K"\n"31.10.2025";"";"Closing balance";"2232,60";"K"\n', "utf-8")
+    f("Statement.xml").write_text(CAMT, "utf-8")
+    f("Invoice.xml").write_text(UBL, "utf-8")
+    pdf(f("Report.pdf"), [["Annual Report 2025", *FACTS[:3]], ["Outlook", *FACTS[3:]]])
+    pdf(f("Contract.pdf"), [["Service contract", *CONTRACT[:2]], [CONTRACT[2][:90], CONTRACT[3][:90]]])
+    deck = Presentation()
+    for title, body in (("Harbour in 2025", FACTS[:2]), ("Outlook", FACTS[3:5])):
+        s = deck.slides.add_slide(deck.slide_layouts[1])
+        s.shapes.title.text, s.placeholders[1].text = title, "\n".join(body)
+    s = deck.slides.add_slide(deck.slide_layouts[5])
+    s.shapes.title.text = "Quarters"
+    t = s.shapes.add_table(5, 2, Inches(1), Inches(2), Inches(6), Inches(2)).table
+    for r, row in enumerate(QUARTERS):
+        for c, v in enumerate(row):
+            t.cell(r, c).text = v
+    deck.save(f("Deck.pptx"))
+    f("Notes.txt").write_text("Annual Report 2025\n\n" + "\n\n".join(FACTS), "utf-8")
+    f("Notes.md").write_text("# Annual Report 2025\n\n- " + "\n- ".join(FACTS) + "\n\n| Quarter | Revenue |\n|---|---|\n| Q1 | 10.1 |\n| Q2 | 11.5 |\n", "utf-8")
+    f("Page.html").write_text("<html><head><title>Report</title><script>alert(1)</script></head><body><h1>Annual Report 2025</h1>" + "".join(f"<p>{x}</p>" for x in FACTS) + "<table><tr><th>Quarter</th><th>Revenue</th></tr><tr><td>Q1</td><td>10.1</td></tr></table></body></html>", "utf-8")
+    f("Form.j2").write_text("# {{ title or 'Report 2025' }}\n{% for x in range(3) %}\nThe harbour served {{ x + 10 }} boats on day {{ x + 1 }} of the year.\n{% endfor %}", "utf-8")
+    picture(f("Photo.png"), ["Harbour Tools Ltd", "Invoice No: HT-77", "Total due 242.00 EUR"])
+    picture(f("Photo.jpg"), ["Harbour Tools Ltd", "Second page"])
+    d = Docx()                                                  # everything Word can do that is not a plain paragraph
+    d.add_paragraph("Mixed things", style="Title")
+    d.add_picture(str(f("Photo.png")), Pt(200))
+    p = d.add_paragraph("One word is ")
+    p.add_run("bold").bold = True
+    p.add_run(", tab\there and a number 1 234,56.")
+    t = table(d, [["Name", "2025", "2024"], ["Boats", "10", "8"], ["Piers", "5", "7"], ["Total", "15", "15"]])
+    t.cell(0, 0).merge(t.cell(0, 1))
+    t.cell(1, 1).add_table(1, 1).cell(0, 0).text = "inner"
+    d.add_page_break()
+    d.add_paragraph("Кириллица, ελληνικά, 日本語, emoji 🚢 and “quotes”.")
+    d.save(f("Mixed.docx"))
+    return {p.name: p for p in sorted(folder.iterdir()) if p.is_file()}
+
+
+def broken(folder: Path, good: dict) -> dict:
+    """Files that are damaged, locked, empty, enormous on the inside or not what their name says."""
+    folder.mkdir(parents=True, exist_ok=True)
+    f = lambda name: folder / name
+    for name in ("Report.docx", "Ledger.xlsx", "Deck.pptx", "Report.pdf", "Photo.png"):
+        data, (stem, ext) = good[name].read_bytes(), name.rsplit(".", 1)
+        f(f"half.{ext}").write_bytes(data[:len(data) // 2])
+        f(f"zero.{ext}").write_bytes(b"")
+        f(f"noise.{ext}").write_bytes(data[:4] + bytes(range(256)) * 40)
+    for ext in ("txt", "csv", "md", "html", "xml", "j2"):
+        f(f"zero.{ext}").write_bytes(b"")
+        f(f"noise.{ext}").write_bytes(bytes(range(256)) * 20)
+        f(f"blank.{ext}").write_text(" \n\t\n ", "utf-8")
+    f("utf16.csv").write_text("Name;Amount\nPīrāgs;1,50\nŽagars;2,50\n", "utf-16")
+    f("cp1257.csv").write_bytes("Vārds;Summa\nPīrāgs;1,50\nŽagars;2,50\n".encode("cp1257"))
+    f("bom.csv").write_bytes("\ufeffVārds,Summa\nPīrāgs,1.50\n".encode("utf-8"))
+    f("wide.csv").write_text(";".join(f"c{i}" for i in range(400)) + "\n" + ";".join(str(i) for i in range(400)), "utf-8")
+    f("one cell.csv").write_text("x", "utf-8")
+    f("loop.j2").write_text("{% for i in range(10**9) %}x{% endfor %}", "utf-8")
+    f("wrong.j2").write_text("{{ a.b.c }} {% if %}", "utf-8")
+    f("entity.xml").write_text('<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;"><!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;">]><Invoice>&c;&c;&c;</Invoice>', "utf-8")
+    d = Print()
+    d.page().write((60, 80), "Report")
+    d.save(f("locked.pdf"), "secret")
+    blank = Print()
+    blank.page()
+    blank.save(f("blank.pdf"))
+    f("report.docx").write_bytes(good["Report.pdf"].read_bytes())       # a PDF that was renamed
+    f("a deck.docx").write_bytes(good["Deck.pptx"].read_bytes())
+    f("a book.docx").write_bytes(good["Ledger.xlsx"].read_bytes())
+    f("a word file.xlsx").write_bytes(good["Report.docx"].read_bytes())
+    f("locked.docx").write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(4000))
+    f("words.pdf").write_text("only text", "utf-8")
+    with zipfile.ZipFile(f("bomb.docx"), "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("word/document.xml", b"0" * 300_000_000)
+    book = openpyxl.Workbook()
+    book.active["A1"] = "=1/0"
+    book.active["XFD1048576"] = "far away"
+    book.active["B2"] = "#REF!"
+    book.save(f("far away.xlsx"))
+    openpyxl.Workbook().save(f("empty.xlsx"))
+    Presentation().save(f("empty.pptx"))
+    Image.new("RGB", (1, 1)).save(f("dot.png"))
+    Image.new("RGBA", (30, 9000), (0, 0, 0, 0)).save(f("strip.png"))
+    good_name = good["Report.docx"].read_bytes()
+    f("Ļoti garš nosaukums ar atstarpēm, 'pēdiņām' & zīmēm (1) [2] {3} #4 %20 " .strip() + "ā" * 60 + ".docx").write_bytes(good_name)
+    f("..docx").write_bytes(good_name)
+    return {p.name: p for p in sorted(folder.iterdir()) if p.is_file()}
+
+
+def zipped(files: dict) -> bytes:
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for name, p in files.items():
+            z.write(p, name)
+    return b.getvalue()

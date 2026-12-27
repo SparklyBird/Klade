@@ -1,0 +1,112 @@
+"""What the README promises about the files in the examples folder."""
+import io
+import json
+import re
+from pathlib import Path
+
+import openpyxl
+import pytest
+from docx import Document as Docx
+from test_helpers import act, client, got, run  # noqa: F401 - client is a fixture
+
+from app.convert import pieces
+from app.convert.suit import Read, Suit, make
+
+ROOT = Path(__file__).resolve().parent.parent
+README = (ROOT / "README.md").read_text("utf-8")
+
+
+def files(*names):
+    return [(n, (ROOT / "examples" / n).read_bytes()) for n in names]
+
+
+def test_every_file_and_picture_is_there():
+    for name in re.findall(r"`([^`]+\.(?:docx|csv))`", README):
+        assert (ROOT / "examples" / name).is_file(), name
+    for link in re.findall(r"\]\((?!http)([^)#]+)\)", README + (ROOT / "docs" / "guide.md").read_text("utf-8").replace("../", "")):
+        assert (ROOT / link).exists(), link
+
+
+def test_the_examples_are_what_the_script_writes(tmp_path, monkeypatch):
+    import make_examples
+    monkeypatch.setattr(make_examples, "FOLDER", tmp_path / "x")
+    make_examples.main()
+    text = lambda f: [p.text for p in Docx(f).paragraphs] + [c.text for t in Docx(f).tables for r in t.rows for c in r.cells] if f.suffix == ".docx" else f.read_text("utf-8").split()
+    made = sorted((tmp_path / "x").iterdir())
+    assert [f.name for f in made] == sorted(f.name for f in (ROOT / "examples").iterdir()) and all(text(f) == text(ROOT / "examples" / f.name) for f in made)
+
+
+def test_totals_become_formulas(tmp_path):
+    read = Read.of(pieces.read(ROOT / "examples" / "Annual report 2025.docx", ".docx", tmp_path))
+    make(read, Suit("xlsx", look="word"), None, tmp_path / "x.xlsx")
+    ws = openpyxl.load_workbook(tmp_path / "x.xlsx").worksheets[0]
+    assert ws["A32"].value == "Turnover" and ws["C32"].value == 286400 and ws["C33"].value == -171200 and ws["A34"].value == "Gross profit" and ws["C34"].value == "=SUM(C32:C33)" and "`=SUM(C32:C33)`" in README
+
+
+def test_paid_or_not(client):  # noqa: F811
+    s = run(client, "paid", files("Invoice HT-77.docx", "Invoice HT-81.docx", "Bank statement.csv"))
+    text = json.dumps(s["helper"]["rows"])
+    rows = {r["number"]: r for r in s["helper"]["rows"]}
+    assert (rows["HT-77"]["status"], rows["HT-81"]["status"], rows["HT-81"]["total"]) == ("paid", "late", 423.5) and "2025-10-10" in json.dumps(s["helper"]), text
+
+
+def test_the_bank_statement_adds_up(client):  # noqa: F811
+    h = run(client, "bank", files("Bank statement.csv"))["helper"]
+    assert h["count"] == 6 and "HT-77" in README
+
+
+def test_letters_dates_and_private_data(client):  # noqa: F811
+    s = run(client, "letters", files("Reminder letter.docx", "Customers.csv"))
+    text = "\n".join(p.text for p in Docx(io.BytesIO(got(client, s))).paragraphs)
+    assert text.count("Kind regards") == 3 and "your invoice BH-204 of 160,00 euro was due on 04.10.2025. Please pay it by 31.10.2025." in text and "{" not in text
+    rows = json.dumps(run(client, "dates", files("Rental agreement.docx"))["helper"]["rows"])
+    assert '"monthly": 5' in rows and "2027-03-07" in rows
+    text = "\n".join(p.text for p in Docx(io.BytesIO(got(client, run(client, "hide", files("Rental agreement.docx"))))).paragraphs)
+    assert "by director [Person 1] for [Company 1]" in text and "Anna" not in text and "20000001" not in text
+
+
+def test_two_versions_and_next_year(client):  # noqa: F811
+    from test_helpers import wait
+    parts = files("Annual report 2025 - draft.docx", "Annual report 2025.docx")
+    r = client.post("/api/jobs", data={"options": json.dumps({"mode": "compare"})}, files=[("source" if not i else "others", f) for i, f in enumerate(parts)])
+    a = wait(client, r.json()["id"])["audit"]
+    assert len([n for n in a["numbers"] if n["x"] != n["z"]]) == 3 and "Three amounts and six sentences are different" in README
+    doc = Docx(io.BytesIO(got(client, run(client, "next", files("Annual report 2025.docx")))))
+    assert doc.paragraphs[0].text == "Annual report 2026" and [c.text for c in doc.tables[1].rows[1].cells] == ["Turnover", "3", "", "286,400"]
+
+
+def test_the_letter_with_mistakes(client):  # noqa: F811
+    s = run(client, "proof", files("Letter with typing mistakes.docx"), task="proof")
+    words = {c["to"] for x in s["helper"]["items"] for c in x["changes"]}
+    assert words == {"The", "every", "before", "often", "opened", "receive"}, words
+
+
+@pytest.mark.parametrize("name", ["Klade.bat", "klade.sh", "install-local-model.bat", "test-everything.bat", "docs/guide.md"])
+def test_files_the_readme_names(name):
+    assert (ROOT / name).is_file() and name in README
+
+
+def test_what_the_app_knew_under_its_old_name_moves_along(tmp_path, monkeypatch):
+    from app import config
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    assert config.home() == tmp_path / ".klade" and not (tmp_path / ".klade").exists()
+    (tmp_path / ".tldeck" / "recent").mkdir(parents=True)
+    (tmp_path / ".tldeck" / "settings.json").write_text("{}", "utf-8")
+    assert config.home() == tmp_path / ".klade" and (tmp_path / ".klade" / "settings.json").is_file() and (tmp_path / ".klade" / "recent").is_dir() and not (tmp_path / ".tldeck").exists()
+    (tmp_path / ".tldeck").mkdir()                              # both are there: the new one counts, nothing is lost
+    assert config.home() == tmp_path / ".klade" and (tmp_path / ".tldeck").is_dir()
+    (tmp_path / ".klade").rename(tmp_path / "away")
+
+    def busy(self, to):
+        raise PermissionError("in use")
+    monkeypatch.setattr(Path, "rename", busy)
+    assert config.home() == tmp_path / ".tldeck"                # still open somewhere: next time
+
+
+def test_nothing_is_called_by_its_old_name():
+    """Only the places that take over what was there before."""
+    allowed = {"app/config.py", "app/jobs.py", "frontend/src/moved.js", "tests/everything.py", "tests/test_examples.py", "tests/hands.py"}
+    for f in ROOT.rglob("*"):
+        name = f.relative_to(ROOT).as_posix()
+        if f.is_file() and f.suffix in (".py", ".md", ".jsx", ".js", ".json", ".bat", ".sh", ".yml", ".html", ".css", ".csv") and not re.match(r"\.venv|\.git/|frontend/node_modules|app/static/assets|test-|samples", name) and name not in allowed:
+            assert "tldeck" not in f.read_text("utf-8", "ignore").lower(), name

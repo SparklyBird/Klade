@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.coverage
+frontend/node_modules/
+samples/
+test-result.*
+# app/static is the built UI. It is committed on purpose, so Node is only needed to change the UI.
+test-report/
+test-temp/
+test-report.zip
+report-*.zip
+*.patch
