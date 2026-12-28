@@ -32,7 +32,7 @@ from hands import Hands  # noqa: E402
 SIZES = [(1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1390)]
 THEMES = re.findall(r"\{ id: '(\w+)'", (HERE.parent / "frontend/src/themes.js").read_text("utf-8")) if (HERE.parent / "frontend").is_dir() else []
 # names, units and samples that are the same in every language
-SAME = re.compile(r"^(?:[\d\s.,:;%+\-–−/|x×()€$§°\"'“”…·•=]*|.*\.(?:docx|xlsx|pptx|pdf|csv|xml|txt|md|gguf|png|jpg|html|j2)(?: \(\+\d+\))?|\d+(?:[.,]\d+)? [KMG]?B|(?:PDF|Excel|Word|PowerPoint|XML|BIC|Klade|CSV|Auto|OK|RGB|#[0-9A-F]{6}|PowerPoint \(\.pptx\)|Word \(\.docx\)|(?:PowerPoint|Word|Excel|PDF), \d+ KB|EUR|IBAN|EN|LV|RU|Latviešu|Русский|English|Ctrl K|gemma.*|played-model.*|C:\\.*|A:\\.*)|(?:Claude \(Anthropic\)|OpenAI|Google Gemini|OpenRouter|xAI Grok|Groq|Arial|Calibri|Cambria|Times New Roman|Georgia|Verdana|Tahoma|Segoe UI|Consolas|Nodokļa apgrieztā maksāšana|Tide|Blocks|Ledger|Signal|Meadow|Ember|Slate|Forest|Ocean|Amber|Grid)(?: .*)?)$", re.S)
+SAME = re.compile(r"^(?:[\d\s.,:;%+\-–−/|x×()€$§°\"'“”…·•=]*|.*\.(?:docx|xlsx|pptx|pdf|csv|xml|txt|md|gguf|png|jpg|html|j2)(?: \(\+\d+\))?|\d+(?:[.,]\d+)? [KMG]?B|(?:PDF|Excel|Word|PowerPoint|XML|BIC|Klade|CSV|Auto|OK|RGB|#[0-9A-F]{6}|PowerPoint \(\.pptx\)|Word \(\.docx\)|(?:PowerPoint|Word|Excel|PDF), \d+ KB|EUR|IBAN|EN|LV|RU|Latviešu|Русский|English|Ctrl K|gemma.*|played-model.*|https?:.*|C:\\.*|A:\\.*)|(?:Claude \(Anthropic\)|OpenAI|Google Gemini|OpenRouter|xAI Grok|Groq|Arial|Calibri|Cambria|Times New Roman|Georgia|Verdana|Tahoma|Segoe UI|Consolas|Nodokļa apgrieztā maksāšana|Tide|Blocks|Ledger|Signal|Meadow|Ember|Slate|Forest|Ocean|Amber|Grid)(?: .*)?)$", re.S)
 
 
 KEPT = HERE / "places.json"

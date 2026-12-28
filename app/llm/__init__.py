@@ -1,6 +1,6 @@
 from ..models import ProviderConfig
 from ..util import UserError
-from . import gguf, runtime
+from . import gguf, own, runtime
 from .base import LLM, LLMError
 from .detect import BASE_URLS, PROVIDER_LABELS, detect_provider
 from .local import LocalLLM
@@ -26,6 +26,8 @@ def build_llm(cfg: ProviderConfig) -> LLM:
         raise UserError("Enter an API key in Settings.")
 
     model = (cfg.model or "").strip() or None
+    if provider == "custom":
+        return own.connect(key, model, cfg.base_url)
     if not model:
         try:
             model = pick_default_model(provider, list_models(provider, key, cfg.base_url))
@@ -38,10 +40,7 @@ def build_llm(cfg: ProviderConfig) -> LLM:
         return AnthropicLLM(key, model, cfg.base_url)
     if provider == "gemini":
         return GeminiLLM(key, model, cfg.base_url)
-    base = cfg.base_url or BASE_URLS.get(provider)
-    if not base:
-        raise UserError("Base URL is required for a custom endpoint.")
-    return OpenAICompatLLM(key, model, base, provider)
+    return OpenAICompatLLM(key, model, cfg.base_url or BASE_URLS[provider], provider)
 
 
 __all__ = ["build_llm", "list_models", "pick_default_model", "detect_provider", "PROVIDER_LABELS",

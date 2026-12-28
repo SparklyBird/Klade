@@ -380,7 +380,13 @@ class JobManager:
         deck = Path(job.result["path"])
         out = deck.with_suffix(".pdf")
         if not out.is_file():
-            self.painter.submit(save_pdf, deck, out).result()       # not while PowerPoint draws the preview
+            try:
+                self.painter.submit(save_pdf, deck, out, True).result()     # not while PowerPoint draws the preview
+            except UserError:
+                if deck.suffix.lower() != ".docx":
+                    raise
+                read = Read.of(pieces.read(deck, ".docx", job.workdir, None))       # no Office here: Klade sets the pages itself
+                make(read, Suit("pdf", "own", look="word"), None, out)
         return out
 
     @staticmethod
@@ -1244,7 +1250,7 @@ class JobManager:
                         out.done = [d for d in out.done if not d.startswith(f"{note.split(' color')[0]} on all slides: color")]
                 places = {str(i) for i, s in enumerate(job.plan.sections) if any(s is t for t in out.touched)}
                 entry["slides"], entry["version"] = [n for n, s in enumerate(job.layout, 1) if s["key"] in places], job.version       # the numbers are true for this version only
-            entry.update(done=[d for d in out.done if d], failed=out.failed, answer=out.answer, quote=out.quote, page=out.page, file=out.file, status="done")
+            entry.update(done=[d for d in out.done if d], failed=out.failed, answer=out.answer, quote=out.quote, page=out.page, file=out.file, elsewhere=out.elsewhere, status="done")
             if out.version is None and not out.undo:
                 self._later(job)                                # otherwise it is kept when the new slides are drawn
         except Cancelled:

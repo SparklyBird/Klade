@@ -311,7 +311,7 @@ def summarize(doc: Document, llm: LLM, opts: JobOptions,
     warnings = []
     index = SourceIndex(doc)
     chunk_tokens = 10_000 if llm.context_tokens >= 100_000 else \
-        max(1500, llm.context_tokens - llm.max_output_tokens - 1500)
+        max(1500, min(10_000, llm.context_tokens - llm.max_output_tokens - 1500))
     chunks = build_chunks(doc, chunk_tokens, _chars_per_token(doc, llm))
     if not chunks:
         raise UserError("The document has no readable text.")

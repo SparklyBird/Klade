@@ -9,7 +9,7 @@ PROVIDER_LABELS = {
     "openrouter": "OpenRouter",
     "xai": "xAI Grok",
     "groq": "Groq",
-    "custom": "Custom OpenAI-compatible endpoint",
+    "custom": "Own server",
 }
 
 BASE_URLS = {

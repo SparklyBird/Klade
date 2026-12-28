@@ -20,6 +20,8 @@ NAMES = {"header_fill": "Header color", "header_ink": "Header text", "band": "St
          "total_fill": "Total row", "total_ink": "Total text", "size": "Text size", "header_size": "Header size", "title_size": "Title size"}
 TESTS = ("above", "below", "negative", "equals", "contains", "empty")
 MOST_TABLES, MOST_COLUMNS = 40, 14
+_NEW = re.compile(r"\b(charts?|graphs?|diagrams?|summar\w+|new (?:table|sheet|column|list)\w*|(?:make|create|add|draw|build) (?:me )?(?:a|an|one|another) (?:\w+ )?(?:table|sheet|list|column)"
+                  r"|diagramm\w*|grafik\w*|kopsavilkum\w*|jaun\w+ (?:tabul|lap|kolonn|sarakst)\w*|график\w*|диаграмм\w*|сводк\w*|нов\w+ (?:таблиц|лист|столб|спис)\w*)\b", re.I)
 
 SYSTEM = f"""You change how an Excel workbook or a PDF looks. It was made from the user's document. Answer with the list of actions that does exactly what was asked, nothing more. The app carries them out.
 
@@ -42,6 +44,7 @@ ACTIONS
 - rename: a sheet. table: t1, t2. name: the new name.
 - sheets: "tables" = one sheet for each table, "one" = everything on one sheet like in the document.
 - undo: takes the last change back.
+- new: it wants something that is not there yet: a new table, a chart, a summary, other columns, only a part of the document. The app makes a new file for that.
 - cannot: it changes words or numbers of the document, nothing above fits, or the request is unclear. why: one short sentence.
 
 RULES
@@ -55,6 +58,7 @@ header black with white text, no stripes -> {{"actions":[{{"do":"color","what":"
 all amounts over 1000 red in the first table (c4 is Amount) -> {{"actions":[{{"do":"mark","table":"t1","column":"c4","test":"above","value":"1000","color":"red"}}]}}
 justify all the text, but not the tables -> {{"actions":[{{"do":"text","as":"justify"}}]}}
 two decimals for the price and lines around every cell (t2 c3 is Price) -> {{"actions":[{{"do":"column","table":"t2","column":"c3","set":"decimals","value":"2"}},{{"do":"lines","as":"grid"}}]}}
+a table for every department with its people -> {{"actions":[{{"do":"new"}}]}}
 change the total to 500 -> {{"actions":[{{"do":"cannot","why":"I only change the look. Correct the number in the Word file or in Excel."}}]}}"""
 
 EXAMPLE = """
@@ -84,7 +88,7 @@ def _schema(tables: list, files: list) -> dict:
         "text": {"as": {"enum": ["justify", "left", "center", "right", "document"]}}, "headings": {"as": {"enum": ["left", "center", "right"]}},
         "table_header": {"as": {"enum": ["left", "center", "column"]}}, "switch": dict(what={"enum": list(SWITCHES)}, on={"enum": ["yes", "no"]}),
         "negative": {"as": {"enum": ["minus", "red", "brackets"]}}, "totals": {"as": {"enum": ["none", "thin", "double"]}},
-        "sheets": {"as": {"enum": ["tables", "one"]}}, "unmark": {}, "undo": {}, "cannot": dict(why=word)}
+        "sheets": {"as": {"enum": ["tables", "one"]}}, "unmark": {}, "undo": {}, "new": {}, "cannot": dict(why=word)}
     if some:
         kinds["column"] = dict(table={"enum": some}, column={"enum": columns}, set={"enum": ["decimals", "unit"]}, value=word)
         kinds["mark"] = dict(table={"enum": ["all", *some]}, column={"enum": ["all", *columns]}, test={"enum": list(TESTS)}, value=word, color=word)
@@ -101,9 +105,10 @@ class Tailor:
         self.read, self.suit, self.llm, self.progress, self.workdir = read, suit, llm, progress, workdir
         self.files = {k: f for k, f in (files or {}).items() if f.path.suffix.lower() in (".xlsx", ".xlsm")}
         self.tables = read.tables[:MOST_TABLES]
-        self.out, self.before = Outcome(), suit
+        self.out, self.before, self.request = Outcome(), suit, ""
 
     def run(self, request: str) -> Outcome:
+        self.request = request
         self.progress("Reading your request")
         shown = "\n".join(f"t{i + 1} \"{self.name(t)}\": " + ", ".join(f"c{c + 1} {(h or 'without name')[:28]}{' (numbers)' if t.columns[c].kind == 'number' else ''}" for c, h in enumerate(t.heads[:MOST_COLUMNS]))
                           for i, t in enumerate(self.tables)) or "none"
@@ -312,7 +317,13 @@ class Tailor:
     def do_undo(self, a):
         self.out.undo = True
 
+    def do_new(self, a):
+        self.out.elsewhere = "write"
+        raise Refused("This chat changes only the look. A new file from the same document can have that.")
+
     def do_cannot(self, a):
+        if _NEW.search(self.request):                           # a small model says no where the other job could do it
+            return self.do_new(a)
         raise Refused(str(a.get("why") or "I cannot do that.")[:300])
 
 

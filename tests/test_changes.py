@@ -115,12 +115,12 @@ def test_only_the_newest_are_kept_and_damage_does_no_harm(client, made, monkeypa
 
 
 def test_pdf(client, made, monkeypatch):
-    def save(deck, out):
+    def save(deck, out, wanted):
         out.write_bytes(b"%PDF-1.7 " + deck.name.encode())
     monkeypatch.setattr(jobs, "save_pdf", save)
     r = client.get(f"/api/jobs/{made['id']}/download?format=pdf")
     assert r.content.startswith(b"%PDF") and ".pdf" in r.headers["content-disposition"]
-    monkeypatch.setattr(jobs, "save_pdf", lambda deck, out: (_ for _ in ()).throw(jobs.UserError("A PDF needs PowerPoint")))
+    monkeypatch.setattr(jobs, "save_pdf", lambda *_: (_ for _ in ()).throw(jobs.UserError("A PDF needs PowerPoint")))
     client.post(f"/api/jobs/{made['id']}/edit", json={"do": "text", "slide": 1, "line": "title", "text": "New"})
     r = client.get(f"/api/jobs/{made['id']}/download?format=pdf")
     assert r.status_code == 400 and "PowerPoint" in r.json()["detail"]

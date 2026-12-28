@@ -35,7 +35,7 @@ const OFFICE = {
 /** An example in the language of the window. One that ends with a space goes on with the user's own words. */
 const spoken = (t) => (t.endsWith(' ') ? translated(`${t.trim()} …`).replace(/\s*(\.\.\.|…)$/, ' ') : translated(t))
 
-function Reply({ entry, now, onOpenSlide }) {
+function Reply({ entry, now, onOpenSlide, onNew }) {
   if (entry.status === 'working') {
     return (
       <p className="reply working" role="status">
@@ -73,6 +73,13 @@ function Reply({ entry, now, onOpenSlide }) {
           </li>
         ))}
       </ul>
+      {entry.elsewhere === 'write' && (
+        <p className="reply-slides">
+          <button type="button" className="btn ghost" onClick={() => onNew(entry.text)}>
+            Write a new file
+          </button>
+        </p>
+      )}
       {entry.slides.length > 0 && entry.version === now && (
         <p className="reply-slides">
           {entry.slides.slice(0, 6).map((n) => (
@@ -142,7 +149,7 @@ function Grip({ onWidth }) {
 }
 
 /** Changes to the slides in plain words. */
-export default function Chat({ job, ready, shown, onOpenSettings, opened, partName, onOpenSlide, onSend, onStop, onUndo, error, onHide, onWidth, converting, cloud, office }) {
+export default function Chat({ job, ready, shown, onOpenSettings, opened, partName, onOpenSlide, onNew, onSend, onStop, onUndo, error, onHide, onWidth, converting, cloud, office }) {
   const [text, setText] = useState('')
   const [files, setFiles] = useState([])
   const [trouble, setTrouble] = useState([])
@@ -310,7 +317,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
               <Files files={e.files} />
               <p translate="no">{e.text}</p>
             </div>
-            <Reply entry={e} now={job.version} onOpenSlide={onOpenSlide} />
+            <Reply entry={e} now={job.version} onOpenSlide={onOpenSlide} onNew={onNew} />
           </article>
         ))}
         <div ref={end} />

@@ -1,8 +1,11 @@
+import io
 import json
 from pathlib import Path
 
 import pytest
 from docx import Document as Docx
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from PIL import Image
 from pptx import Presentation
 
 from app.content import Block, Document
@@ -13,6 +16,7 @@ from app.llm.remote import pick_default_model
 from app.models import JobOptions
 from app.readers import parse_text, read_document
 from app.render import blocks_to_plan, build_docx, build_pptx
+from app.render.plan import Item, Plan, Section
 from app.summarize import summarize
 from app.summarize.chunking import build_chunks
 from app.summarize.verify import SourceIndex, check_figure, check_point
@@ -42,7 +46,7 @@ def test_pick_default_model():
     assert pick_default_model("anthropic", ["claude-haiku-5-5", "claude-sonnet-5-5"]) == "claude-sonnet-5-5"
     assert pick_default_model("openai", ["gpt-5-mini", "gpt-4o", "gpt-5", "text-embedding-3"]) == "gpt-5"
     assert pick_default_model("gemini", ["gemini-2.5-flash", "gemini-3.7-flash", "gemini-3.7-flash-lite"]) == "gemini-3.7-flash"
-    assert pick_default_model("groq", ["x"]) is None
+    assert pick_default_model("groq", ["x"]) == "x" and pick_default_model("groq", []) is None
 
 
 def test_model_path_accepts_copy_as_path(tmp_path):
@@ -215,6 +219,28 @@ def test_docx_uses_template_style(sample_pptx, template_docx, tmp_path):
     assert "Title" in styles and "Heading 1" in styles
     assert "Baltic demand is strong" in text and "Mention the Baltic launch." in text
     assert d.tables and d.tables[0].cell(1, 0).text == "Revenue"
+
+
+def _picture(kind, mode="RGB"):
+    out = io.BytesIO()
+    Image.new(mode, (300, 200), 120).save(out, kind)
+    return out.getvalue()
+
+
+def test_what_stands_beside_the_text_of_a_slide_is_in_a_word_file_too(tmp_path):
+    """A table or a chart beside the text was taken for a picture: "An embedded image could not be inserted", and the table was gone."""
+    table = Item("table", rows=[["Pin", "Name", "Goes to"], ["1", "TXD", "U2"], ["Total", "", "8"]], text="Pins of U1", strong=["Total"])
+    chart = Item("chart", chart={"type": "bar", "title": "Current", "unit": "mA", "categories": ["U1", "U2"], "series": [{"name": "2025", "values": [12.5, None]}]})
+    kinds = {"webp": _picture("WEBP"), "jpg": _picture("JPEG", "CMYK"), "png": _picture("PNG"), "svg": b"<svg/>"}
+    plan = Plan("T", sections=[Section("A", picture=table), Section("B", picture=chart), *(Section(k, picture=Item("image", f"Picture {k}", image=v, image_ext=k)) for k, v in kinds.items())])
+    info = build_docx(plan, None, tmp_path / "o.docx")
+    d = Docx(tmp_path / "o.docx")
+    assert [[c.text for c in r.cells] for r in d.tables[0].rows] == table.rows and d.tables[0].cell(2, 0).paragraphs[0].runs[-1].bold
+    assert [c.text for c in d.tables[1].rows[1].cells] == ["2025", "12.5", ""]
+    assert d.tables[1].cell(1, 1).paragraphs[0].alignment == WD_ALIGN_PARAGRAPH.RIGHT and d.tables[0].cell(1, 1).paragraphs[0].alignment is None
+    text = [p.text for p in d.paragraphs]
+    assert "Pins of U1" in text and "Current, mA" in text and "Picture webp" in text and "Picture svg" not in text
+    assert len(d.inline_shapes) == 3 and info["warnings"] == ["Charts are written as data tables in Word output.", "An embedded image (svg) could not be read and was skipped."]
 
 
 @pytest.mark.parametrize("src,style,kind", [

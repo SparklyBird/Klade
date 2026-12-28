@@ -179,6 +179,7 @@ class Outcome:
     page: Optional[int] = None
     file: str = ""                              # the attached file the quote is from
     touched: list = field(default_factory=list)      # sections that changed, to show them afterwards
+    elsewhere: str = ""                         # another job of Klade that can do it
 
 
 def _object(**fields) -> dict:

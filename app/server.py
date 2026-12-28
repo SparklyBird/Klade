@@ -245,7 +245,7 @@ def _mask(key: str) -> str:
 def _view(d: dict) -> dict:
     key = d.get("apiKey", "")
     det = detect_provider(key) if key else None
-    prov = d.get("provider") or det
+    prov = d.get("provider") or ("custom" if d.get("baseUrl") else det)
     return {"mode": d.get("mode", "api"), "hasKey": bool(key), "apiKeyMasked": _mask(key),
             "detectedProvider": det, "provider": d.get("provider"),
             "providerLabel": PROVIDER_LABELS.get(prov) if prov else None, "model": d.get("model"),

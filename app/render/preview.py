@@ -83,6 +83,31 @@ try {
 _OFFICE_PDF = {".pptx": _PDF, ".xlsx": _EXCEL_PDF, ".xlsm": _EXCEL_PDF}
 
 
+# What comes with a Mac. These programs show themselves while they work and a Mac asks once whether Klade may use them, so
+# only when somebody wants a PDF, never for the pictures.
+_MAC = """
+on run argv
+  set theInput to POSIX file (item 1 of argv)
+  set theOutput to POSIX file (item 2 of argv)
+  set wasOpen to application "{app}" is running
+  with timeout of 90 seconds
+    tell application "{app}"
+      set theFile to open theInput
+      try
+        export theFile to theOutput as PDF
+      on error theReason
+        close theFile saving no
+        error theReason
+      end try
+      close theFile saving no
+      if not wasOpen then quit
+    end tell
+  end timeout
+end run
+"""
+_MAC_APPS = {".docx": "Pages", ".pptx": "Keynote"}
+
+
 def _office() -> bool:
     """KLADE_OFFICE=0 leaves Office alone, for the tests and for a PC where it hangs."""
     return sys.platform == "win32" and os.getenv("KLADE_OFFICE", "1") != "0"
@@ -131,8 +156,22 @@ def _with_libreoffice(deck: Path, out: Path, only, wide: int) -> bool:
     return True
 
 
-def save_pdf(deck: Path, out: Path):
-    """Office saves it, or LibreOffice. The same programs draw the previews."""
+def _with_mac(deck: Path, out: Path) -> bool:
+    app = _MAC_APPS.get(deck.suffix.lower())
+    if sys.platform != "darwin" or os.getenv("KLADE_OFFICE", "1") == "0" or not app or not Path(f"/Applications/{app}.app").exists():
+        return False
+    try:
+        r = subprocess.run(["osascript", "-e", _MAC.replace("{app}", app), str(deck), str(out)], capture_output=True, text=True, errors="replace", timeout=100)
+    except subprocess.TimeoutExpired:
+        log.info("PDF with %s: no answer", app)
+        return False
+    if r.returncode or not out.is_file():
+        log.info("PDF with %s: %s", app, (r.stderr or r.stdout).strip()[:300])
+    return r.returncode == 0 and out.is_file()
+
+
+def save_pdf(deck: Path, out: Path, wanted: bool = False):
+    """Office saves it, or LibreOffice. The same programs draw the previews. wanted: somebody asked for this very file."""
     try:
         if _office():
             r = _run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", _OFFICE_PDF.get(deck.suffix.lower(), _WORD_PDF)], KLADE_DECK=str(deck), KLADE_OUT=str(out))
@@ -148,9 +187,12 @@ def save_pdf(deck: Path, out: Path):
                     shutil.copyfile(made, out)
                     return
                 log.info("PDF with LibreOffice: %s", (r.stderr or r.stdout).strip()[:300])
+        if wanted and _with_mac(deck, out):
+            return
     except (OSError, subprocess.SubprocessError) as e:
         log.info("PDF failed: %s", e)
-    raise UserError("A PDF needs PowerPoint or LibreOffice on this PC. Neither of them could save one.")
+    raise UserError("A PDF of slides needs Keynote or LibreOffice on this Mac. LibreOffice is free, from libreoffice.org." if sys.platform == "darwin" else
+                    "A PDF of slides needs PowerPoint or LibreOffice on this PC. LibreOffice is free, from libreoffice.org.")
 
 
 def draw_slides(deck: Path, out: Path, only=None, wide: int = WIDE) -> list:

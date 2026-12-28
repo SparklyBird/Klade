@@ -26,7 +26,9 @@ def alone():
     def offline(*a, **k):
         raise UserError("The download did not work: no connection")
 
-    def nobody(*a, **k):
+    def nobody(provider, *a, **k):
+        if provider == "custom":                                # an own server on this PC needs no connection
+            return ["played-model:Q4_K_M"]
         raise LLMError("No connection.")
 
     config.OUTPUT = home / "Documents"

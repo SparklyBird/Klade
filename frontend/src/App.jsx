@@ -115,7 +115,7 @@ function engineOf(s) {
       : { ready: false, label: 'Set up AI', detail: '', text: '' }
   }
   if (s.hasKey || s.baseUrl) {
-    const label = s.providerLabel || 'Custom endpoint'
+    const label = s.providerLabel || 'Own server'
     return { ready: true, label, detail: s.model || '', text: s.model ? `${label}, ${s.model}` : label }
   }
   return { ready: false, label: 'Set up AI', detail: '', text: '' }
@@ -464,6 +464,13 @@ export default function App() {
     if (next === 'convert' && source && isAllowed(source, BOOK_EXTS)) setSuit((s) => ({ ...s, kind: 'pdf' }))
     setMode(next)
     writePref('klade.mode', next)
+  }
+
+  /** A wish of the chat that needs a new file: the same document and the same words, only the button is left to press. */
+  function writeNew(request) {
+    const output = job && job.suit ? job.suit.kind : 'docx'
+    changeMode('write', true)
+    setWish({ ...DEFAULT_WISH, request, output })
   }
 
   /** more: the other files, when several were chosen */
@@ -1233,6 +1240,7 @@ export default function App() {
         opened={opened}
         partName={PARTS[part].name}
         onOpenSlide={setOpened}
+        onNew={writeNew}
         onSend={ask}
         onStop={() => api.stopChat(job.id).catch(() => {})}
         onUndo={undo}

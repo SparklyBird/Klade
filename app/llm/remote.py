@@ -8,6 +8,7 @@ import httpx
 
 from .. import config
 from ..util import redact
+from . import own
 from .base import LLM, LLMError
 from .detect import BASE_URLS, PROVIDER_LABELS
 
@@ -86,7 +87,6 @@ class OpenAICompatLLM(LLM):
         self.key, self.model, self.provider = key, model, provider
         self.name = provider
         self.base = base_url.rstrip("/")
-        self.is_local = provider == "custom"
 
     def complete(self, system, user, max_tokens, schema=None, images=()):
         content = [{"type": "text", "text": user}, *({"type": "image_url", "image_url": {"url": "data:image/png;base64," + _b64(i)}} for i in images)]
@@ -149,9 +149,9 @@ class GeminiLLM(LLM):
 
 def list_models(provider: str, key: str, base_url: Optional[str] = None) -> list:
     """Also serves as a live key check."""
+    if provider == "custom":
+        return [m["id"] for m in own.look(own.address(base_url or ""), key) if m["talks"]]
     base = (base_url or BASE_URLS.get(provider, "")).rstrip("/")
-    if not base:
-        raise LLMError("Base URL is required for a custom endpoint.")
     if provider == "anthropic":
         h = {"x-api-key": key, "anthropic-version": "2023-06-01"}
         url = base + "/v1/models?limit=1000"
@@ -176,10 +176,14 @@ _EXCLUDE = re.compile(r"embed|tts|whisper|audio|image|realtime|moderation|transc
 
 
 def _vkey(s: str):
-    return tuple(int(x) for x in re.findall(r"\d+", s)[:4]) or (0,)
+    """The version first. Long numbers are dates, and those of an older version say nothing: "x-4-20250514" is older than "x-4-5"."""
+    numbers = [int(x) for x in re.findall(r"\d+", s)[:4]]
+    return tuple(n for n in numbers if n < 100) or (0,), tuple(n for n in numbers if n >= 100)
 
 
 def pick_default_model(provider: str, ids: list) -> Optional[str]:
+    if provider == "custom" or len(ids) == 1:
+        return ids[0] if ids else None                          # the one that runs stands first
     ids = [i for i in ids if not _EXCLUDE.search(i)]
     pref = config.DEFAULT_MODELS.get(provider)
     if pref and pref in ids:
@@ -190,6 +194,12 @@ def pick_default_model(provider: str, ids: list) -> Optional[str]:
         c = [i for i in ids if i.startswith("gpt-") and not re.search(r"mini|nano", i)] or ids
     elif provider == "gemini":
         c = [i for i in ids if "flash" in i and "lite" not in i] or ids
+    elif provider == "openrouter":
+        return "openrouter/auto" if "openrouter/auto" in ids else pref
+    elif provider == "groq":                                    # open models of many companies: the largest one
+        return max(ids, key=lambda i: max((int(n) for n in re.findall(r"(\d+)b\b", i.lower())), default=0), default=pref)
+    elif provider == "xai":
+        c = [i for i in ids if i.startswith("grok") and not re.search(r"mini|build|imagine", i)] or ids
     else:
         return pref
     return max(c, key=_vkey) if c else pref

@@ -40,7 +40,7 @@ Blocks of the file:
 Rules:
 - Write in the language of the wish, unless it names another one.
 - Do what was asked, completely and ready to use. No introduction about yourself, no closing remarks, no placeholders unless personal details are missing: those go in brackets like [name].
-- Plain text only, no markdown.
+- Plain text only, no markdown. Charts and drawings are not possible, give the same facts as a table.
 - Be careful with facts. What you do not know for sure, leave out. Never invent sources, laws, prices or people.
 - Reply with ONE JSON object only."""
 

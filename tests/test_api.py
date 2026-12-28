@@ -3,6 +3,7 @@ import json
 import os
 import stat
 import time
+from pathlib import Path
 
 import pytest
 from docx import Document as Docx
@@ -12,6 +13,7 @@ from pptx import Presentation
 import app.jobs as jobs
 import app.server as server
 from app.llm import LLMError
+from app.util import UserError
 
 from conftest import FACTS, FakeLLM
 from test_local import write_gguf
@@ -218,6 +220,47 @@ def test_summarize_with_docx_style_gives_docx(client, sample_docx, template_docx
     d = Docx(io.BytesIO(client.get(f"/api/jobs/{j['id']}/download").content))
     assert d.sections[0].header.paragraphs[0].text == "ACME Confidential"
     assert any("12.4%" in p.text for p in d.paragraphs)
+
+
+def test_a_word_file_becomes_a_pdf_without_any_office(client, sample_docx, template_docx, monkeypatch):
+    """A Mac without Word and LibreOffice: "A PDF needs PowerPoint or LibreOffice on this PC"."""
+    from app import pdf
+    from app.render import preview
+    monkeypatch.setattr(preview, "find_libreoffice", lambda: None)
+    monkeypatch.setenv("KLADE_OFFICE", "0")
+    j = wait(client, post(client, source=sample_docx, style=template_docx).json()["id"])
+    r = client.get(f"/api/jobs/{j['id']}/download?format=pdf")
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    with pdf.open(r.content) as pages:
+        assert "12.4%" in "".join(p.text() for p in pages)
+    for system, name in (("linux", "PowerPoint"), ("darwin", "Keynote")):
+        monkeypatch.setattr(preview.sys, "platform", system)
+        with pytest.raises(UserError, match=name):
+            preview.save_pdf(sample_docx.with_suffix(".pptx"), sample_docx.with_suffix(".pdf"), True)
+
+
+def test_a_mac_asks_its_own_programs_only_when_a_pdf_is_wanted(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from app.render import preview
+    asked = []
+
+    def run(command, **k):
+        asked.append(command)
+        Path(command[-1]).write_bytes(b"%PDF")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+    monkeypatch.setattr(preview.sys, "platform", "darwin")
+    monkeypatch.setattr(preview, "find_libreoffice", lambda: None)
+    monkeypatch.setattr(preview.Path, "exists", lambda self: True)
+    monkeypatch.setattr(preview.subprocess, "run", run)
+    monkeypatch.delenv("KLADE_OFFICE", raising=False)
+    with pytest.raises(UserError):
+        preview.save_pdf(tmp_path / "a.docx", tmp_path / "a.pdf")
+    assert not asked
+    preview.save_pdf(tmp_path / "a.docx", tmp_path / "a.pdf", True)
+    preview.save_pdf(tmp_path / "a.pptx", tmp_path / "b.pdf", True)
+    assert [("Pages" in c[2], "Keynote" in c[2], c[3].endswith(e)) for c, e in zip(asked, (".docx", ".pptx"))] == [(True, False, True), (False, True, True)]
+    with pytest.raises(UserError):
+        preview.save_pdf(tmp_path / "a.xlsx", tmp_path / "c.pdf", True)
 
 
 def test_pasted_text(client):

@@ -10,7 +10,7 @@ const PROVIDERS = [
   ['openrouter', 'OpenRouter'],
   ['xai', 'xAI Grok'],
   ['groq', 'Groq'],
-  ['custom', 'Custom OpenAI-compatible endpoint'],
+  ['custom', 'Own server: LM Studio, Ollama, llama.cpp'],
 ]
 
 const initial = (s) => ({
@@ -130,8 +130,14 @@ export default function SettingsDialog({ open, settings, onClose, onSaved }) {
         baseUrl: f.baseUrl.trim() || null,
       })
       setModels(r.models || [])
+      if (r.provider === 'custom') {
+        // the field stays empty, so Klade takes whatever runs there next time too
+        const name = f.model.trim() || r.defaultModel
+        setKeyCheck(name ? { ok: true, text: `The server answers. Klade uses ${name}.` } : { ok: false, text: 'The server has no model yet. Load one there and try again.' })
+        return
+      }
       if (!f.model && r.defaultModel) set({ model: r.defaultModel })
-      setKeyCheck({ ok: true, text: `Key works. ${r.models.length} models available.` })
+      setKeyCheck({ ok: true, text: r.models.length === 1 ? 'Key works. 1 model available.' : `Key works. ${r.models.length} models available.` })
     } catch (e) {
       setKeyCheck({ ok: false, text: e.message })
     } finally {
@@ -180,6 +186,7 @@ export default function SettingsDialog({ open, settings, onClose, onSaved }) {
 
   const apiOff = f.mode !== 'api'
   const localOff = f.mode !== 'local'
+  const own = f.provider === 'custom' || (!f.provider && !!f.baseUrl.trim())
   const canCheck = !apiOff && !checking && (f.apiKey.trim() || settings?.hasKey || f.baseUrl.trim())
 
   return (
@@ -236,7 +243,11 @@ export default function SettingsDialog({ open, settings, onClose, onSaved }) {
               <Eye off={showKey} />
             </button>
           </div>
-          {!chip && <p className="note">Works with OpenAI, Claude, Gemini, OpenRouter, xAI and Groq.</p>}
+          {!chip && (
+            <p className="note">
+              {own ? 'Your own server usually needs no key, only its address under Advanced.' : 'Works with OpenAI, Claude, Gemini, OpenRouter, xAI and Groq.'}
+            </p>
+          )}
           {chip && (
             <p className="notice" data-tone={chip.tone}>
               {chip.tone === 'ok' ? <Check width={16} height={16} /> : <Alert width={16} height={16} />}
@@ -245,7 +256,7 @@ export default function SettingsDialog({ open, settings, onClose, onSaved }) {
           )}
           <div className="row">
             <button type="button" className="btn ghost" disabled={!canCheck} onClick={checkKey}>
-              {checking ? 'Checking' : 'Check key'}
+              {checking ? 'Checking' : own ? 'Check server' : 'Check key'}
             </button>
             {settings?.hasKey && !f.clearKey && !f.apiKey.trim() && (
               <button type="button" className="link" onClick={() => set({ clearKey: true })}>
@@ -292,8 +303,9 @@ export default function SettingsDialog({ open, settings, onClose, onSaved }) {
               <label className="field">
                 <span className="label">Base URL</span>
                 <input
-                  type="url"
-                  placeholder="Only for Ollama, LM Studio or other servers"
+                  type="text"
+                  inputMode="url"
+                  placeholder={own ? 'http://127.0.0.1:8000/v1' : 'Only for Ollama, LM Studio or other servers'}
                   spellCheck={false}
                   value={f.baseUrl}
                   onChange={(e) => set({ baseUrl: e.target.value })}

@@ -166,9 +166,11 @@ Klade.bat
 
 1. `Klade.bat` (`./klade.sh` on Mac and Linux) creates `.venv`, installs packages and opens the window. Closing the window stops it.
 2. For a model on your PC, run `install-local-model.bat` once.
-3. In Klade open **Settings**, choose **Local model**, paste the path to your `.gguf` file, save. Or choose **Cloud API** and paste a key of OpenAI, Claude, Gemini, OpenRouter, xAI or Groq.
+3. In Klade open **Settings**, choose **Local model**, paste the path to your `.gguf` file, save. Or choose **Cloud API** and paste a key of OpenAI, Claude, Gemini, OpenRouter, xAI or Groq. Or use a [server of your own](#a-server-of-your-own).
 
-Without any of the two everything works that needs no AI.
+Without any of them everything works that needs no AI.
+
+**On a Mac** install [LibreOffice](https://www.libreoffice.org), it is free. Without it there are no pictures of slides and pages. A PDF of a Word file works anyway: Klade asks Pages, or sets the pages itself. A PDF of slides needs Keynote or LibreOffice.
 
 The window is Microsoft Edge without tabs, with its own profile. If neither Edge nor Chrome is found, Klade opens as a normal browser tab.
 
@@ -211,9 +213,19 @@ $env:CMAKE_ARGS = "-DGGML_CUDA=on"        # PowerShell
 
 </details>
 
+## A server of your own
+
+If a model already runs in LM Studio, Ollama, llama.cpp or vLLM, Klade can use it:
+
+1. **Settings**, **Cloud API**, **Advanced**, provider **Own server**.
+2. Base URL: the address of the server, for example `http://127.0.0.1:1234/v1` (LM Studio), `http://127.0.0.1:11434/v1` (Ollama), `http://127.0.0.1:8080/v1` (llama.cpp).
+3. Press **Check server**, save. A key is not needed, and the model can stay empty: Klade takes the one that runs.
+
+Klade asks the server how much text the model can hold and cuts files into fitting parts. 8192 tokens or more is good. Ollama often starts with 4096, `OLLAMA_CONTEXT_LENGTH=16384` changes that. Thinking is switched off where the server allows it.
+
 ## Privacy
 
-- With a local model nothing leaves your computer. With a cloud key the text of your file goes to that company.
+- With a local model, or a server on your own computer, nothing leaves it. With a cloud key the text of your file goes to that company.
 - The server listens on 127.0.0.1 only. There is no account and no statistics.
 - Settings, last files and learned words are in `.klade` in your user folder. An API key is stored there in plain text.
 

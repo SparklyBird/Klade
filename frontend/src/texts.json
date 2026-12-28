@@ -939,9 +939,13 @@
   "Noteikt pēc atslēgas",
   "Определить по ключу"
  ],
- "Custom OpenAI-compatible endpoint": [
-  "Savs ar OpenAI saderīgs serveris",
-  "Свой сервер, совместимый с OpenAI"
+ "Own server: LM Studio, Ollama, llama.cpp": [
+  "Savs serveris: LM Studio, Ollama, llama.cpp",
+  "Свой сервер: LM Studio, Ollama, llama.cpp"
+ ],
+ "Own server": [
+  "Savs serveris",
+  "Свой сервер"
  ],
  "Key works. {n} models available.": [
   "Atslēga darbojas. Pieejami {n} modeļi.",
@@ -2849,9 +2853,13 @@
   "Nav brīva stūra logotipam slaidos: {x}.",
   "Нет свободного угла для логотипа на слайдах: {x}."
  ],
- "A PDF needs PowerPoint or LibreOffice on this PC. Neither of them could save one.": [
-  "PDF izveidei šajā datorā vajadzīgs PowerPoint vai LibreOffice. Neviens no tiem to nevarēja saglabāt.",
-  "Для PDF на этом компьютере нужен PowerPoint или LibreOffice. Ни один не смог его сохранить."
+ "A PDF of slides needs PowerPoint or LibreOffice on this PC. LibreOffice is free, from libreoffice.org.": [
+  "Slaidu PDF izveidei šajā datorā vajadzīgs PowerPoint vai LibreOffice. LibreOffice ir bezmaksas, no libreoffice.org.",
+  "Для PDF из слайдов на этом компьютере нужен PowerPoint или LibreOffice. LibreOffice бесплатный, с libreoffice.org."
+ ],
+ "A PDF of slides needs Keynote or LibreOffice on this Mac. LibreOffice is free, from libreoffice.org.": [
+  "Slaidu PDF izveidei šajā Mac datorā vajadzīgs Keynote vai LibreOffice. LibreOffice ir bezmaksas, no libreoffice.org.",
+  "Для PDF из слайдов на этом Mac нужен Keynote или LibreOffice. LibreOffice бесплатный, с libreoffice.org."
  ],
  "Provide a document or paste text.": [
   "Pievienojiet dokumentu vai ielīmējiet tekstu.",
@@ -7805,6 +7813,82 @@
  "Only the form was added, so there was nowhere to look for the answers. Add the other files too, or fill the places in here.": [
   "Pievienota tikai veidlapa, tāpēc atbildes nebija kur meklēt. Pievienojiet arī pārējos failus vai aizpildiet vietas šeit.",
   "Добавлена только форма, поэтому искать ответы было негде. Добавьте и другие файлы или заполните места здесь."
+ ],
+ "Key works. 1 model available.": [
+  "Atslēga darbojas. Pieejams 1 modelis.",
+  "Ключ работает. Доступна 1 модель."
+ ],
+ "Check server": [
+  "Pārbaudīt serveri",
+  "Проверить сервер"
+ ],
+ "Your own server usually needs no key, only its address under Advanced.": [
+  "Savam serverim parasti nevajag atslēgu, tikai adresi sadaļā “Papildu”.",
+  "Своему серверу ключ обычно не нужен, только адрес в разделе «Дополнительно»."
+ ],
+ "The server answers. Klade uses {x}.": [
+  "Serveris atbild. Klade izmanto {x}.",
+  "Сервер отвечает. Klade использует {x}."
+ ],
+ "The server has no model yet. Load one there and try again.": [
+  "Serverī vēl nav modeļa. Ielādējiet to tur un mēģiniet vēlreiz.",
+  "На сервере ещё нет модели. Загрузите её там и попробуйте снова."
+ ],
+ "No server answers at {x}. Is it running, and is the address right?": [
+  "Adresē {x} neatbild neviens serveris. Vai tas darbojas, un vai adrese ir pareiza?",
+  "По адресу {x} не отвечает ни один сервер. Он запущен, и адрес верный?"
+ ],
+ "Something answers at {x}, but it has no list of models. Is the address right? Most end with /v1.": [
+  "Adresē {x} kaut kas atbild, bet tam nav modeļu saraksta. Vai adrese ir pareiza? Lielākā daļa beidzas ar /v1.",
+  "По адресу {x} что-то отвечает, но списка моделей там нет. Адрес верный? Большинство заканчивается на /v1."
+ ],
+ "This is not an address of a server.": [
+  "Tā nav servera adrese.",
+  "Это не адрес сервера."
+ ],
+ "The server wants an API key.": [
+  "Serveris prasa API atslēgu.",
+  "Сервер требует ключ API."
+ ],
+ "The server rejected the API key.": [
+  "Serveris noraidīja API atslēgu.",
+  "Сервер отклонил ключ API."
+ ],
+ "The server is still loading its model. Try again in a moment.": [
+  "Serveris vēl ielādē modeli. Mēģiniet vēlreiz pēc brīža.",
+  "Сервер ещё загружает модель. Попробуйте снова через минуту."
+ ],
+ "The server stopped in the middle of the answer. Look at its window, it may have run out of memory.": [
+  "Serveris apstājās atbildes vidū. Ieskatieties tā logā, iespējams, tam beidzās atmiņa.",
+  "Сервер остановился посреди ответа. Посмотрите в его окно, возможно, ему не хватило памяти."
+ ],
+ "The model on your server cannot see pictures.": [
+  "Modelis jūsu serverī neredz attēlus.",
+  "Модель на вашем сервере не видит картинок."
+ ],
+ "The model on your server only thought and gave no answer. Switch thinking off there, or take another model.": [
+  "Modelis jūsu serverī tikai domāja un nedeva atbildi. Izslēdziet tur domāšanu vai izvēlieties citu modeli.",
+  "Модель на вашем сервере только думала и не дала ответа. Отключите там размышления или возьмите другую модель."
+ ],
+ "This part of the text does not fit the model's context. Start the server with a larger one, 8192 or more.": [
+  "Šī teksta daļa neietilpst modeļa kontekstā. Palaidiet serveri ar lielāku, 8192 vai vairāk.",
+  "Эта часть текста не помещается в контекст модели. Запустите сервер с большим, 8192 или больше."
+ ],
+ "The server does not know the model '{x}'. Leave the model empty in Settings, then Klade takes the one that runs.": [
+  "Serveris nepazīst modeli '{x}'. Atstājiet modeļa lauku iestatījumos tukšu, tad Klade ņem to, kas darbojas.",
+  "Сервер не знает модель '{x}'. Оставьте поле модели в настройках пустым, тогда Klade возьмёт ту, что запущена."
+ ],
+ "Your server reports error {n}: {x}": [
+  "Jūsu serveris ziņo par kļūdu {n}: {x}",
+  "Ваш сервер сообщает об ошибке {n}: {x}"
+ ],
+ "An embedded image ({x}) could not be read and was skipped.": [
+  "Ievietots attēls ({x}) nebija nolasāms un tika izlaists.",
+  "Вставленное изображение ({x}) не удалось прочитать, оно пропущено."
+ ],
+ "This chat changes only the look. A new file from the same document can have that.": [
+  "Šī saruna maina tikai izskatu. To var ielikt jaunā failā no tā paša dokumenta.",
+  "Этот чат меняет только вид. Это может быть в новом файле из того же документа."
  ],
  "A total does not add up": [
   "Summa nesakrīt",

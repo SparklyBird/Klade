@@ -109,7 +109,7 @@ def make(read: Read, suit: Suit, source: Optional[Path], out: Path) -> dict:
             book.fit_to_width(source, fitted)
             source = fitted
         try:
-            save_pdf(source, out)
+            save_pdf(source, out, True)
         except UserError:
             raise UserError(f"This needs {'Excel' if source.suffix.lower() in book.EXTS else 'Word'} or LibreOffice on this PC, and neither of them could save the file. \"Klade style\" works without them.") from None
     return {"sheets": []}
