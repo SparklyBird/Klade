@@ -73,7 +73,19 @@ Drop a Word file, or a PDF, PowerPoint, HTML, Markdown or text file. Excel and C
 
 **PDF.** "Same as the original" lets Word, Excel or PowerPoint save the file (LibreOffice without them). Wide Excel sheets are made to fit the width of the page, unless you set a print size yourself. "Klade style" writes the content in one of the looks and needs no Office. It keeps the title page, the page breaks, the header and signatures next to each other. If the document has a contents page, chapters begin on the pages it names. Where that is not possible, Klade says so.
 
-**Look.** "Original" is the usual one: the fonts, sizes, borders, indents, colors and empty lines of the Word file. Files that do not say these things, like a PDF or a photo, get plain tables with black lines. Or pick one of six other looks, and an own main color. Or drop an Excel file you like: Klade copies its colors, font and lines, not its content. Or write in the chat: "make it dark green", "mark amounts above 1000 in red", "lines around every cell", "justify the text, but not the tables". The chat changes only the look. When a wish needs something new, like "a table for each part with its pins", it shows a button that opens **Write a new file** with the same document and the same words. Text stands as in the document (left, centered or justified) unless you choose otherwise. The chat changes only the look. With a cloud API key it sends your request, the names of the tables and the column headings, not the cells and not the text.
+**Look.** "Original" is the usual one: the fonts, sizes, borders, indents, colors and empty lines of the Word file. Files that do not say these things, like a PDF or a photo, get plain tables with black lines. Or pick one of six other looks, and an own main color. Or drop an Excel file you like: Klade copies its colors, font and lines, not its content. Or write in the chat: "make it dark green", "mark amounts above 1000 in red", "lines around every cell", "justify the text, but not the tables". Text stands as in the document (left, centered or justified) unless you choose otherwise. Words and numbers of the document never change here.
+
+**New sheets.** The chat can add to a workbook, always on sheets of their own behind the others:
+
+- **Charts:** "a chart of turnover and profit", "a pie of the costs", "a chart for each table". They are real Excel charts (columns, bars, lines or a pie), made of the numbers that stand beside them. Totals stay out, because they would make the other bars small. A pie with numbers below zero becomes bars.
+- **Tables:** "a table of all people and what they do". The model reads the document part by part and copies. Klade looks up every cell in that part, and what does not stand there stays empty.
+- **Pins:** "a chart for each ic with its pin connections" for a circuit diagram as PDF. Every part becomes a box with its pins on both sides and what each of them is connected to, and a second sheet lists all pins so they can be filtered. Say "U1 and U4", "connectors" or "all parts" for others.
+
+"Take the new sheets away" and Undo remove them. They keep their place when you choose another look. For anything else that is new, like a letter or a summary, a button opens **Write a new file** with the same document and the same words.
+
+**Circuit diagrams.** Klade follows the drawn lines itself: wires, junction dots, supply and ground signs, names on wires, also from page to page. Lines that only cross are not connected. The model has no part in it. Drawings of EasyEDA are read nearly completely, those of KiCad and other programs with more gaps. Where the drawing is not clear, for example two names on one wire, the pin says so and nothing is guessed. A scan or a photo of a diagram has no lines to follow. Check what matters against the drawing before you solder. **Ask questions** knows the connections too: "What is pin 13 of U5 connected to?"
+
+**What is sent.** With a cloud API key the chat sends your request, the names of the tables and the column headings, not the cells and not the text. For a circuit diagram the names of its parts go along. Only a wish for a new table sends the text of the document, because the model has to read it.
 
 **Annual reports.** When the report has a profit statement and a balance sheet, the first slide shows the key numbers: turnover, profit, assets, equity and cash, each with its growth in percent and the year before. Klade calculates the percent. From a loss to a profit it shows none. The statements get slides of their own after it, and so do the ratios. All other numbers are the report's. A long balance sheet is cut to its totals. This can be turned off in the options.
 
@@ -251,6 +263,7 @@ This is a mechanical check, not understanding. A quote can be real and still not
 ## Limits
 
 - `.ppt` and `.doc` are not supported. Save as `.pptx` or `.docx`.
+- Circuit diagrams are read from PDF files with drawn lines, not from scans or photos.
 - Handwriting is not read, and a blurred photo gives wrong letters.
 - Drawn (vector) charts in a PDF are taken only when a caption like "Figure 3" stands next to them.
 - Animations, videos and SmartArt of an example deck are not copied. Photos on its content slides are not either, only what repeats.

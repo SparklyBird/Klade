@@ -11,7 +11,7 @@ from .. import pdf as pdfs
 from ..render.preview import save_pdf
 from ..readers.pdf import notes_of
 from ..util import UserError
-from . import book, looks, paper, sheets, tables, workbook
+from . import book, extra, looks, paper, sheets, tables, workbook
 from .pieces import Content
 from .words import ENGLISH, LATVIAN, RUSSIAN, Words, of as words_of
 
@@ -35,6 +35,7 @@ class Suit:
     names: dict = field(default_factory=dict)
     columns: dict = field(default_factory=dict)
     marks: tuple = ()
+    extras: tuple = ()                          # sheets that were asked for in the chat, see extra.py
 
     @property
     def own(self) -> bool:
@@ -95,6 +96,7 @@ def make(read: Read, suit: Suit, source: Optional[Path], out: Path) -> dict:
         if source is not None and source.suffix.lower() in book.EXTS:
             raise UserError("This is an Excel file already. It can become a PDF.")
         made = sheets.compose(read.content, read.tables, look, read.marks, choices_of(suit, read))
+        made += extra.sheets_of(suit.extras, look, read.marks, choices_of(suit, read), {s.name for s in made})
         workbook.write(made, out, read.content.title)
         return {"sheets": [_view(s) for s in made]}
     if suit.paper == "own":
@@ -147,6 +149,8 @@ def _view(s: sheets.Sheet) -> dict:
             out["f"], out["i"] = looks.mix(b.mark, "FFFFFF", 0.72), looks.mix(b.mark, "000000", 0.45)
         elif b.fill:
             out["f"] = b.fill
+        if b.chart:
+            out["g"] = {**{k: b.chart[k] for k in ("type", "labels", "colors")}, "series": [{k: s[k] for k in ("name", "values", "texts")} for s in b.chart["series"]]}
         for key, value in (("b", b.bold), ("n", b.note), ("x", b.formula), ("l", b.link), ("r", b.rows if b.rows > 1 else 0), ("c", b.cols if b.cols > 1 else 0),
                            ("T", list(b.top)), ("B", list(b.bottom)), ("S", list(b.side)), ("L", list(b.left)), ("R", list(b.right)), ("w", b.wrap), ("h", stands[:1] == "h"), ("v", stands[:1] == "l"), ("e", b.italic), ("u", b.underline),
                            ("d", b.indent), ("o", b.font)):
@@ -155,7 +159,7 @@ def _view(s: sheets.Sheet) -> dict:
         return out
     wide = min(len(s.widths), MOST_COLUMNS)
     return {"name": s.name, "font": s.font, "widths": [round(w, 1) for w in s.widths[:wide]], "rows": [[box(b) for b in row[:wide]] for row in s.rows[:MOST_ROWS]], "heights": s.heights[:MOST_ROWS],
-            "kind": "table" if s.source is not None else "", "total": len(s.rows), "gridlines": s.gridlines, "filter": list(s.filter) if s.filter else None, "notes": sum(b is not None and bool(b.note) for r in s.rows for b in r)}
+            "kind": "table" if s.source is not None else "added" if s.added else "", "total": len(s.rows), "gridlines": s.gridlines, "filter": list(s.filter) if s.filter else None, "notes": sum(b is not None and bool(b.note) for r in s.rows for b in r)}
 
 
 def own_copy(path: Path, workdir: Path, number: int) -> Path:

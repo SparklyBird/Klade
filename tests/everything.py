@@ -450,6 +450,19 @@ def model(r: Report, desk: Desk, folder: Path):
             s, entry = desk.chat(s, text)
             r.expect(entry["status"] == "done" and entry["done"], f"chat about a workbook: {text}", {"done": entry["done"], "failed": entry["failed"], "error": entry.get("error")}, t, soft=True)
 
+    def adds(t):
+        s = desk.run("convert", "Door sensor.pdf", output="xlsx", sheet={"look": "word"})
+        names = lambda s: [x["name"] for x in desk.client.get(f"/api/jobs/{s['id']}/sheets").json()]
+        s, e = desk.chat(s, "make a chart for each ic with its pin connections")
+        r.expect("IC pins" in names(s), "chat about a circuit diagram: pins of each IC", {k: e.get(k) for k in ("done", "failed", "error")}, t, soft=True)
+        desk.save(s, folder)
+        s = desk.run("convert", "Gada pārskats 2025.docx", output="xlsx", sheet={"look": "word"})
+        for text, more in (("make a chart of turnover and gross profit for both years", 1), ("uztaisi sektoru diagrammu ar apgrozījumu pa valstīm", 0), ("a table of all people and what they do", 1)):
+            t, before = time.time(), names(s)
+            s, e = desk.chat(s, text)
+            r.expect(e["done"] and len(names(s)) == len(before) + more, f"chat about a workbook: {text}", {**{k: e.get(k) for k in ("done", "failed", "error")}, "sheets": names(s)[len(before):]}, t, soft=True)
+        desk.save(s, folder)
+
     def receipts_(t):
         h = desk.run("receipts", *(["Receipt.jpg"] if os.getenv("KLADE_TESSDATA") else []), "Receipts.pdf", "Receipt.pdf")["helper"]
         rows = [(x["date"], x["total"], x["category"]) for x in h["rows"]]
@@ -523,7 +536,7 @@ def model(r: Report, desk: Desk, folder: Path):
             s, e = desk.chat(s, text)
             r.expect(right(s, e), f"chat about invoices: {text}", {k: e.get(k) for k in ("done", "failed", "answer", "error")}, t, soft=True)
 
-    for name, do in (("slides", slides), ("annual report", annual), ("questions", ask), ("invoices", invoices_), ("bank", bank_), ("proofreading", proof), ("translation", translate), ("new files", write), ("a question to a report", concerns), ("private data", hide_), ("dates", dates_), ("workbook chat", looks),
+    for name, do in (("slides", slides), ("annual report", annual), ("questions", ask), ("invoices", invoices_), ("bank", bank_), ("proofreading", proof), ("translation", translate), ("new files", write), ("a question to a report", concerns), ("private data", hide_), ("dates", dates_), ("workbook chat", looks), ("new sheets from the chat", adds),
                      ("receipts", receipts_), ("accounts", accounts_), ("management report", explain_), ("contract", contract_), ("form", form_), ("file names", names_), ("e-mail", mail_), ("just say it", plan_), ("chat in jobs", talks)):
         step(name, do)
     said.close()

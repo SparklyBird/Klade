@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import { translated } from './i18n.js'
+import SheetChart from './SheetChart.jsx'
 import { Alert, ChevronLeft, ChevronRight, Close, Redo, Undo } from './Icons.jsx'
 
 const letter = (c) => (c >= 26 ? String.fromCharCode(64 + Math.floor(c / 26)) : '') + String.fromCharCode(65 + (c % 26))
 const PENS = { thin: '1px solid', medium: '2px solid', double: '3px double', dotted: '1px dotted', dashed: '1px dashed' }
 const ALIGN = { l: 'left', c: 'center', r: 'right', j: 'justify' }
 
-function Cell({ box, filter, grid, onSheet }) {
+function Cell({ box, filter, grid, onSheet, room }) {
   const pen = (side) => (side ? `${PENS[side[0]]} #${side[1]}` : undefined)
+  if (box.g)
+    return (
+      <td rowSpan={box.r} colSpan={box.c} className="chart-cell">
+        <SheetChart data={box.g} {...room()} />
+      </td>
+    )
   const hint = [box.n, box.x && translated(`Excel calculates: ${box.x}`)].filter(Boolean).join('\n')
   return (
     <td
@@ -53,12 +60,17 @@ export function Workbook({ job }) {
   const [sheets, setSheets] = useState(null)
   const [error, setError] = useState('')
   const [name, setName] = useState('')
+  const before = useRef(null)
   useEffect(() => {
     let live = true
     api
       .sheets(job.id)
       .then((s) => {
         if (!live) return
+        const known = before.current
+        const fresh = known && s.find((x) => x.kind === 'added' && !known.includes(`${x.name} ${x.total}`))
+        before.current = s.map((x) => `${x.name} ${x.total}`)
+        if (fresh) setName(fresh.name) // what was just asked for is what one wants to see
         setSheets(s)
         setError('')
       })
@@ -93,7 +105,7 @@ export function Workbook({ job }) {
             {s.rows.map((row, r) => (
               <tr key={r} style={{ height: Math.round((s.heights[r] || 15) * 1.24) }}>
                 <th>{r + 1}</th>
-                {row.map((box, c) => box && <Cell key={c} box={box} onSheet={setName} grid={s.gridlines} filter={s.filter && s.filter[0] === r && c >= s.filter[1] && c <= s.filter[3]} />)}
+                {row.map((box, c) => box && <Cell key={c} box={box} onSheet={setName} grid={s.gridlines} room={() => ({ wide: Math.round(s.widths[c] * 7.7 + 6) - 8, high: s.heights.slice(r, r + (box.r || 1)).reduce((a, h) => a + Math.round((h || 15) * 1.24), 0) - 6 })} filter={s.filter && s.filter[0] === r && c >= s.filter[1] && c <= s.filter[3]} />)}
               </tr>
             ))}
           </tbody>
@@ -102,7 +114,7 @@ export function Workbook({ job }) {
       </div>
       <div className="book-tabs" role="tablist" aria-label="Sheets">
         {sheets.map((x, i) => (
-          <button key={x.name} type="button" role="tab" translate="no" aria-selected={i === at} data-check={(x.kind === 'table' && x.notes > 0) || undefined} onClick={() => setName(x.name)}>
+          <button key={x.name} type="button" role="tab" translate="no" aria-selected={i === at} data-check={(x.kind === 'table' && x.notes > 0) || undefined} data-added={x.kind === 'added' || undefined} onClick={() => setName(x.name)}>
             {x.name}
           </button>
         ))}

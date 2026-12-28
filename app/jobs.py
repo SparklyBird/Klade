@@ -302,7 +302,7 @@ class JobManager:
         if s is not None and s.example:
             files["example" + s.example.suffix] = s.example
         facts = {"options": job.opts.model_dump(mode="json"), "source_name": job.source_name, "text": job.pasted_text, "ext": job.source_ext, "others": others, "scan_note": job.scan_note, "scan": job.scan, "saved_style": job.saved_style,
-                 "fixes": job.fixes, "okay": job.okay, "suit": s and {**{k: getattr(s, k) for k in ("kind", "paper", "look", "example_key", "example_name", "changes", "layout", "live", "text", "names")}, "marks": list(s.marks), "columns": [[t, c, v] for (t, c), v in s.columns.items()]},
+                 "fixes": job.fixes, "okay": job.okay, "suit": s and {**{k: getattr(s, k) for k in ("kind", "paper", "look", "example_key", "example_name", "changes", "layout", "live", "text", "names")}, "marks": list(s.marks), "extras": list(s.extras), "columns": [[t, c, v] for (t, c), v in s.columns.items()]},
                  "chat": [{**e, "files": [{**f, "id": ""} for f in e.get("files", [])]} for e in job.chat if e["status"] != "working"]}
         if job.state is not None:
             facts["state"] = job.state
@@ -349,7 +349,7 @@ class JobManager:
             job.fixes, job.drafts = [{**f, "step": 1} for f in d["fixes"]], [find("before")]
         if d["suit"]:
             s, example = d["suit"], find("example")
-            job.suit = Suit(**{**s, "marks": tuple(s["marks"]), "columns": {(t, c): v for t, c, v in s["columns"]}}, example=example)
+            job.suit = Suit(**{**s, "marks": tuple(s["marks"]), "extras": tuple(s.get("extras", ())), "columns": {(t, c): v for t, c, v in s["columns"]}}, example=example)
             if example is not None:
                 job.styles[s["example_key"]] = example
         return self.submit(job)
@@ -1221,7 +1221,7 @@ class JobManager:
                     entry["message"] = message
                     llm.on_tokens = lambda n, rate: entry.update(message=f"{message} ({n} tokens, {rate:.0f} per second)")
                 if job.suit is not None:
-                    out = Tailor(job.read, job.suit, llm, self._files(job), progress, job.workdir).run(entry["text"])
+                    out = Tailor(job.read, job.suit, llm, self._files(job), progress, job.workdir, job.source_path).run(entry["text"])
                 else:
                     job.material = job.material or Material.of(job.doc)
                 looks = [str(k["slide"]) for k in read_kinds(job.style_path)[2]] if job.style_path and job.suit is None else []
@@ -1297,7 +1297,7 @@ class JobManager:
             if job.pasted_text is not None:
                 doc = parse_text(job.pasted_text, "Pasted text")
             else:
-                doc = read_document(job.source_path, job.source_ext, job.workdir, job.data_json)
+                doc = read_document(job.source_path, job.source_ext, job.workdir, job.data_json, plans=job.opts.mode == "summarize")
                 if doc.title == job.source_path.stem:
                     doc.title = Path(job.source_name).stem
             if job.others:
@@ -1305,7 +1305,7 @@ class JobManager:
                 for path, ext, name in job.others:
                     self._progress(job, "reading", 0.03, f"Reading {name}")
                     (folder := job.workdir / f"{path.stem}files").mkdir(exist_ok=True)
-                    one = read_document(path, ext, folder)
+                    one = read_document(path, ext, folder, plans=job.opts.mode == "summarize")
                     if one.title == path.stem:
                         one.title = Path(name).stem
                     if one.blocks:

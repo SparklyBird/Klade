@@ -71,6 +71,25 @@ def test_messages_of_the_server_are_known():
     assert not missing, "not in frontend/src/texts.json:\n" + "\n".join(missing)
 
 
+def test_what_the_chat_of_a_workbook_answers_is_known():
+    from app.convert.looks import LOOKS
+    from app.convert.wishes import COLORS, NAMES, SIZES, SWITCHES
+    lines = [*(f"{NAMES[k]} #3" for k in COLORS.values()), *(f"{NAMES[k]} 3" for k in SIZES.values()), *(f"{k[:1].upper()}{k[1:]}: {x}" for k in SWITCHES for x in ("on", "off")), *(v[0] for v in LOOKS.values()),
+             *(f"{NAMES[k]}: none" if k in ("header_fill", "band", "paper", "total_fill") else f"{NAMES[k]} needs a color." for k in COLORS.values()), *(f"{x}{y}" for x in ("negative numbers", "empty cells", "above 3", "below 3", 'with "3"') for y in ("", " in 3"))]
+    missing = [t for t in lines if not known(t)]
+    for file in ("wishes.py", "gather.py"):
+        for node in ast.walk(ast.parse((ROOT / "app" / "convert" / file).read_text("utf-8"))):
+            texts = []
+            if isinstance(node, ast.Call) and node.args and getattr(node.func, "attr", getattr(node.func, "id", "")) in ("Refused", "progress"):
+                texts = said(node.args[0])
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "append" and getattr(node.func.value, "attr", "") in ("failed", "done"):
+                texts = said(node.args[0])
+            if isinstance(node, ast.FunctionDef) and (node.name.startswith("do_") or node.name == "_pins_from_words"):
+                texts = [t for r in ast.walk(node) if isinstance(r, ast.Return) and r.value is not None and not isinstance(r.value, ast.Call) for t in said(r.value)]
+            missing += [f"{file}: {t}" for t in texts if not known(t.strip()) and not re.match(r"3(?::? #?3$|: o|: none|: unit| needs)", t)]           # a name first: those are in the list above
+    assert not missing, "not in frontend/src/texts.json:\n" + "\n".join(missing)
+
+
 def test_other_texts_for_the_window_are_known():
     from app import kinds
     from app.helpers import language

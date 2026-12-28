@@ -6,6 +6,7 @@ import { translated } from './i18n.js'
 import { Alert, Check, Clip, Close, Page, Undo } from './Icons.jsx'
 
 const LOOK_EXAMPLES = ['Make it dark green', 'Mark amounts above 1000 in red', 'Lines around every cell, header on the left', 'Font Arial 10, no stripes']
+const ADD_EXAMPLES = ['A chart from the first table', 'A table of all people and what they do'] // a workbook can get new sheets
 const EXAMPLES = ['Make all titles dark red', 'Shorten the text on slide 4', 'Move slide 3 to the end']
 
 /** What people can say beside the other jobs. */
@@ -163,6 +164,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
   const working = !!last && last.status === 'working'
   const convert = converting || !!(job && job.suit) // a workbook or PDF instead of slides
   const slides = !!job && job.status === 'done' && !!job.result && (job.result.kind === 'pptx' || !!job.suit)
+  const book = convert && !!job && !!job.result && job.result.kind === 'xlsx'
   const word = !!job && job.status === 'done' && !!job.result && job.result.kind === 'docx' // "Another look" can end in a Word file
   const done = !!job && job.status === 'done'
   const open = (slides || (office && done)) && ready
@@ -246,7 +248,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
   }
 
   const wishes = office || text.trim() ? [] : wishesFor(files, opened, convert)
-  const examples = office ? OFFICE[office] || [] : convert ? LOOK_EXAMPLES : [...EXAMPLES, ...(ideas.length ? ideas.slice(0, 2).map((t) => `Add a slide about "${t}"`) : ['Add a slide about '])]
+  const examples = office ? OFFICE[office] || [] : convert ? [...(book ? ADD_EXAMPLES : []), ...LOOK_EXAMPLES] : [...EXAMPLES, ...(ideas.length ? ideas.slice(0, 2).map((t) => `Add a slide about "${t}"`) : ['Add a slide about '])]
 
   return (
     <aside
@@ -305,6 +307,8 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
             <p className="note">
               {office
                 ? 'The AI only picks what to do, Klade does it. Sums and dates are calculated by Klade. Undo takes the last request back.'
+                : book
+                ? 'The AI picks what to do, Klade does it. Charts use the numbers of the tables, pins are read from the lines of a drawing, and new tables hold only what the document says. Words and numbers of the document stay as they are.'
                 : convert
                 ? 'The chat changes only the look: colors, fonts, lines, marks, sheet names. Words and numbers stay as in the document. Attach an Excel file to copy its look.'
                 : 'Paste a picture, a document or cells from Excel with Ctrl + V to use them on the slides. New facts need a quote from the report or from the file you attach.'}

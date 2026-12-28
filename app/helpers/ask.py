@@ -45,7 +45,7 @@ class Files:
                 doc = parse_text(desk.text, "Text")
             else:
                 (folder := desk.folder / f"{path.stem}read").mkdir(exist_ok=True)
-                doc = read_document(path, ext, folder)
+                doc = read_document(path, ext, folder, plans=True)
                 doc.title = Path(name).stem if doc.title == path.stem else doc.title
             if not doc.blocks:
                 raise UserError(f"{name} has no readable content.")

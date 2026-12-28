@@ -100,7 +100,7 @@ class Attachment:
                         ocr.recognise(self.path, ext, read := Path(folder) / "read.pdf")
                         doc = read_document(read, ".pdf", Path(folder))
                     else:
-                        doc = read_document(self.path, ext, Path(folder))
+                        doc = read_document(self.path, ext, Path(folder), plans=True)
                 if not doc.blocks:
                     raise UserError(f"\"{self.name}\" has no readable content.")
                 self.material, self.changed = Material.of(doc), now.st_mtime

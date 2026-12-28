@@ -1,5 +1,7 @@
-"""Wishes from the chat for a workbook or a PDF: "make the header dark blue", "mark overdue in red". The model only picks
-actions from a fixed list. It never sees or writes a number of the document, so nothing in it can change."""
+"""Wishes from the chat for a workbook or a PDF: "make the header dark blue", "mark overdue in red", "a chart of the costs". The model
+only picks actions from a fixed list, so nothing of the document can change. What it adds stands on sheets of its own: charts are made from
+the tables, pins from the lines of a drawing, and every cell of a new table is looked up in the document."""
+import logging
 import re
 from dataclasses import replace
 from typing import Callable, Optional
@@ -7,7 +9,8 @@ from typing import Callable, Optional
 from ..chat import Outcome, Refused, _color, _font_size, _list, _object
 from ..llm import LLM
 from ..render.colors import contrast
-from . import looks
+from ..readers import circuit
+from . import extra, gather, looks
 from .suit import Read, Suit, look_of, own_copy
 from .tables import sheet_name
 
@@ -18,6 +21,8 @@ SWITCHES = {"bold header": "header_bold", "stripes": "band", "filter": "filter",
             "bold first column": "first_bold", "bold totals": "total_bold", "status colors": "chips", "live formulas": "live"}
 NAMES = {"header_fill": "Header color", "header_ink": "Header text", "band": "Stripes", "paper": "Background", "ink": "Text color", "title_ink": "Title color", "line_color": "Line color",
          "total_fill": "Total row", "total_ink": "Total text", "size": "Text size", "header_size": "Header size", "title_size": "Title size"}
+log = logging.getLogger("klade.wishes")
+_PINS = re.compile(r"\b(?:pins?|pinouts?|ics?|chips?|connections?|wiring|netlist)\b|mikroshēm|izvad|savienojum|микросхем|вывод|распиновк|соединени", re.I)
 TESTS = ("above", "below", "negative", "equals", "contains", "empty")
 MOST_TABLES, MOST_COLUMNS = 40, 14
 _NEW = re.compile(r"\b(charts?|graphs?|diagrams?|summar\w+|new (?:table|sheet|column|list)\w*|(?:make|create|add|draw|build) (?:me )?(?:a|an|one|another) (?:\w+ )?(?:table|sheet|list|column)"
@@ -67,6 +72,20 @@ ATTACHED WORKBOOKS
 - example: file: gives everything the look of an attached workbook.
 make it look like this file -> {"actions":[{"do":"example","file":"f1"}]}"""
 
+ADDING = """
+
+NEW SHEETS (use these when the user wants something that is not there yet)
+- chart: a real Excel chart from numbers of a table. table: t1, or "all" for one chart of each table. type: "column", "bar", "line" (over time) or "pie" (shares). labels: the column with the names. values: the columns with the numbers. rows: "all", or words that stand in the wanted rows: "turnover; profit". title: short.
+- table: a new table from what the document says. about: what the rows and columns are, in the words of the user.
+- drop: takes the sheets away that were added here.{pins}
+- new: a text, a letter, a summary or slides. Another part of the app makes them.
+a chart of turnover and profit (t2, c1 names, c2 2025 and c3 2024 numbers) -> {{"actions":[{{"do":"chart","table":"t2","type":"column","labels":"c1","values":["c2","c3"],"rows":"turnover; profit","title":"Turnover and profit"}}]}}
+a table of all persons and what they do -> {{"actions":[{{"do":"table","about":"every person and what the person does"}}]}}"""
+
+PINS = """
+- pins: draws electronic parts as boxes with all their pins and what each pin is connected to, and lists them. For every wish about pins, connections, ICs or chips, also when it says "chart", "table" or "diagram". parts: "ICs", "connectors", "all", or names like "U1, U4". The document has: {parts}
+a chart for each ic with its pin connections -> {{"actions":[{{"do":"pins","parts":"ICs"}}]}}"""
+
 REQUEST = """RESULT: {kind}
 LOOK: {look}
 
@@ -78,7 +97,7 @@ REQUEST: {request}
 Reply with ONE JSON object only: {{"actions":[...]}}"""
 
 
-def _schema(tables: list, files: list) -> dict:
+def _schema(tables: list, files: list, adding: bool = False, pins: bool = False) -> dict:
     word = {"type": "string"}
     some = [f"t{i + 1}" for i in range(len(tables))]
     columns = [f"c{i + 1}" for i in range(max((min(len(t.columns), MOST_COLUMNS) for t in tables), default=1))]
@@ -95,13 +114,20 @@ def _schema(tables: list, files: list) -> dict:
         kinds["rename"] = dict(table={"enum": some}, name=word)
     if files:
         kinds["example"] = dict(file={"enum": files})
+    if adding:
+        if some:
+            kinds["chart"] = dict(table={"enum": ["all", *some]}, type={"enum": ["column", "bar", "line", "pie"]}, labels={"enum": columns}, values=_list({"enum": columns}), rows=word, title=word)
+        kinds["table"], kinds["drop"] = dict(about=word), {}
+        if pins:
+            kinds["pins"] = dict(parts=word)
     return _object(actions=_list({"oneOf": [_object(do={"const": name}, **fields) for name, fields in kinds.items()]}))
 
 
 class Tailor:
     """Carries out one request on a suit."""
 
-    def __init__(self, read: Read, suit: Suit, llm: LLM, files: Optional[dict] = None, progress: Callable[[str], None] = lambda m: None, workdir=None):
+    def __init__(self, read: Read, suit: Suit, llm: LLM, files: Optional[dict] = None, progress: Callable[[str], None] = lambda m: None, workdir=None, source=None):
+        self.source = source
         self.read, self.suit, self.llm, self.progress, self.workdir = read, suit, llm, progress, workdir
         self.files = {k: f for k, f in (files or {}).items() if f.path.suffix.lower() in (".xlsx", ".xlsm")}
         self.tables = read.tables[:MOST_TABLES]
@@ -115,8 +141,14 @@ class Tailor:
         look = look_of(self.suit, self.read)
         state = f"{'own example' if self.suit.example else self.suit.look.split('#')[0]}, header {'#' + look.header_fill if look.header_fill else 'without color'}, font {look.font} {look.size:g}, lines {look.lines}"
         files = "\nFILES\n" + "\n".join(f"{k} \"{f.name}\"" for k, f in self.files.items()) + "\n" if self.files else ""
-        reply = self.llm.complete_json(SYSTEM + (EXAMPLE if self.files else ""), REQUEST.format(kind="Excel workbook" if self.suit.kind == "xlsx" else "PDF", look=state, tables=shown, files=files, request=request[:2000]),
-                                       700, _schema(self.tables, list(self.files)))
+        adding, plan = self.suit.kind == "xlsx", self.circuit() if self.suit.kind == "xlsx" else None
+        pins = adding and (plan is not None or self.has_pins())
+        about = PINS.format(parts=", ".join(f"{p.ref} {p.kind}".strip() for p in plan.parts[:40]) if plan else "a description in words") if pins else ""
+        system = SYSTEM + (EXAMPLE if self.files else "")
+        if adding:                                              # there these wishes come true
+            system = "\n".join(x for x in system.split("\n") if not x.startswith(("- new:", "a table for every department"))) + ADDING.format(pins=about)
+        reply = self.llm.complete_json(system, REQUEST.format(kind="Excel workbook" if self.suit.kind == "xlsx" else "PDF", look=state, tables=shown, files=files, request=request[:2000]),
+                                       700, _schema(self.tables, list(self.files), adding, pins))
         return self.carry_out(reply.get("actions") if isinstance(reply, dict) else None)
 
     def carry_out(self, actions) -> Outcome:
@@ -317,12 +349,132 @@ class Tailor:
     def do_undo(self, a):
         self.out.undo = True
 
+    # ── new sheets ───────────────────────────────────────────────────────────────────────────────
+    def circuit(self):
+        """The parts and lines when the document is a circuit diagram. It is read only once."""
+        if not hasattr(self.read, "plan"):
+            self.read.plan = None
+            if self.source is not None and self.source.suffix.lower() == ".pdf":
+                self.progress("Reading the drawing")
+                try:
+                    self.read.plan = circuit.read(self.source)
+                except Exception:  # noqa: BLE001 - drawings can be anything, and the rest of the chat works without them
+                    log.exception("no circuit in %s", self.source.name)
+                self.progress("Reading your request")
+        return self.read.plan
+
+    def has_pins(self) -> bool:
+        text = " ".join(gather._lines(self.read.content))[:200_000]
+        return bool(re.search(r"\bpins?\b|\bpinout\b|\bGPIO", text, re.I) and re.search(r"\bU\d{1,3}\b|\bIC\d{0,3}\b|\bSPI\b|\bI2C\b|\bUART\b", text))
+
+    def _add(self, one: dict):
+        if self.suit.kind != "xlsx":
+            raise Refused("New sheets need an Excel workbook, and this is a PDF.")
+        if len(self.suit.extras) >= 30:
+            raise Refused("There are many new sheets already. Take some away first.")
+        if one not in self.suit.extras:
+            self.suit = replace(self.suit, extras=(*self.suit.extras, one))
+
+    def do_pins(self, a):
+        plan, wish = self.circuit(), f"{a.get('parts') or ''}"
+        if plan is None:
+            return self._pins_from_words()
+        parts = extra.chosen(plan, wish)
+        if parts == plan.chips or not wish.strip():             # the user may have named them, and the model not
+            parts = extra.chosen(plan, self.request)
+        before = [e for e in self.suit.extras if e["kind"] == "pins" and not e.get("words")]
+        there = {p["ref"] for e in before for p in e["parts"]}
+        parts = [p for p in plan.parts if p.ref in there or any(p is q for q in parts)]
+        one = extra.pins(plan, parts)
+        self.suit = replace(self.suit, extras=tuple(e for e in self.suit.extras if e not in before))
+        self._add(one)
+        unclear = sum(not (x["net"] or x["to"] or x["open"]) for p in one["parts"] for x in p["left"] + p["right"])
+        if unclear:
+            self.out.failed.append(f"{unclear} pins are marked, because the drawing does not show clearly where they go." if unclear > 1 else "1 pin is marked, because the drawing does not show clearly where it goes.")
+        return f"Pins of {', '.join(p['ref'] for p in one['parts'][:12])}{' …' if len(one['parts']) > 12 else ''}, read from the lines of the drawing"
+
+    def _pins_from_words(self):
+        """No drawing to follow, but a text that says which pin goes where"""
+        got, empty = gather.table(self.read.content, self.llm, f"{self.request}. One row for every pin of every part.", self.progress, ["Part", "Type", "Pin", "Name of the pin", "Connected to"])
+        parts = {}
+        for ref, what, n, name, to in got["rows"]:
+            if ref and (n or name):
+                p = parts.setdefault(ref, {"ref": ref, "what": what, "page": 0, "all": []})
+                p["what"] = p["what"] or what
+                p["all"].append({"n": n, "name": name, "net": "", "to": [to] if to else [], "open": False, "hue": ""})
+        if not parts:
+            raise Refused("The document does not say which pins are connected to what.")
+        for p in parts.values():
+            some = sorted(p.pop("all"), key=lambda x: int(x["n"]) if x["n"].isdigit() else 999)
+            half = (len(some) + 1) // 2
+            p["left"], p["right"] = some[:half], some[half:][::-1]
+        self._add({"kind": "pins", "parts": list(parts.values())[:extra.MOST_PARTS], "ics": False, "words": True})
+        self._left_empty(empty)
+        return f"Pins of {', '.join(list(parts)[:12])}, from the words of the document"
+
+    def _left_empty(self, n: int):
+        if n:
+            self.out.failed.append(f"{n} cells stayed empty: the AI wanted to write something there that the document does not say." if n > 1 else "1 cell stayed empty: the AI wanted to write something there that the document does not say.")
+
+    def do_table(self, a):
+        if self.circuit() is not None and _PINS.search(self.request):
+            return self.do_pins({"parts": ""})
+        if self.suit.kind != "xlsx":
+            return self.do_new(a)
+        about = str(a.get("about") or "").strip()
+        got, empty = gather.table(self.read.content, self.llm, self.request if len(self.request) >= len(about) else f"{self.request} ({about})", self.progress)
+        if not got["rows"]:
+            raise Refused("The document does not say anything about that, so there is no new table.")
+        self._add({"kind": "table", "name": got["title"] or "Table", **got})
+        self._left_empty(empty)
+        return f"New sheet “{got['title'] or 'Table'}” with {len(got['rows'])} rows from the document"
+
+    def do_chart(self, a):
+        if self.circuit() is not None and _PINS.search(self.request):
+            return self.do_pins({"parts": ""})
+        every, look, made = a.get("table") == "all", look_of(self.suit, self.read), []
+        for t in self._tables(a["table"])[:12]:
+            numbers = [c for c in range(len(t.columns)) if extra.counts(t, c)]
+            names = [c for c, col in enumerate(t.columns) if col.kind != "number" and any(r[c] is not None and re.search(r"[^\W\d_]", r[c].text) for r in t.body)] or [c for c in range(len(t.columns)) if c not in numbers]
+            labels = names[0] if names else 0
+            values = [c for c in numbers if c != labels]
+            if not every:                                       # what the model chose, where that makes sense
+                asked = [c for v in a.get("values") or [] if 0 <= (c := self._column(t, v)) and c in numbers]
+                values = list(dict.fromkeys(asked)) or values
+                wish = self._column(t, a["labels"]) if a.get("labels") else labels
+                labels = wish if wish not in values else labels
+            rows = None
+            if not every and (words := [w.strip().lower() for w in re.split(r"[;\n]", str(a.get("rows") or "")) if w.strip()]) and words != ["all"]:
+                rows = [r for r in range(len(t.body)) if t.body[r][labels] is not None and any(w in t.body[r][labels].text.lower() for w in words)]
+                if not rows:
+                    raise Refused(f"No row of \"{self.name(t)}\" fits “{'; '.join(words)[:60]}”.")
+            try:
+                made.append(extra.chart(t, a.get("type") or "column", labels, values[:8], "" if every else " ".join(str(a.get("title") or "").split())[:90], look, rows, self.read.marks))
+            except ValueError:
+                if not every:
+                    raise Refused(f"\"{self.name(t)}\" has no numbers for a chart.") from None
+        if not made:
+            raise Refused("The tables have no numbers for a chart.")
+        for one in made:
+            self._add(one)
+        if a.get("type") == "pie" and any(one["type"] != "pie" for one in made):
+            self.out.failed.append("A pie cannot show numbers below zero, so there are bars instead.")
+        return f"{len(made)} new charts" if len(made) > 1 else f"New chart: {made[0]['title']}"
+
+    def do_drop(self, a):
+        if not self.suit.extras:
+            raise Refused("There are no new sheets to take away.")
+        self.suit = replace(self.suit, extras=())
+        return "New sheets taken away"
+
     def do_new(self, a):
+        if self.suit.kind == "xlsx" and self.circuit() is not None and _PINS.search(self.request):
+            return self.do_pins({"parts": ""})
         self.out.elsewhere = "write"
-        raise Refused("This chat changes only the look. A new file from the same document can have that.")
+        raise Refused("This chat cannot do that. A new file from the same document can have it.")
 
     def do_cannot(self, a):
-        if _NEW.search(self.request):                           # a small model says no where the other job could do it
+        if _NEW.search(self.request) or self.suit.kind == "xlsx" and _PINS.search(self.request) and self.circuit() is not None:       # a small model says no where it could be done
             return self.do_new(a)
         raise Refused(str(a.get("why") or "I cannot do that.")[:300])
 

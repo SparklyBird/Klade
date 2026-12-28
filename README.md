@@ -9,7 +9,7 @@
 ![The first page of Klade](docs/start.png)
 
 - **27 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit. Or just say what you want.
-- **A chat beside the result.** "All Rimi payments are groceries", "how much was spent on fuel?", "take out the second invoice".
+- **A chat beside the result.** "A chart of turnover and costs", "all Rimi payments are groceries", "how much was spent on fuel?", "take out the second invoice".
 - **Numbers are checked, not trusted.** A small model invents things. Every statement on a slide needs a sentence of the report behind it, with the same numbers. What does not fit is thrown away.
 - **Most jobs need no AI at all:** checking, comparing, converting, matching lists, PDF pages, invoices.
 - **English, Latvian and Russian** window, 12 color themes.
@@ -84,6 +84,23 @@ Drop `Annual report 2025.docx` and choose **Excel**. Everything stands on one sh
 | 34 | **Gross profit** | | `=SUM(C32:C33)` | `=SUM(D32:D33)` |
 
 ![A Word report as Excel](docs/excel.png)
+
+### Charts, tables and circuit diagrams
+
+The chat beside a workbook adds sheets to it:
+
+| You write | What happens |
+|---|---|
+| A chart of turnover and profit | A real Excel chart, with its numbers beside it. Change a number, and the chart follows |
+| A chart for each table | One for every table that has numbers |
+| A table of all people and what they do | The model copies from the text, Klade looks up every cell. What the document does not say stays empty |
+| Make it dark green, mark amounts above 1000 | Only the look changes |
+
+It reads circuit diagrams too. Drop `Door sensor.pdf`, choose **Excel** and write **make a chart for each ic with its pin connections**:
+
+![Pins of a circuit diagram](docs/pins.png)
+
+The model only understands the wish. Klade follows the lines of the drawing itself, from pin to pin and from page to page, so nothing about the pins is guessed. A pin that cannot be followed is marked. This needs a PDF with drawn lines, as EasyEDA or KiCad save it, not a scan.
 
 ### Typing mistakes
 
@@ -244,6 +261,8 @@ app/readers/       PDF, Word, PowerPoint, Excel, text -> blocks
 app/llm/           local .gguf models, cloud APIs
 app/summarize/     extract, check, plan, pictures
 app/convert/       Word and other documents -> .xlsx and .pdf
+  extra.py           charts, pins and new tables for the chat
+app/readers/circuit.py   which pin of a circuit diagram is connected to what
 app/check/         mistakes in a report and their correction, two files side by side
 app/helpers/       the office jobs, one file for each
 app/pdf.py         everything about PDF files, on top of PDFium

@@ -20,13 +20,27 @@ class Words:
     document: str = "Document"
     wrong_sum: str = "The rows above add up to {right}. The document says {said}."
     wrong_product: str = "Multiplied it would be {right}. The document says {said}."
+    ic_pins: str = "IC pins"
+    pins: str = "Pins"
+    pin_list: str = "Pin list"
+    part: str = "Part"
+    type: str = "Type"
+    pin: str = "Pin"
+    name: str = "Name"
+    line: str = "Line"
+    connected: str = "Connected to"
+    not_connected: str = "not connected"
+    unclear: str = "not clear in the drawing"
+    charts: str = "Charts"
 
 
 ENGLISH = Words()
 LATVIAN = Words("Pārskats", "Lapa", "Sadaļa", "Lappuse", "Rindas", "Kolonnas", "Summas", "Sakrīt", "Nav", "Jāpārbauda: {n}", "Lūdzu, pārbaudiet", "Teksts", "Dokuments",
-                "Rindu summa ir {right}. Dokumentā norādīts {said}.", "Reizinājums ir {right}. Dokumentā norādīts {said}.")
+                "Rindu summa ir {right}. Dokumentā norādīts {said}.", "Reizinājums ir {right}. Dokumentā norādīts {said}.",
+                "Mikroshēmu izvadi", "Izvadi", "Izvadu saraksts", "Detaļa", "Tips", "Izvads", "Nosaukums", "Līnija", "Savienots ar", "nav savienots", "zīmējumā nav skaidrs", "Diagrammas")
 RUSSIAN = Words("Обзор", "Лист", "Раздел", "Страница", "Строки", "Столбцы", "Итоги", "Сходятся", "Нет", "Проверить: {n}", "Проверьте, пожалуйста", "Текст", "Документ",
-                "Сумма строк: {right}. В документе указано {said}.", "Произведение: {right}. В документе указано {said}.")
+                "Сумма строк: {right}. В документе указано {said}.", "Произведение: {right}. В документе указано {said}.",
+                "Выводы микросхем", "Выводы", "Список выводов", "Деталь", "Тип", "Вывод", "Название", "Линия", "Соединён с", "не подключён", "по чертежу не ясно", "Диаграммы")
 RESERVED = {"history", *(w.lower() for own in (ENGLISH, LATVIAN, RUSSIAN) for w in (own.overview, own.text))}        # names of sheets
 
 

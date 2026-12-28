@@ -85,7 +85,7 @@ def _head(page, box: tuple, lefts: list):
     """(top, texts) of a row right above a table whose words stand over its columns, not only over the first one"""
     above = [w[:5] for w in page.words() if box[0] - 2 < (w[0] + w[2]) / 2 < box[2] + 2 and w[3] < box[1] + 3]
     row = next(reversed(columns.rows_of(above)), None)
-    if row is None or box[1] - row.end > 0.9 * (row.end - row.top) or not any(p[0] > lefts[1] - 2 for p in row.parts) or len(row.parts) < 2 and not columns.is_number(row.parts[0][2]):
+    if row is None or len(lefts) < 2 or box[1] - row.end > 0.9 * (row.end - row.top) or not any(p[0] > lefts[1] - 2 for p in row.parts) or len(row.parts) < 2 and not columns.is_number(row.parts[0][2]):
         return None
     if any(p[0] < x - 2 and p[1] > x + 2 for p in row.parts for x in lefts[1:]):
         return None

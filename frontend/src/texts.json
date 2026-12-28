@@ -7886,9 +7886,432 @@
   "Ievietots attēls ({x}) nebija nolasāms un tika izlaists.",
   "Вставленное изображение ({x}) не удалось прочитать, оно пропущено."
  ],
- "This chat changes only the look. A new file from the same document can have that.": [
-  "Šī saruna maina tikai izskatu. To var ielikt jaunā failā no tā paša dokumenta.",
-  "Этот чат меняет только вид. Это может быть в новом файле из того же документа."
+ "This chat cannot do that. A new file from the same document can have it.": [
+  "Šajā čatā to nevar izdarīt. To var ielikt jaunā failā no tā paša dokumenta.",
+  "В этом чате это сделать нельзя. Это может быть в новом файле из того же документа."
+ ],
+ "New sheets need an Excel workbook, and this is a PDF.": [
+  "Jaunām lapām vajag Excel darbgrāmatu, bet šis ir PDF.",
+  "Для новых листов нужна книга Excel, а это PDF."
+ ],
+ "There are many new sheets already. Take some away first.": [
+  "Jaunu lapu jau ir daudz. Vispirms dažas noņemiet.",
+  "Новых листов уже много. Сначала уберите часть."
+ ],
+ "{n} pins are marked, because the drawing does not show clearly where they go.": [
+  [
+   "{n} izvads ir atzīmēts, jo zīmējums skaidri nerāda, kur tas iet.",
+   "{n} izvadi ir atzīmēti, jo zīmējums skaidri nerāda, kur tie iet."
+  ],
+  [
+   "{n} вывод отмечен, потому что по чертежу неясно, куда он идёт.",
+   "{n} вывода отмечены, потому что по чертежу неясно, куда они идут.",
+   "{n} выводов отмечены, потому что по чертежу неясно, куда они идут."
+  ]
+ ],
+ "1 pin is marked, because the drawing does not show clearly where it goes.": [
+  "1 izvads ir atzīmēts, jo zīmējums skaidri nerāda, kur tas iet.",
+  "1 вывод отмечен, потому что по чертежу неясно, куда он идёт."
+ ],
+ "Pins of {x}, read from the lines of the drawing": [
+  "{x} izvadi, nolasīti no zīmējuma līnijām",
+  "Выводы {x}, прочитаны по линиям чертежа"
+ ],
+ "Pins of {x}, from the words of the document": [
+  "{x} izvadi no dokumenta teksta",
+  "Выводы {x} из текста документа"
+ ],
+ "The document does not say which pins are connected to what.": [
+  "Dokumentā nav teikts, kuri izvadi ar ko savienoti.",
+  "В документе не сказано, какие выводы с чем соединены."
+ ],
+ "{n} cells stayed empty: the AI wanted to write something there that the document does not say.": [
+  [
+   "{n} šūna palika tukša: MI gribēja tur rakstīt to, kā dokumentā nav.",
+   "{n} šūnas palika tukšas: MI gribēja tur rakstīt to, kā dokumentā nav."
+  ],
+  [
+   "{n} ячейка осталась пустой: ИИ хотел написать там то, чего нет в документе.",
+   "{n} ячейки остались пустыми: ИИ хотел написать там то, чего нет в документе.",
+   "{n} ячеек остались пустыми: ИИ хотел написать там то, чего нет в документе."
+  ]
+ ],
+ "1 cell stayed empty: the AI wanted to write something there that the document does not say.": [
+  "1 šūna palika tukša: MI gribēja tur rakstīt to, kā dokumentā nav.",
+  "1 ячейка осталась пустой: ИИ хотел написать там то, чего нет в документе."
+ ],
+ "The document does not say anything about that, so there is no new table.": [
+  "Dokumentā par to nekas nav teikts, tāpēc jaunas tabulas nav.",
+  "В документе об этом ничего не сказано, поэтому новой таблицы нет."
+ ],
+ "New sheet “{x}” with {n} rows from the document": [
+  [
+   "Jauna lapa “{x}”, {n} rinda no dokumenta",
+   "Jauna lapa “{x}”, {n} rindas no dokumenta"
+  ],
+  [
+   "Новый лист «{x}», {n} строка из документа",
+   "Новый лист «{x}», {n} строки из документа",
+   "Новый лист «{x}», {n} строк из документа"
+  ]
+ ],
+ "No row of \"{x}\" fits “{x2}”.": [
+  "Tabulā “{x}” neviena rinda neatbilst “{x2}”.",
+  "В таблице «{x}» нет строки, подходящей к «{x2}»."
+ ],
+ "\"{x}\" has no numbers for a chart.": [
+  "Tabulā “{x}” nav skaitļu diagrammai.",
+  "В таблице «{x}» нет чисел для диаграммы."
+ ],
+ "The tables have no numbers for a chart.": [
+  "Tabulās nav skaitļu diagrammai.",
+  "В таблицах нет чисел для диаграммы."
+ ],
+ "{n} new charts": [
+  [
+   "{n} jauna diagramma",
+   "{n} jaunas diagrammas"
+  ],
+  [
+   "{n} новая диаграмма",
+   "{n} новые диаграммы",
+   "{n} новых диаграмм"
+  ]
+ ],
+ "New chart: {x}": [
+  "Jauna diagramma: {x}",
+  "Новая диаграмма: {x}"
+ ],
+ "A pie cannot show numbers below zero, so there are bars instead.": [
+  "Sektoru diagramma nevar parādīt skaitļus zem nulles, tāpēc tās vietā ir stabiņi.",
+  "Круговая диаграмма не может показать числа ниже нуля, поэтому вместо неё столбики."
+ ],
+ "There are no new sheets to take away.": [
+  "Nav jaunu lapu, ko noņemt.",
+  "Нет новых листов, которые можно убрать."
+ ],
+ "New sheets taken away": [
+  "Jaunās lapas noņemtas",
+  "Новые листы убраны"
+ ],
+ "Reading the drawing": [
+  "Lasu zīmējumu",
+  "Читаю чертёж"
+ ],
+ "The AI picks what to do, Klade does it. Charts use the numbers of the tables, pins are read from the lines of a drawing, and new tables hold only what the document says. Words and numbers of the document stay as they are.": [
+  "MI izvēlas, kas jādara, Klade to izdara. Diagrammas izmanto tabulu skaitļus, izvadus nolasa no zīmējuma līnijām, un jaunās tabulās ir tikai tas, kas teikts dokumentā. Dokumenta vārdi un skaitļi paliek, kā ir.",
+  "ИИ выбирает, что сделать, Klade это делает. Диаграммы берут числа из таблиц, выводы читаются по линиям чертежа, а в новых таблицах есть только то, что сказано в документе. Слова и числа документа остаются как есть."
+ ],
+ "A chart from the first table": [
+  "Diagramma no pirmās tabulas",
+  "Диаграмма по первой таблице"
+ ],
+ "A table of all people and what they do": [
+  "Tabula ar visiem cilvēkiem un to, ko viņi dara",
+  "Таблица всех людей и чем они занимаются"
+ ],
+ "Header color #{x}": [
+  "Galvenes krāsa #{x}",
+  "Цвет шапки #{x}"
+ ],
+ "Header color: none": [
+  "Galvenes krāsa: nav",
+  "Цвет шапки: нет"
+ ],
+ "Header text #{x}": [
+  "Galvenes teksts #{x}",
+  "Текст шапки #{x}"
+ ],
+ "Header text needs a color.": [
+  "Galvenes teksts: vajag krāsu.",
+  "Текст шапки: нужен цвет."
+ ],
+ "Stripes #{x}": [
+  "Svītras #{x}",
+  "Полосы #{x}"
+ ],
+ "Stripes: none": [
+  "Svītras: nav",
+  "Полосы: нет"
+ ],
+ "Background #{x}": [
+  "Fons #{x}",
+  "Фон #{x}"
+ ],
+ "Background: none": [
+  "Fons: nav",
+  "Фон: нет"
+ ],
+ "Text color #{x}": [
+  "Teksta krāsa #{x}",
+  "Цвет текста #{x}"
+ ],
+ "Text color needs a color.": [
+  "Teksta krāsa: vajag krāsu.",
+  "Цвет текста: нужен цвет."
+ ],
+ "Title color #{x}": [
+  "Virsraksta krāsa #{x}",
+  "Цвет заголовка #{x}"
+ ],
+ "Title color needs a color.": [
+  "Virsraksta krāsa: vajag krāsu.",
+  "Цвет заголовка: нужен цвет."
+ ],
+ "Line color #{x}": [
+  "Līniju krāsa #{x}",
+  "Цвет линий #{x}"
+ ],
+ "Line color needs a color.": [
+  "Līniju krāsa: vajag krāsu.",
+  "Цвет линий: нужен цвет."
+ ],
+ "Total row #{x}": [
+  "Kopsummas rinda #{x}",
+  "Строка итогов #{x}"
+ ],
+ "Total row: none": [
+  "Kopsummas rinda: nav",
+  "Строка итогов: нет"
+ ],
+ "Total text #{x}": [
+  "Kopsummas teksts #{x}",
+  "Текст итогов #{x}"
+ ],
+ "Total text needs a color.": [
+  "Kopsummas teksts: vajag krāsu.",
+  "Текст итогов: нужен цвет."
+ ],
+ "Text size {x}": [
+  "Teksta izmērs {x}",
+  "Размер текста {x}"
+ ],
+ "Header size {x}": [
+  "Galvenes izmērs {x}",
+  "Размер шапки {x}"
+ ],
+ "Title size {x}": [
+  "Virsraksta izmērs {x}",
+  "Размер заголовка {x}"
+ ],
+ "Bold header: on": [
+  "Trekna galvene: jā",
+  "Жирная шапка: да"
+ ],
+ "Bold header: off": [
+  "Trekna galvene: nē",
+  "Жирная шапка: нет"
+ ],
+ "Stripes: on": [
+  "Svītras: jā",
+  "Полосы: да"
+ ],
+ "Stripes: off": [
+  "Svītras: nē",
+  "Полосы: нет"
+ ],
+ "Filter: on": [
+  "Filtrs: jā",
+  "Фильтр: да"
+ ],
+ "Filter: off": [
+  "Filtrs: nē",
+  "Фильтр: нет"
+ ],
+ "Freeze header: on": [
+  "Galvene paliek vietā: jā",
+  "Шапка остаётся на месте: да"
+ ],
+ "Freeze header: off": [
+  "Galvene paliek vietā: nē",
+  "Шапка остаётся на месте: нет"
+ ],
+ "Gridlines: on": [
+  "Režģa līnijas: jā",
+  "Линии сетки: да"
+ ],
+ "Gridlines: off": [
+  "Režģa līnijas: nē",
+  "Линии сетки: нет"
+ ],
+ "Title above table: on": [
+  "Virsraksts virs tabulas: jā",
+  "Заголовок над таблицей: да"
+ ],
+ "Title above table: off": [
+  "Virsraksts virs tabulas: nē",
+  "Заголовок над таблицей: нет"
+ ],
+ "Bold first column: on": [
+  "Trekna pirmā kolonna: jā",
+  "Жирный первый столбец: да"
+ ],
+ "Bold first column: off": [
+  "Trekna pirmā kolonna: nē",
+  "Жирный первый столбец: нет"
+ ],
+ "Bold totals: on": [
+  "Treknas kopsummas: jā",
+  "Жирные итоги: да"
+ ],
+ "Bold totals: off": [
+  "Treknas kopsummas: nē",
+  "Жирные итоги: нет"
+ ],
+ "Status colors: on": [
+  "Statusu krāsas: jā",
+  "Цвета статусов: да"
+ ],
+ "Status colors: off": [
+  "Statusu krāsas: nē",
+  "Цвета статусов: нет"
+ ],
+ "Live formulas: on": [
+  "Dzīvas formulas: jā",
+  "Живые формулы: да"
+ ],
+ "Live formulas: off": [
+  "Dzīvas formulas: nē",
+  "Живые формулы: нет"
+ ],
+ "Look: {t}": [
+  "Izskats: {t}",
+  "Вид: {t}"
+ ],
+ "Look of {x}": [
+  "Izskats kā {x}",
+  "Вид как в {x}"
+ ],
+ "Font {x}": [
+  "Fonts {x}",
+  "Шрифт {x}"
+ ],
+ "Font {x}, text size {x2}": [
+  "Fonts {x}, teksta izmērs {x2}",
+  "Шрифт {x}, размер текста {x2}"
+ ],
+ "{x}: {n} decimals": [
+  [
+   "{x}: {n} cipars aiz komata",
+   "{x}: {n} cipari aiz komata"
+  ],
+  [
+   "{x}: {n} знак после запятой",
+   "{x}: {n} знака после запятой",
+   "{x}: {n} знаков после запятой"
+  ]
+ ],
+ "{x}: unit {x2}": [
+  "{x}: mērvienība {x2}",
+  "{x}: единица {x2}"
+ ],
+ "Marked in #{x}: {t}": [
+  "Atzīmēts ar #{x}: {t}",
+  "Отмечено #{x}: {t}"
+ ],
+ "negative numbers": [
+  "negatīvi skaitļi",
+  "отрицательные числа"
+ ],
+ "negative numbers in {x}": [
+  "negatīvi skaitļi, {x}",
+  "отрицательные числа, {x}"
+ ],
+ "empty cells": [
+  "tukšas šūnas",
+  "пустые ячейки"
+ ],
+ "empty cells in {x}": [
+  "tukšas šūnas, {x}",
+  "пустые ячейки, {x}"
+ ],
+ "above {x}": [
+  "virs {x}",
+  "больше {x}"
+ ],
+ "above {x} in {x2}": [
+  "virs {x}, {x2}",
+  "больше {x}, {x2}"
+ ],
+ "below {x}": [
+  "zem {x}",
+  "меньше {x}"
+ ],
+ "below {x} in {x2}": [
+  "zem {x}, {x2}",
+  "меньше {x}, {x2}"
+ ],
+ "with \"{x}\"": [
+  "ar “{x}”",
+  "с «{x}»"
+ ],
+ "with \"{x}\" in {x2}": [
+  "ar “{x}”, {x2}",
+  "с «{x}», {x2}"
+ ],
+ "Color rules removed": [
+  "Krāsu noteikumi noņemti",
+  "Правила цвета убраны"
+ ],
+ "There are no color rules.": [
+  "Krāsu noteikumu nav.",
+  "Правил цвета нет."
+ ],
+ "One sheet for each table": [
+  "Katrai tabulai sava lapa",
+  "Отдельный лист для каждой таблицы"
+ ],
+ "Everything on one sheet": [
+  "Viss vienā lapā",
+  "Всё на одном листе"
+ ],
+ "\"{x}\" is not a number to compare with.": [
+  "“{x}” nav skaitlis, ar ko salīdzināt.",
+  "«{x}» — не число для сравнения."
+ ],
+ "\"{x}\" has no column {n}.": [
+  "Tabulā “{x}” nav {n}. kolonnas.",
+  "В таблице «{x}» нет столбца {n}."
+ ],
+ "\"{x}\" shows rounded numbers now. The cells keep the full ones.": [
+  "“{x}” tagad rāda noapaļotus skaitļus. Šūnās paliek pilnie.",
+  "«{x}» теперь показывает округлённые числа. В ячейках остаются полные."
+ ],
+ "The column \"{x}\" holds words, not numbers.": [
+  "Kolonnā “{x}” ir vārdi, nevis skaitļi.",
+  "В столбце «{x}» слова, а не числа."
+ ],
+ "Turning plain numbers into percent would change their value.": [
+  "Ja parastus skaitļus pārvērstu procentos, mainītos to vērtība.",
+  "Если превратить обычные числа в проценты, изменится их значение."
+ ],
+ "Which word should be marked?": [
+  "Kuru vārdu atzīmēt?",
+  "Какое слово отметить?"
+ ],
+ "One part of the request was not clear.": [
+  "Viena lūguma daļa nebija skaidra.",
+  "Одна часть просьбы была непонятна."
+ ],
+ "I did not find anything to change. Try it in other words.": [
+  "Es neatradu, ko mainīt. Pamēģiniet citiem vārdiem.",
+  "Я не нашёл, что изменить. Попробуйте другими словами."
+ ],
+ "I do not know this look.": [
+  "Šādu izskatu es nezinu.",
+  "Я не знаю такого вида."
+ ],
+ "I do not know this rule.": [
+  "Šādu noteikumu es nezinu.",
+  "Я не знаю такого правила."
+ ],
+ "Attach the example workbook again.": [
+  "Pievienojiet parauga darbgrāmatu vēlreiz.",
+  "Прикрепите книгу-образец ещё раз."
+ ],
+ "The PDF now has its own style instead of the one from Word": [
+  "PDF tagad ir savs izskats, nevis tas, kas no Word",
+  "У PDF теперь свой вид вместо вида из Word"
  ],
  "A total does not add up": [
   "Summa nesakrīt",

@@ -1,14 +1,17 @@
+import logging
 import re
 from pathlib import Path
 
-from ..content import Document
+from ..content import Block, Document
 from ..util import UserError, normalize_ooxml
+from . import circuit
 from .office import read_docx, read_pptx
 from .pdf import read_pdf
 from .sheets import read_csv, read_sheets
 from .textish import parse_text, read_textual
 
 
+log = logging.getLogger("klade.readers")
 _ENTRY = re.compile(r"^(.{3,150}?)[\s.…·_]*\s?\d{1,4}$", re.S)
 _CONTENTS = {"contents", "table of contents", "saturs", "satura rādītājs", "содержание", "оглавление", "зміст", "inhalt", "inhaltsverzeichnis", "sommaire",
              "table des matières", "índice", "contenido", "indice", "spis treści", "turinys", "sisukord"}
@@ -29,8 +32,27 @@ def drop_contents(doc: Document) -> Document:
     return doc
 
 
-def read_document(path: Path, ext: str, workdir: Path, data_json: bytes | None = None) -> Document:
-    return drop_contents(_read(path, ext, workdir, data_json))
+def read_document(path: Path, ext: str, workdir: Path, data_json: bytes | None = None, plans: bool = False) -> Document:
+    """plans: what the lines of a circuit diagram connect is told in words too, so questions about it can be answered"""
+    doc = drop_contents(_read(path, ext, workdir, data_json))
+    if plans and ext.lower() == ".pdf" and len(set(re.findall(r"\b(?:R|C|U|D|Q|L|IC)\d{1,3}\b", doc.plain_text()))) > 4:
+        _connections(doc, path)
+    return doc
+
+
+def _connections(doc: Document, path: Path):
+    try:
+        plan = circuit.read(path)
+    except Exception:  # noqa: BLE001 - the words of the page are there anyway
+        log.exception("no circuit in %s", path.name)
+        return
+    for p in (plan.parts if plan else [])[:40]:
+        rows = [["Pin", "Name", "Connected to"]]
+        for q in p.pins:
+            names, others = plan.goes_to(p, q, 8)
+            to = ": ".join(x for x in (" / ".join(names), ", ".join(others)) if x)
+            rows.append([q.number or q.name, q.name or q.number, to or ("not connected" if q.open else "not clear in the drawing")])
+        doc.blocks += [Block("heading", f"Connections of {p.ref} {p.kind}".strip(), level=2, page=p.page), Block("table", rows=rows, page=p.page)]
 
 
 def _read(path: Path, ext: str, workdir: Path, data_json: bytes | None) -> Document:

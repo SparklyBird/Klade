@@ -53,6 +53,7 @@ class Box:
     note: str = ""                              # what does not add up
     link: str = ""
     mark: str = ""                              # colored by a rule from the chat
+    chart: dict = field(default_factory=dict)   # drawn over its cells
 
 
 @dataclass
@@ -72,6 +73,7 @@ class Sheet:
     breaks: list = field(default_factory=list)  # rows where a new page begins
     plain: bool = False                         # printed like the document: its font above, only the page number below
     scale: int = 0                              # percent it is printed in, 0 = as wide as the page
+    added: bool = False                         # not from the document, the user asked for it in the chat
 
 
 @dataclass

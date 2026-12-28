@@ -50,6 +50,41 @@ def write(sheets: list, out: Path, title: str):
         raise UserError(f"The workbook could not be written: {e}") from e
 
 
+def _chart(book, ws, s: Sheet, r: int, c: int, b: Box):
+    """A real chart of Excel, made of the cells beside it"""
+    d = b.chart
+    made = book.add_chart({"type": d["type"]})
+    top, end, left = d["top"], d["top"] + d["rows"], d["left"]
+    pie, small = d["type"] == "pie", {"name": s.font, "size": 9, "color": "#4B5563"}
+    for i, one in enumerate(d["series"]):
+        color = lambda k: {"color": "#" + d["colors"][k % len(d["colors"])]}
+        facts = {"name": [s.name, top, left + i + 1], "categories": [s.name, top + 1, left, end, left], "values": [s.name, top + 1, left + i + 1, end, left + i + 1]}
+        if pie:
+            facts |= {"points": [{"fill": color(k)} for k in range(d["rows"])], "data_labels": {"percentage": True, "font": {**small, "color": "#FFFFFF", "bold": True}}}
+        elif d["type"] == "line":
+            facts |= {"line": {**color(i), "width": 2.25}, "marker": {"type": "circle", "size": 5, "fill": color(i), "border": color(i)}}
+        else:
+            facts |= {"fill": color(i), "gap": 60, "overlap": -5 if len(d["series"]) > 1 else 0}
+            below = any(v is not None and v < 0 for s_ in d["series"] for v in s_["values"])
+            if not (below and d["type"] == "bar") and d["rows"] * len(d["series"]) <= (14 if d["type"] == "bar" or len(d["series"]) == 1 else 8):
+                facts["data_labels"] = {"value": True, "font": small}
+        made.add_series(facts)
+    made.set_title({"none": True})
+    made.set_legend({"position": "right" if pie else "bottom", "font": small} if pie or len(d["series"]) > 1 else {"none": True})
+    if not pie:
+        names, numbers = {"num_font": small, "line": {"color": "#C9CED6"}, "major_tick_mark": "none", "label_position": "low"}, {"num_font": small, "major_gridlines": {"visible": True, "line": {"color": "#E3E6EB", "width": 0.75}}, "line": {"none": True}}
+        numbers["num_format"] = "0%" if d["series"][0]["pattern"].endswith("%") else "#,##0" if max((abs(v) for one in d["series"] for v in one["values"] if v is not None), default=0) >= 100 else "General"
+        if d["type"] == "bar":                                  # there the names stand on the left, the first one on top like in the table
+            made.set_y_axis({**names, "reverse": True})
+            made.set_x_axis({**numbers, "label_position": "high"})
+        else:
+            made.set_x_axis(names)
+            made.set_y_axis(numbers)
+    made.set_chartarea({"border": {"color": "#D7DBE1"}})
+    made.set_size({"width": int(7 * s.widths[c] + 5), "height": int(sum(h or 15 for h in s.heights[r:r + b.rows]) * 96 / 72)})
+    ws.insert_chart(r, c, made, {"object_position": 1})
+
+
 def _sheet(book, ws, s: Sheet):
     formats = _Formats(book, s.font)
     for c, w in enumerate(s.widths):
@@ -59,9 +94,12 @@ def _sheet(book, ws, s: Sheet):
             ws.set_row(r, h)
     for r, row in enumerate(s.rows):
         for c, b in enumerate(row):
-            if b is None or (b.value is None and not b.text and not b.fill and not b.top and not b.bottom and not b.side and not b.left and not b.right):
+            if b is None or not b.chart and (b.value is None and not b.text and not b.fill and not b.top and not b.bottom and not b.side and not b.left and not b.right):
                 continue
             f = formats.of(b)
+            if b.chart:
+                _chart(book, ws, s, r, c, b)
+                continue
             if b.rows > 1 or b.cols > 1:
                 ws.merge_range(r, c, r + b.rows - 1, c + b.cols - 1, "", f)
             if b.link:

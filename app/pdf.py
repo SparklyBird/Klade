@@ -58,6 +58,7 @@ class Letter(NamedTuple):
     at: tuple                                   # where it begins on its line
     font: tuple                                 # (size, name, bold, direction)
     apart: bool = False                         # PDFium sees a space in front of it
+    part: int = 0                               # which drawn thing of the page it is in
 
 
 class Line(NamedTuple):
@@ -153,7 +154,7 @@ class Page:
                 if 0xdc00 <= code < 0xe000:
                     code = 0x10000 + (half - 0xd800 << 10) + code - 0xdc00 if half else 0xfffd
                 text = "-" if code == 2 else chr(code)          # 2: PDFium's sign for a hyphen at the end of a line
-                out.append((order.get(at, 0), Letter(text, tuple(self._box(loose.left, loose.bottom, loose.right, loose.top)), self._shown(x.value, y.value), font, apart)))
+                out.append((order.get(at, 0), Letter(text, tuple(self._box(loose.left, loose.bottom, loose.right, loose.top)), self._shown(x.value, y.value), font, apart, order.get(at, 0))))
                 apart, half = False, 0
         finally:
             c.FPDFText_ClosePage(words)
@@ -236,6 +237,41 @@ class Page:
         """The places with a color behind the text"""
         return self._draws()[2]
 
+    def _paths(self, thing, m) -> list:
+        """[[places, whether it is bent]] of one drawn thing"""
+        own, x, y, paths = c.FS_MATRIX(), ctypes.c_float(), ctypes.c_float(), []
+        c.FPDFPageObj_GetMatrix(thing, own)
+        whole = _after((own.a, own.b, own.c, own.d, own.e, own.f), m)
+        for i in range(min(c.FPDFPath_CountSegments(thing), 5000)):
+            part = c.FPDFPath_GetPathSegment(thing, i)
+            kind = c.FPDFPathSegment_GetType(part)
+            c.FPDFPathSegment_GetPoint(part, x, y)
+            spot = self._shown(*_moved(whole, x.value, y.value))
+            if kind == c.FPDF_SEGMENT_MOVETO or not paths:
+                paths.append([[spot], False])
+            else:
+                paths[-1][0].append(spot)
+                paths[-1][1] |= kind == c.FPDF_SEGMENT_BEZIERTO
+            if c.FPDFPathSegment_GetClose(part):
+                paths[-1][0].append(paths[-1][0][0])
+        return paths
+
+    @_alone
+    def strokes(self, most: int = 60_000) -> list:
+        """[(places, color, whether it is bent, whether it is only filled, which drawn thing it is in)] of all lines, also slanted ones"""
+        out, fill, stroke, rgba = [], ctypes.c_int(), ctypes.c_int(), [ctypes.c_uint() for _ in range(4)]
+        for number, (thing, kind, m) in enumerate(self._things()):
+            if kind != c.FPDF_PAGEOBJ_PATH or len(out) > most:
+                continue
+            c.FPDFPath_GetDrawMode(thing, fill, stroke)
+            if not fill.value and not stroke.value:
+                continue
+            (c.FPDFPageObj_GetStrokeColor if stroke.value else c.FPDFPageObj_GetFillColor)(thing, *rgba)
+            color = tuple(v.value for v in rgba[:3])
+            if min(color) <= 247 and rgba[3].value:
+                out += [(spots, color, curved, not stroke.value, number) for spots, curved in self._paths(thing, m) if len(spots) > 1]
+        return out
+
     @_alone
     def _draws(self, most: int = 40_000) -> tuple:
         if self._drawn:
@@ -250,7 +286,7 @@ class Page:
                 across.append(((ya + yb) / 2, xa, xb))
             return xa, ya, xb, yb
 
-        fill, stroke, rgba, x, y = ctypes.c_int(), ctypes.c_int(), [ctypes.c_uint() for _ in range(4)], ctypes.c_float(), ctypes.c_float()
+        fill, stroke, rgba = ctypes.c_int(), ctypes.c_int(), [ctypes.c_uint() for _ in range(4)]
         for thing, kind, m in self._things():
             if kind != c.FPDF_PAGEOBJ_PATH or len(down) + len(across) > most:
                 continue
@@ -259,22 +295,7 @@ class Page:
                 continue
             if (c.FPDFPageObj_GetFillColor if fill.value else c.FPDFPageObj_GetStrokeColor)(thing, *rgba) and (min(v.value for v in rgba[:3]) > 247 or not rgba[3].value):
                 continue                                        # white lines are there for the layout, nobody sees them
-            own = c.FS_MATRIX()
-            c.FPDFPageObj_GetMatrix(thing, own)
-            whole, paths = _after((own.a, own.b, own.c, own.d, own.e, own.f), m), []
-            for i in range(min(c.FPDFPath_CountSegments(thing), 5000)):
-                part = c.FPDFPath_GetPathSegment(thing, i)
-                kind = c.FPDFPathSegment_GetType(part)
-                c.FPDFPathSegment_GetPoint(part, x, y)
-                spot = self._shown(*_moved(whole, x.value, y.value))
-                if kind == c.FPDF_SEGMENT_MOVETO or not paths:
-                    paths.append([[spot], False])
-                else:
-                    paths[-1][0].append(spot)
-                    paths[-1][1] |= kind == c.FPDF_SEGMENT_BEZIERTO
-                if c.FPDFPathSegment_GetClose(part):
-                    paths[-1][0].append(paths[-1][0][0])
-            for spots, curved in paths:
+            for spots, curved in self._paths(thing, m):
                 if curved or len(spots) < 2:
                     continue
                 box = _over((*s, *s) for s in spots)

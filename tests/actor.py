@@ -113,10 +113,21 @@ class Actor(LLM):
             return {"actions": [{"do": "cannot", "why": "I am not sure which slide you mean."}]}
         if system.startswith("You change how an Excel"):
             said = (re.search(r"REQUEST: (.*)", user) or [0, ""])[1].lower()
+            can = json.dumps(schema or {})
+            if "pin" in said and '"pins"' in can:
+                return {"actions": [{"do": "pins", "parts": "ICs"}]}
+            if "table of" in said and '"about"' in can:
+                return {"actions": [{"do": "table", "about": said}]}
+            if "chart" in said and '"chart"' in can:
+                return {"actions": [{"do": "chart", "table": "all" if "each" in said else "t1", "type": next((k for k in ("pie", "line", "bar") if k in said), "column"), "labels": "c1", "values": ["c2", "c3"] if '"c3"' in can else ["c1"], "rows": "all", "title": ""}]}
             for word, action in (("green", {"do": "main", "value": "darkgreen"}), ("above", {"do": "mark", "table": "all", "column": "all", "test": "above", "value": "1000", "color": "red"}), ("lines", {"do": "lines", "as": "grid"}), ("arial", {"do": "font", "value": "Arial"})):
                 if word in said:
                     return {"actions": [action]}
             return {"actions": [{"do": "cannot", "why": "I only change the look."}]}
+        if system.startswith("You make one table"):
+            lines = [x for x in user.split("TEXT\n", 1)[1].split("\n\nWISH:")[0].split("\n") if re.search(r"[A-Za-z]{3}", x)][:12]
+            wide = user.split("COLUMNS: ", 1)[1].split("\n")[0].count("|") + 1 if "COLUMNS: " in user else 2
+            return {"title": "People and numbers", "columns": ["Who or what", "In numbers"], "rows": [[" ".join(x.split()[:3]), (re.findall(r"\d[\d.,]*\d", x) or ["Atlantis 77"])[0], *[""] * (wide - 2)] for x in lines]}
         if system.startswith("You change the wording"):
             return {"title": "Shorter", "lines": [" ".join(t.split()[:9]) for _, t in numbered(user)]}
         if system.startswith("You write facts"):

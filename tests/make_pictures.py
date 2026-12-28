@@ -34,7 +34,7 @@ def main(only: set):
             def shot(name, high=HIGH):
                 page.mouse.move(5, 500)
                 page.wait_for_timeout(700)
-                im = Image.open(io.BytesIO(page.screenshot())).convert("RGB").crop((0, 0, WIDE, high))
+                im = Image.open(io.BytesIO(page.screenshot())).convert("RGB").crop((0, 0, page.viewport_size["width"], high))
                 im.quantize(200, dither=Image.Dither.NONE).save(FOLDER / f"{name}.png", optimize=True)
                 print(name, (FOLDER / f"{name}.png").stat().st_size // 1024, "KB")
 
@@ -71,6 +71,17 @@ def of_check(w, page):
 def of_excel(w, page):
     w.go("excel", "Annual report 2025.docx")
     w.done(".book", 1500)
+
+
+def of_pins(w, page):
+    page.set_viewport_size({"width": 1920, "height": HIGH})     # wide enough for the chat beside the workbook
+    w.go("excel", "Door sensor.pdf")
+    page.wait_for_selector(".book", timeout=90_000)
+    page.locator(".chat textarea").fill("make a chart for each ic with its pin connections")
+    page.keyboard.press("Enter")
+    page.get_by_text("BUS_RX", exact=True).first.wait_for(timeout=30_000)
+    w.done(".book", 1500)
+    return 760
 
 
 def of_proofread(w, page):

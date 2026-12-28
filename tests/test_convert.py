@@ -551,7 +551,7 @@ def test_the_model_sees_no_amounts(read):
 def test_a_wish_for_something_new_is_sent_to_the_job_that_can_do_it(read, wish, action, sent_on):
     out = Tailor(read, Suit(), Says(action)).run(wish)
     assert (out.elsewhere == "write") == sent_on and out.version is None and len(out.failed) == 1
-    assert ("A new file" in out.failed[0]) == sent_on
+    assert ("new file" in out.failed[0]) == sent_on
 
 
 def test_all_means_every_table(read):
