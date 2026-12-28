@@ -9,7 +9,8 @@ from ..convert import workbook
 from ..convert.suit import Read
 from ..util import UserError, file_name
 from . import bank, invoices
-from .base import Col, Desk, Made, line, money, preview, table_sheet, totals
+from .base import WORD, Col, Desk, Made, line, money, preview, table_sheet, totals
+from .talk import Do, Talk, count, found, named, rows_of, sign
 from .words import PAID
 
 _HEAD = {"number": r"rēķin\w* ?(?:nr|num)|invoice(?: ?(?:no|nr|num|#))?$|dokument\w* ?(?:nr|num)|сч[её]т ?№|номер|^nr\.?$|^no\.?$|number|numurs", "supplier": r"piegādātāj|klient|partner|pircēj|supplier|customer|client|company|vendor|поставщик|клиент|покупател|контрагент|nosaukum|^name$",
@@ -218,3 +219,32 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
     elif isinstance(k, int) and 0 <= k < len(state["payments"]) and k not in links[i]["by"]:
         links[i] = {"by": sorted([*links[i]["by"], k]), "how": "hand"}
     return {**state, "links": links}
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+def talk(desk: Desk, state: dict) -> Talk:
+    payments = state["payments"]
+    view = {i: r for i, r in enumerate((desk.cache.get("view") or {}).get("rows", []))}
+    paid = [f"{k}. {p['party'] or line(p['details'], 40)} | {p['date']} | {sign(p['amount'])}" for k, p in enumerate(payments, 1)]
+
+    def links(state, a):
+        hits = rows_of(told, a)
+        by = found(paid, a.get("payment"))
+        if not by or len(by) > 12 or len(hits) > 1 and len(by) > 1:
+            raise UserError("Say which payment is meant, for example with its amount or its number.")
+        for i in hits:
+            for k in by:
+                state = act(desk, state, {"do": "link", "row": i, "n": k})
+        return state, f"{named(told, hits)}: paid with {'; '.join(line(paid[k].split('. ', 1)[1], 60) for k in by[:2])}"
+
+    def loose(state, a):
+        hits = rows_of(told, a)
+        for i in hits:
+            state = act(desk, state, {"do": "unlink", "row": i})
+        return state, f"No payment any more: {named(told, hits)}"
+
+    def rows(state):
+        return [{"text": told.rows[i], "date": r["date"] or "", "state": (view.get(i) or {}).get("status", "open"), "amounts": {"total": abs(r["total"] or 0), "paid": (view.get(i) or {}).get("got", 0.0), "open": round(abs(r["total"] or 0) - (view.get(i) or {}).get("got", 0.0), 2)}} for i, r in enumerate(state["rows"])]
+    told = Talk("Invoices matched against the payments of a bank statement.", [f"{r['supplier'] or r['file']} | {r['number'] or ''} | {r['date'] or ''} | due {r['due'] or '?'} | {sign(abs(r['total'] or 0))} | {(view.get(i) or {}).get('status', '')}" for i, r in enumerate(state["rows"])],
+                [Do("pay", "says that a payment belongs to an invoice", {"rows": WORD, "payment": WORD}, links, '"rows":"2","payment":"7"'), Do("unpay", "takes the payment of an invoice away again", {"rows": WORD}, loose, '"rows":"2"'),
+                 count(rows, ["total", "paid", "open"], "", {"state": ["paid", "part", "open", "late", "more"]})], "PAYMENTS\n" + "\n".join(paid[:60]), file=False)
+    return told

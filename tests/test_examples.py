@@ -9,20 +9,26 @@ import pytest
 from docx import Document as Docx
 from test_helpers import act, client, got, run  # noqa: F401 - client is a fixture
 
+from app import pdf
 from app.convert import pieces
 from app.convert.suit import Read, Suit, make
 
 ROOT = Path(__file__).resolve().parent.parent
-README = (ROOT / "README.md").read_text("utf-8")
+README, GUIDE = (ROOT / "README.md").read_text("utf-8"), (ROOT / "docs" / "guide.md").read_text("utf-8")
 
 
 def files(*names):
     return [(n, (ROOT / "examples" / n).read_bytes()) for n in names]
 
 
+def pages(f):
+    with pdf.open(f) as doc:
+        return [p.lined_up() for p in doc]
+
+
 def test_every_file_and_picture_is_there():
-    for name in re.findall(r"`([^`]+\.(?:docx|csv))`", README):
-        assert (ROOT / "examples" / name).is_file(), name
+    for name in re.findall(r"`([^`]+\.(?:docx|csv|pdf|eml))`", README):
+        assert (ROOT / "examples" / name).is_file() or f"becomes `{name}`" in README, name
     for link in re.findall(r"\]\((?!http)([^)#]+)\)", README + (ROOT / "docs" / "guide.md").read_text("utf-8").replace("../", "")):
         assert (ROOT / link).exists(), link
 
@@ -31,7 +37,7 @@ def test_the_examples_are_what_the_script_writes(tmp_path, monkeypatch):
     import make_examples
     monkeypatch.setattr(make_examples, "FOLDER", tmp_path / "x")
     make_examples.main()
-    text = lambda f: [p.text for p in Docx(f).paragraphs] + [c.text for t in Docx(f).tables for r in t.rows for c in r.cells] if f.suffix == ".docx" else f.read_text("utf-8").split()
+    text = lambda f: [p.text for p in Docx(f).paragraphs] + [c.text for t in Docx(f).tables for r in t.rows for c in r.cells] if f.suffix == ".docx" else pages(f) if f.suffix == ".pdf" else f.read_text("utf-8").split()
     made = sorted((tmp_path / "x").iterdir())
     assert [f.name for f in made] == sorted(f.name for f in (ROOT / "examples").iterdir()) and all(text(f) == text(ROOT / "examples" / f.name) for f in made)
 
@@ -79,6 +85,39 @@ def test_the_letter_with_mistakes(client):  # noqa: F811
     s = run(client, "proof", files("Letter with typing mistakes.docx"), task="proof")
     words = {c["to"] for x in s["helper"]["items"] for c in x["changes"]}
     assert words == {"The", "every", "before", "often", "opened", "receive"}, words
+
+
+def test_just_say_it(client):  # noqa: F811
+    ask = lambda text, name: [(x["job"], x["language"]) for x in client.post("/api/plan", json={"text": text, "files": [{"name": name, "kind": ""}]}).json()["steps"]]
+    assert ask("hide the names, then translate it into Latvian", "Rental agreement.docx") == [("hide", ""), ("translate", "Latvian")] and "**hide the names, then translate it into Latvian**" in README
+    assert ask("correct the mistakes and make a PDF", "Letter with typing mistakes.docx") == [("proof", ""), ("pdf", "")] and "correct the mistakes and make a PDF" in GUIDE
+
+
+def test_the_numbers_explained(client):  # noqa: F811
+    h = run(client, "explain", files("Annual report 2025.docx"))["helper"]
+    text = "\n".join(p["text"] for p in h["parts"]).replace("\u00a0", " ")
+    quote = next(x for x in README.split("\n") if x.startswith("> In 2025 turnover"))[2:]
+    assert quote in text and "[What the company plans for next year]" in text and h["result"]["shown"].replace("\u00a0", " ") == "9 500 EUR"
+    assert sum(b["effect"] for b in h["bridge"]) == 9500
+
+
+def test_receipts_and_accounts(client):  # noqa: F811
+    h = run(client, "receipts", files("Receipts.pdf"))["helper"]
+    assert [(r["date"], r["vat"], r["total"], r["paid"]) for r in h["rows"]] == [("2025-10-14", 1.99, 13.55, "card"), ("2025-10-15", 11.08, 63.82, "card"), ("2025-10-17", 2.73, 25.5, "cash")]
+    h = run(client, "accounts", files("Bank statement.csv", "Invoice HT-77.docx", "Invoice HT-81.docx"))["helper"]
+    names, got_ = dict(h["accounts"]), {(r["party"], r["total"], r["side"]): r["account"] for r in h["rows"]}
+    for who, total, account in (("Harbour Tools Ltd", 242.0, "5310"), ("Anna Miller", 1420.0, "5610"), ("Northport Bank", 4.5, "7750")):
+        assert got_[who, total, "out"] == account and f"| {total:,.2f} | {account} {names[account]} |" in README, (who, names[account])
+
+
+def test_contract_form_and_names(client):  # noqa: F811
+    h = run(client, "contract", files("Rental agreement.docx"))["helper"]
+    assert {r["topic"] for r in h["rows"]} == {"term", "price", "deposit", "notice"} and set(h["missing"]) == {"penalty", "liability", "dispute"}
+    got_ = {f["label"]: f["value"] for f in run(client, "form", files("Application form.docx", "Rental agreement.docx"))["helper"]["fields"]}
+    assert [got_[k] for k in ("Company name", "Registration number", "Address", "E-mail", "Phone")] == ["Blue Harbour Ltd", "40009999982", "Harbour Street 5, Northport", "anna@blueharbour.example", "+371 20000001"]
+    new = {r["old"]: r["name"] for r in run(client, "names", files(*(f.name for f in sorted((ROOT / "examples").iterdir()))))["helper"]["rows"]}
+    assert new["Invoice HT-77.docx"] == "2025-10-01 Harbour Tools 242 EUR.docx" and new["Invoice HT-77.docx"] in README
+    assert new["Receipts.pdf"] == "2025-10-14 Receipts 102,87 EUR.pdf" and new["Customers.csv"] == "Customers.csv" and new["E-mail from a customer.eml"] == "2025-10-20 Tom Fisher Berth for next summer.eml"
 
 
 @pytest.mark.parametrize("name", ["Klade.bat", "klade.sh", "install-local-model.bat", "test-everything.bat", "docs/guide.md"])

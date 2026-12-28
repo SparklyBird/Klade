@@ -15,7 +15,8 @@ export const PICTURE_EXTS = ['.jpg', '.jpeg', '.png', '.tif', '.tiff', '.bmp', '
 export const SOURCE_EXTS = ['.pdf', '.docx', '.pptx', '.txt', '.md', '.markdown', '.html', '.htm', '.j2', '.jinja', '.jinja2', '.xlsx', '.xlsm', '.csv', ...PICTURE_EXTS]
 export const CONVERT_EXTS = ['.docx', '.xlsx', '.xlsm', '.csv', '.pdf', '.pptx', '.html', '.htm', '.txt', '.md', '.markdown', ...PICTURE_EXTS]
 
-export const ALL_EXTS = [...SOURCE_EXTS, '.xml'] // bank statements and electronic invoices come as XML
+export const MAIL_EXTS = ['.eml', '.msg']
+export const ALL_EXTS = [...SOURCE_EXTS, '.xml', ...MAIL_EXTS] // bank statements and electronic invoices come as XML
 export const BOOK_EXTS = ['.xlsx', '.xlsm', '.csv'] // these can only become a PDF
 export const SAME_EXTS = ['.docx', '.pptx', '.xlsx', '.xlsm'] // Office can save these as PDF as they are
 export const STYLE_EXTS = ['.pptx', '.potx', '.docx', '.dotx']

@@ -85,6 +85,27 @@ def of_bank(w, page):
     return 760
 
 
+def of_receipts(w, page):
+    w.helper("receipts", "Receipts.pdf")
+    page.wait_for_timeout(1000)
+    return 620
+
+
+def of_explain(w, page):
+    w.helper("explain", "Annual report 2025.docx")
+    page.wait_for_timeout(1000)
+    return 860
+
+
+def of_say(w, page):
+    w.home()
+    w.drop("Rental agreement.docx")
+    page.locator(".say input").first.fill("hide the names, then translate it into Latvian")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".say-plan li")
+    return 520
+
+
 def of_compare(w, page):
     w.go("compare", "Annual report 2025 - draft.docx", "Annual report 2025.docx")
     page.wait_for_timeout(5000)

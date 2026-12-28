@@ -104,6 +104,8 @@ export const api = {
     const [name, , changed] = key.split('|')
     return Object.assign(new File([await res.blob()], name || 'Example.pptx', { lastModified: Number(changed) || 0 }), { key })
   },
+  plan: (text, files) => request('/plan', { method: 'POST', json: { text, files } }),
+  stopPlan: () => request('/plan', { method: 'DELETE' }),
   words: () => request('/words'),
   forgetWord: (before, after) => request('/words/forget', { method: 'POST', json: { before, after } }),
   help: (id, body) => request(`/jobs/${id}/helper`, { method: 'POST', json: body }),

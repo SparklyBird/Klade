@@ -1,5 +1,7 @@
 """One invented file of every kind, for the tests that try everything. No name, number or company in them is real."""
 import io
+import re
+import unicodedata
 import zipfile
 from pathlib import Path
 
@@ -17,6 +19,65 @@ FACTS = ["Revenue grew 12.4% to 48.2 million euros in 2025, driven by strong dem
 QUARTERS = [["Quarter", "Revenue (EUR m)"], ["Q1", "10.1"], ["Q2", "11.5"], ["Q3", "12.9"], ["Q4", "13.7"]]
 CONTRACT = ["The fee of 1 450.00 euro is paid by the 5th day of each month.", "The contract ends on 07.03.2027. It can be renewed until 05.02.2027.", "It was signed on 12.03.2024 by director Anna Miller for SIA “Blue Boat”, Reg. No. 40009999991.",
             "Questions go to anna@blueboat.example or +371 20000001. The office is at Ostas iela 5, Rīga, LV-1000."]
+RENT = ["The landlord Blue Boat Ltd, hereinafter the Landlord, lets a boat house of 40 square metres to Morning Ltd.", "The rent is 450.00 EUR a month and is payable by the 10th day of each month.", "For late payment the tenant pays a penalty of 0.5% of the debt per day.", "The Landlord may increase the rent once a year.",
+        "The contract is valid until 31.12.2027 and is renewed automatically for one year.", "The tenant may terminate it with six months' notice.", "The deposit of 900.00 EUR is not refundable when the tenant leaves early.", "Disputes are settled in court in Riga."]
+MAIL = """From: Anna Miller <anna@blueboat.example>
+To: office@harbour.example
+Subject: Delivery of the ropes
+Date: Tue, 04 Mar 2025 09:15:00 +0200
+Message-ID: <rope-1@blueboat.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+we can deliver the ropes on 12.03.2025. The price is 242.00 EUR.
+Can you please confirm the delivery until Friday?
+
+Kind regards
+Anna Miller
+
+On Mon, 3 Mar 2025 at 10:00, Peter Smith wrote:
+> Hello Anna, when can you deliver 5 ropes?
+"""
+RECEIPTS = ["""SIA RIMI LATVIA
+Rimi Mini Krasta
+Krasta iela 46, Rīga
+PVN MAKS. KODS LV40009999991
+--------------------------------
+Piens Limbažu 2,5% 1L     1,29 A
+Rupjmaize 700g            1,89 A
+Siers Holandes 300g       4,35 A
+Atlaide                  -0,50 A
+Kafija 500g               7,99 B
+--------------------------------
+STARPSUMMA               15,02
+KOPĀ EUR                 15,02
+BANKAS KARTE             15,02
+Nodoklis  %   Bez PVN  PVN  Ar PVN
+A       12,00   6,28  0,75   7,03
+B       21,00   6,60  1,39   7,99
+ČEKS NR. 004521/3
+14.03.2025 18:42:10""", """CIRCLE K LATVIA SIA
+Reģ. Nr. 40009999992
+Dīzeļdegviela miles
+41,20 l x 1,549 EUR/l   63,82 A
+Kafija latte             2,90 A
+SUMMA APMAKSAI EUR      66,72
+PVN 21%  55,14  11,58
+VISA ************1234   66,72
+Dok. Nr. 7781-22
+2025-03-15 07:55""", """Kafejnīca "Pie Bākas"
+Ostas iela 5, Liepāja
+Dienas zupa         1 x 4,50   4,50
+Karbonāde           2 x 8,90  17,80
+Kvass               2 x 1,60   3,20
+Kopā:                         25,50
+t.sk. PVN 12%                  2,73
+Saņemta skaidra nauda         30,00
+Izdota                         4,50
+17.03.2025. 13:20
+Kvīts Nr. A-118"""]
 UBL = """<?xml version="1.0" encoding="UTF-8"?>
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
 <cbc:ID>SAIL-7</cbc:ID><cbc:IssueDate>2025-10-01</cbc:IssueDate><cbc:DueDate>2025-10-15</cbc:DueDate><cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
@@ -73,6 +134,35 @@ def pdf(path: Path, pages: list, **more):
     d.save(path, **more)
 
 
+def _columns(text: str) -> list:
+    """[(line, column, columns, words)] of a receipt, in the plain letters most of their printers have"""
+    text = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return [(i, n, len(parts), words) for i, x in enumerate(text.split("\n")) for parts in (re.split(r"\s{2,}", x),) for n, words in enumerate(parts)]
+
+
+def receipt(path: Path, text: str, angle: float = 1.5):
+    """A photo of a receipt on a dark table."""
+    paper = Image.new("L", (640, 38 * text.count("\n") + 120), 245)
+    draw = ImageDraw.Draw(paper)
+    for i, n, of, words in _columns(text):
+        x = 40 if not n else 590 - (of - 1 - n) * 120 - int(draw.textlength(words, font_size=27))
+        draw.text((x, 40 + 38 * i), words, fill=40, font_size=27)
+    paper = paper.rotate(angle, expand=True, fillcolor=110, resample=Image.BICUBIC)
+    photo = Image.new("L", (paper.width + 220, paper.height + 220), 110)
+    photo.paste(paper, (110, 110))
+    photo.convert("RGB").save(path, quality=88)
+
+
+def receipts(path: Path, texts: list):
+    """The same as a PDF with text"""
+    d = Print()
+    for text in texts:
+        page = d.page(260, 14 * text.count("\n") + 60)
+        for i, n, of, words in _columns(text):
+            page.write((20 if not n else 230 - (of - n) * 52, 30 + 14 * i), words, size=9)
+    d.save(path)
+
+
 def make(folder: Path) -> dict:
     """{short name: file}"""
     folder.mkdir(parents=True, exist_ok=True)
@@ -92,6 +182,7 @@ def make(folder: Path) -> dict:
     book.create_sheet("Second").append(["Only words here"])
     book.save(f("Ledger.xlsx"))
     f("Supplier.csv").write_text("Document;Amount\nHT 77;-242,00\nHT 78;-120,00\nHT 99;-10,00\n", "utf-8")
+    f("Sales.csv").write_text("Town;March;April\nRiga;1000;1500\nLiepaja;800;200\nCesis;300;310\n", "utf-8")
     f("Customers.csv").write_text("Customer;Amount;Date\nMorning Ltd;1 250,00;31.01.2026\nEvening Ltd;99,90;15.02.2026\n", "utf-8")
     f("Statement.csv").write_text('"Date";"Partner";"Details";"Amount";"Debit/Credit"\n"01.10.2025";"";"Opening balance";"1000,00";"K"\n"09.10.2025";"Harbour Tools Ltd";"Invoice HT-77";"242,00";"D"\n"10.10.2025";"RIMI HYPER 12";"PURCHASE";"25,40";"D"\n'
                                   '"12.10.2025";"SIA Laivu Nams";"Salary";"1500,00";"K"\n"31.10.2025";"";"Closing balance";"2232,60";"K"\n', "utf-8")
@@ -99,6 +190,19 @@ def make(folder: Path) -> dict:
     f("Invoice.xml").write_text(UBL, "utf-8")
     pdf(f("Report.pdf"), [["Annual Report 2025", *FACTS[:3]], ["Outlook", *FACTS[3:]]])
     pdf(f("Contract.pdf"), [["Service contract", *CONTRACT[:2]], [CONTRACT[2][:90], CONTRACT[3][:90]]])
+    receipts(f("Receipts.pdf"), RECEIPTS[:2])
+    receipts(f("Receipt.pdf"), RECEIPTS[2:])
+    receipt(f("Receipt.jpg"), RECEIPTS[0])
+    form = Docx()
+    form.add_heading("Application", 1)
+    for x in ("Company name: ______________________", "Registration number: ________________", "I, _________________________, ask for ____________ EUR for the new pier.", "20__. gada ___. ______________", "☐ I agree  ☐ I do not agree", "Signature: ______________"):
+        form.add_paragraph(x)
+    table(form, [["E-mail", ""], ["Address", ""], ["Contact phone", ""]])
+    form.save(f("Form.docx"))
+    word(f("About us.docx"), "About us", ["Company name: Blue Boat Ltd", "Registration number: 40009999991", "The office is at Ostas iela 5 in Riga, and Anna Miller answers the phone there.", [["E-mail", "anna@blueboat.example"], ["Phone", "+371 20000001"]]])
+    word(f("Rent contract.docx"), "Rent contract", [("h", "1. Rent"), *RENT[:4], ("h", "2. End"), *RENT[4:]])
+    f("Mail.eml").write_bytes(MAIL.encode())
+    f("Accounts.csv").write_text("Number;Name\n" + "\n".join(f"{n};{t}" for n, t in (("2311", "Customers"), ("2621", "Bank account"), ("5311", "Suppliers"), ("57211", "VAT"), ("6111", "Sales"), ("7111", "Materials"), ("7711", "Phone"), ("7761", "Fuel"), ("7771", "Other costs"), ("7551", "Rent"))) + "\n", "utf-8")
     deck = Presentation()
     for title, body in (("Harbour in 2025", FACTS[:2]), ("Outlook", FACTS[3:5])):
         s = deck.slides.add_slide(deck.slide_layouts[1])

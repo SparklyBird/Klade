@@ -163,6 +163,13 @@ class Desk:
         s = self.wait(s["id"])
         return s, s["chat"][-1]
 
+    def steps(self, text: str, *names) -> list:
+        """The jobs of a wish: [(job, language)]"""
+        r = self.client.post("/api/plan", json={"text": text, "files": [{"name": n, "kind": ""} for n in names]})
+        if r.status_code != 200:
+            raise RuntimeError(r.text[:400])
+        return [(x["job"], x["language"]) for x in r.json()["steps"]]
+
     def save(self, s: dict, folder: Path, kind="") -> Path:
         name = s["result"]["filename"] if not kind else s["helper"]["extra"][kind]
         out = folder / f"{len(list(folder.iterdir())):02d} {name}"
@@ -244,7 +251,9 @@ def office(r: Report, desk: Desk, folder: Path):
              ("check with comments", lambda: desk.run("check", S), [""]), ("comparison", lambda: desk.run("compare", "Report draft.docx", "Report.docx"), [""]), ("corrections", lambda: desk.run("proof", "Mistakes.docx", task="proof"), ["", "clean"]),
              ("translation", lambda: desk.run("proof", "Report.docx", task="translate", language="Latvian"), [""]), ("hidden names", lambda: desk.run("hide", "Contract.docx"), [""]), ("next year", lambda: desk.run("next", S), [""]),
              ("letters", lambda: desk.run("letters", "Letter.docx", "Customers.csv"), [""]), ("invoice table", lambda: desk.run("invoices", "Invoice 1.docx", "Invoice 2.docx", "Invoice.xml"), [""]), ("bank", lambda: desk.run("bank", "Statement.csv"), [""]),
-             ("paid", lambda: desk.run("paid", "Ledger.xlsx", "Statement.csv"), [""]), ("two lists", lambda: desk.run("match", "Ledger.xlsx", "Supplier.csv"), [""]), ("dates", lambda: desk.run("dates", "Contract.docx"), []), ("a new file", lambda: desk.run("write", request="Apple pie", output="docx"), [""])]
+             ("paid", lambda: desk.run("paid", "Ledger.xlsx", "Statement.csv"), [""]), ("two lists", lambda: desk.run("match", "Ledger.xlsx", "Supplier.csv"), [""]), ("dates", lambda: desk.run("dates", "Contract.docx"), []),
+             ("receipts", lambda: desk.run("receipts", "Receipts.pdf", "Receipt.pdf"), [""]), ("accounts", lambda: desk.run("accounts", "Statement.csv", "Invoice 1.docx"), [""]), ("explained numbers", lambda: desk.run("explain", S), ["", "xlsx"]),
+             ("a contract in plain words", lambda: desk.run("contract", "Rent contract.docx"), [""]), ("a form", lambda: desk.run("form", "Form.docx", "About us.docx"), [""]), ("a new file", lambda: desk.run("write", request="Apple pie", output="docx"), [""])]
     for name, make, kinds in jobs_:
         try:
             s = make()
@@ -295,7 +304,7 @@ def office(r: Report, desk: Desk, folder: Path):
 def model(r: Report, desk: Desk, folder: Path):
     """What the real model makes of files whose right answers are known."""
     from app import jobs, server, spelling
-    from app.llm import build_llm
+    from app.llm import build_llm, local
     from app.models import ProviderConfig
 
     try:
@@ -312,10 +321,25 @@ def model(r: Report, desk: Desk, folder: Path):
         r.say(f"  {what}: {Path(path).name}, loaded in {time.time() - since:.0f} s. {note}")
     said = open(OUT / "model.txt", "w", encoding="utf-8")
 
+    clock = [time.time()]
+
     def loaded(c):                                              # a new one for each job like in the app, the file is loaded once
         llm = build_llm(c)
-        llm.on_reply = lambda request, reply: (said.write(f"=== ASKED ===\n{request[-6000:]}\n=== SAID ===\n{reply}\n\n"), said.flush())
+
+        def heard(request, reply):
+            took, clock[0] = time.time() - clock[0], time.time()
+            said.write(f"=== ASKED ===\n{request[-6000:]}\n=== SAID, {took:.0f} s after the one before ===\n{reply}\n\n")
+            said.flush()
+        llm.on_reply = heard
         return llm
+
+    def fetched(path, *more):                                   # when two models take turns
+        t = time.time()
+        got = load(path, *more)
+        said.write(f"=== LOADED {Path(path).name} in {time.time() - t:.0f} s ===\n\n")
+        return got
+
+    load, local._load = local._load, fetched
 
     jobs.build_llm = loaded
     server._provider = lambda: cfg
@@ -326,7 +350,7 @@ def model(r: Report, desk: Desk, folder: Path):
 
     def step(name, do):
         said.write(f"\n########## {name} ##########\n")
-        t = time.time()
+        t = clock[0] = time.time()
         try:
             do(t)
         except Exception as e:                                  # noqa: BLE001
@@ -417,7 +441,81 @@ def model(r: Report, desk: Desk, folder: Path):
             s, entry = desk.chat(s, text)
             r.expect(entry["status"] == "done" and entry["done"], f"chat about a workbook: {text}", {"done": entry["done"], "failed": entry["failed"], "error": entry.get("error")}, t, soft=True)
 
-    for name, do in (("slides", slides), ("annual report", annual), ("questions", ask), ("invoices", invoices_), ("bank", bank_), ("proofreading", proof), ("translation", translate), ("new files", write), ("private data", hide_), ("dates", dates_), ("workbook chat", looks)):
+    def receipts_(t):
+        h = desk.run("receipts", *(["Receipt.jpg"] if os.getenv("KLADE_TESSDATA") else []), "Receipts.pdf", "Receipt.pdf")["helper"]
+        rows = [(x["date"], x["total"], x["category"]) for x in h["rows"]]
+        want = [("2025-03-14", 15.02, "food"), ("2025-03-15", 66.72, "transport"), ("2025-03-17", 25.5, "eating")]
+        r.expect([x[:2] for x in rows[-3:]] == [x[:2] for x in want] and rows[0][1] == 15.02, "receipts", rows, t, soft=True)
+        r.expect(all(x[2] not in ("", "other") for x in rows), "categories of receipts", [(x["shop"], x["category"]) for x in h["rows"]], soft=True)
+
+    def accounts_(t):
+        h = desk.run("accounts", "Statement.csv", "Invoice 1.docx", "Invoice.xml")["helper"]
+        r.expect(all(x["account"] for x in h["rows"]), "accounts for all rows", [(x["party"], x["what"][:60], x["account"], dict(map(tuple, h["accounts"])).get(x["account"])) for x in h["rows"]], t, soft=True)
+
+    def explain_(t):
+        s = desk.run("explain", "Gada pārskats 2025.docx")
+        h = s["helper"]
+        r.expect(len(h["parts"]) >= 5 and h["why"]["text"] and not s["warnings"], "why the numbers changed", {"why": h["why"]["text"], "warnings": s["warnings"], "parts": [(x["title"], x["by"], x["text"][:300]) for x in h["parts"]]}, t, soft=True)
+        r.expect(not (odd := words_of(h["why"]["text"])), "reasons with real words", odd, soft=True)
+        t, n = time.time(), next(x["n"] for x in h["parts"] if x["by"] not in ("gap",))
+        s = desk.act(s, do="flow", n=n)
+        part = next(x for x in s["helper"]["parts"] if x["n"] == n)
+        r.expect(part["by"] == "ai", "a part of the management report in better words", part["text"][:600], t, soft=True)
+        desk.save(s, folder)
+
+    def contract_(t):
+        h = desk.run("contract", "Rent contract.docx")["helper"]
+        some = [(x["topic"], x["plain"], x["whys"]) for x in h["rows"]]
+        r.expect(len(some) >= 4 and all(x[1] for x in some) and any(x[2] for x in some), "a contract in plain words", some, t, soft=True)
+
+    def form_(t):
+        s = desk.run("form", "Form.docx", "About us.docx", request="Amount we ask for: 5000 EUR")
+        got = {x["label"]: x["value"] for x in s["helper"]["fields"]}
+        r.expect(all(any(w in v for v in got.values()) for w in ("Blue Boat", "40009999991", "anna@blueboat.example", "Ostas iela 5", "20000001")), "a form filled in", got, t, soft=True)
+        r.expect(not any("signature" in k.lower() and v for k, v in got.items()), "nobody is signed for", got)
+        desk.save(s, folder)
+
+    def names_(t):
+        rows = desk.run("names", "Invoice 1.docx", "Receipt.pdf", "Contract.docx", "Mail.eml")["helper"]["rows"]
+        got = [x["name"] for x in rows]
+        r.expect(got[0].startswith("2025-10-01") and "Harbour Tools" in got[0] and "242" in got[0] and got[1].startswith("2025-03-17") and all(a != b for a, b in zip(got, [x["old"] for x in rows])), "names for files", got, t, soft=True)
+
+    def mail_(t):
+        s = desk.run("mail", "Mail.eml", request="yes, but only after Wednesday")
+        h = s["helper"]
+        r.expect(h["points"] and h["asks"] and "ednesday" in h["text"] and not h["strange"], "an e-mail and its answer", {k: h[k] for k in ("points", "asks", "text", "gaps", "strange")}, t, soft=True)
+        t = time.time()
+        s = desk.act(s, do="reply", text="say it in one sentence", kind="short")
+        r.expect(len(s["helper"]["text"]) < len(h["text"]) + 40, "a shorter answer", s["helper"]["text"], t, soft=True)
+
+    def plan_(t):
+        for text, names, want in (("Hide the personal data and then give it to me in English", ["Contract.docx"], [("hide", ""), ("proof", "English")]), ("Izlabo kļūdas un uztaisi no tā PDF", ["Mistakes.docx"], [("proof", ""), ("pdf", "")]), ("посмотри, какие счета уже оплачены", ["Ledger.xlsx", "Statement.csv"], [("paid", "")]),
+                                  ("I need to know what I sign here and when it ends, put the dates into my calendar", ["Rent contract.docx"], None), ("what a nice day", ["Report.docx"], [])):
+            t = time.time()
+            got = desk.steps(text, *names)
+            same = [(("proof" if a == "translate" else a), b) for a, b in got]
+            r.expect({"contract", "dates"} & {a for a, _ in got} if want is None else same == want, f"just say it: {text}", got, t, soft=True)
+
+    def talks(t):
+        s = desk.run("bank", "Statement.csv")
+        rows = lambda x: x["helper"]["rows"]                    # noqa: E731
+        for text, right in (("All Rimi payments are household goods", lambda a, b, e: a["helper"]["groups"] != b["helper"]["groups"]), ("Cik es iztērēju Rimi?", lambda a, b, e: "25,40" in str(e["done"]) + str(e.get("answer")) or "25.40" in str(e["done"]) + str(e.get("answer"))), ("undo", lambda a, b, e: True), ("Sort them by name", lambda a, b, e: [g["name"][:1] for g in b["helper"]["groups"]] == ["H", "R", "S"])):
+            t, before = time.time(), s
+            s, e = desk.chat(s, text)
+            r.expect(e["status"] == "done" and (e["done"] or e.get("answer")) and right(before, s, e), f"chat about a statement: {text}", {k: e.get(k) for k in ("done", "failed", "answer", "error")}, t, soft=True)
+        s = desk.run("hide", "Contract.docx")
+        for text, right in (("Leave the company names visible", lambda h: any(o["off"] for o in h["items"])), ("Use black bars", lambda h: h["style"] == "bars")):
+            t = time.time()
+            s, e = desk.chat(s, text)
+            r.expect(right(s["helper"]), f"chat about private data: {text}", {k: e.get(k) for k in ("done", "failed", "answer", "error")}, t, soft=True)
+        s = desk.run("invoices", "Invoice 1.docx", "Invoice 2.docx", "Invoice.xml")
+        for text, right in (("How much is it all together?", lambda s, e: "484" in str(e["done"]) + str(e.get("answer"))), ("Izņem rēķinu HT-78", lambda s, e: [x["number"] for x in rows(s)] == ["HT-77", "SAIL-7"])):
+            t = time.time()
+            s, e = desk.chat(s, text)
+            r.expect(right(s, e), f"chat about invoices: {text}", {k: e.get(k) for k in ("done", "failed", "answer", "error")}, t, soft=True)
+
+    for name, do in (("slides", slides), ("annual report", annual), ("questions", ask), ("invoices", invoices_), ("bank", bank_), ("proofreading", proof), ("translation", translate), ("new files", write), ("private data", hide_), ("dates", dates_), ("workbook chat", looks),
+                     ("receipts", receipts_), ("accounts", accounts_), ("management report", explain_), ("contract", contract_), ("form", form_), ("file names", names_), ("e-mail", mail_), ("just say it", plan_), ("chat in jobs", talks)):
         step(name, do)
     said.close()
     from app import config
@@ -431,6 +529,9 @@ def main():
     only = set(ap.parse_args().only.split(","))
     for name in ("httpx", "httpx2", "klade"):
         logging.getLogger(name).setLevel(logging.CRITICAL)
+    if sys.platform == "win32":                                 # the computer does not go to sleep in the middle of it
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
     r = Report()
     r.say(f"Klade, big test of {time.strftime('%d.%m.%Y %H:%M')}")
     r.say(f"{platform.system()} {platform.release()}, Python {platform.python_version()}")

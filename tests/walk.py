@@ -400,6 +400,74 @@ class Walk(Hands):
     def at_pages(self):
         self.helper("pages", "Report.pdf", "Contract.pdf")
 
+    def at_receipts(self):
+        self.helper("receipts", "Receipts.pdf", "Receipt.pdf", tabs=1)
+
+    def at_accounts(self):
+        self.helper("accounts", "Statement.csv", "Invoice 1.docx", "Invoice.xml", tabs=1)
+        self.click(".helper-tabs label", 0, 500)
+        self.click(".office-fixed summary")
+        self.see("accounts, the other side")
+        self.go("accounts", "Statement.csv", "Accounts.csv")
+        self.done(ms=900)
+        self.see("accounts, own list")
+
+    def at_explain(self):
+        self.helper("explain", "Gada pārskats 2025.docx")
+        self.click(".office-part .link", 0)
+        self.see("explain, own words")
+        self.go("explain", "Sales.csv")
+        self.done(ms=900)
+        self.see("explain, any table")
+
+    def at_contract(self):
+        self.helper("contract", "Rent contract.docx")
+        self.click(".helper-tabs label", 1)
+        self.see("contract, everything")
+
+    def at_form(self):
+        self.helper("form", "Form.docx", "About us.docx")
+        self.click(".helper-tabs label", 1)
+        self.see("form, what is empty")
+
+    def at_names(self):
+        self.helper("names", "Invoice 1.docx", "Receipt.pdf", "Contract.docx", "Mail.eml")
+        self.click(".office-names .seg label", 1, 900)
+        self.see("names, folders")
+
+    def at_mail(self):
+        self.helper("mail", "Mail.eml")
+
+    def at_say(self):
+        self.home()
+        self.drop("Contract.docx")
+        self.page.locator(".say input").first.fill("translate it")
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_selector(".say .notice")
+        self.see("say, not understood")
+        self.page.locator(".say input").first.fill("hide the names, but leave the companies, then translate it into Latvian")
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_selector(".say-plan li")
+        self.see("say, the steps")
+        self.click(".say-plan .btn.primary")
+        self.page.wait_for_selector(".steps li:last-child[data-state=done]", timeout=90_000)
+        self.done(ms=900)
+        self.see("say, done")
+        self.click(".steps li button", 0, 900)
+        self.see("say, the first step again")
+
+    def at_chat(self):
+        """The chat beside a job that is no presentation"""
+        self.go("bank", "Statement.csv")
+        self.done(ms=900)
+        if not self.page.locator(".chat textarea").is_visible():
+            self.click(".chat-toggle")
+        self.see("chat beside a statement")
+        self.page.locator(".chat textarea").fill("How much was spent?")
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_selector(".chat article .reply:not(.working)", timeout=60_000)
+        self.see("chat, answered")
+
     def at_write(self):
         self.helper("write")
         self.click(".part .link", 1)

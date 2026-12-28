@@ -1,0 +1,80 @@
+"""One sentence becomes jobs, one after the other."""
+import json
+
+import pytest
+from samples import make
+from test_helpers import client, send, wait, with_model, word  # noqa: F401 - client is a fixture
+
+from app import plan
+
+
+@pytest.fixture(scope="module")
+def files(tmp_path_factory):
+    return make(tmp_path_factory.mktemp("plan"))
+
+
+@pytest.mark.parametrize("text, exts, jobs", [
+    ("Hide the names, then translate it to English", [".docx"], ["hide", "translate:English"]),
+    ("hide names and make a pdf", [".docx"], ["hide", "pdf"]),
+    ("paslēp vārdus un pārtulko krievu valodā", [".docx"], ["hide", "translate:Russian"]),
+    ("Pārtulko latviski, pēc tam uztaisi PDF", [".docx"], ["translate:Latvian", "pdf"]),
+    ("спрячь имена, потом переведи на английский", [".docx"], ["hide", "translate:English"]),
+    ("make slides", [".pdf"], ["summarize"]),
+    ("Put the receipts into a table", [".jpg", ".jpg"], ["receipts"]),
+    ("izskaidro līgumu vienkāršos vārdos", [".docx"], ["contract"]),
+    ("fill in the form", [".docx", ".docx"], ["form"]),
+    ("sakārto failus", [".pdf"] * 5, ["names"]),
+    ("When does it end?", [".docx"], ["ask"]),
+    ("Kāpēc samazinājās peļņa?", [".docx"], ["explain"]),
+    ("Write a letter to the landlord about the broken heating", [], ["write"]),
+    ("vadības ziņojums", [".docx"], ["explain"]),
+    ("reply to this e-mail", [".eml"], ["mail"]),
+    ("which invoices are unpaid", [".pdf", ".csv"], ["paid"]),
+    ("hide the names, but leave Anna Miller", [".docx"], []),           # this needs the model
+    ("translate it", [".docx"], []),
+    ("do something nice", [".docx"], []),
+])
+def test_short_wishes_need_no_model(text, exts, jobs):
+    assert [s["job"] + (f":{s['language']}" if s["language"] else "") for s in plan.by_words(text, exts)] == jobs
+
+
+def test_what_can_follow():
+    s = plan.step
+    assert plan.problem([s("hide"), s("translate", language="English"), s("pdf")], [".docx"]) == ""
+    assert "Word files only" in plan.problem([s("translate", language="English")], [".pdf"]) and "Word files only" in plan.problem([s("pdf"), s("proof")], [".docx"])
+    assert "Two files" in plan.problem([s("compare")], [".docx"]) and "one file at a time" in plan.problem([s("hide")], [".docx", ".docx"]) and "Add a file" in plan.problem([s("hide")], [])
+    assert "Nothing can follow" in plan.problem([s("ask", "x"), s("pdf")], [".docx"]) and "language" in plan.problem([s("translate")], [".docx"]) and plan.problem([s("write", "x", kind="pdf"), s("excel")], []) == ""
+    assert plan.problem([s("bill")], []) == "" and "cannot read .xml" in plan.problem([s("dates")], [".xml"])
+
+
+def ask(client, text, *names, **more):
+    r = client.post("/api/plan", json={"text": text, "files": [{"name": n, "kind": ""} for n in names], **more})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_the_model_plans_the_rest(client, monkeypatch):
+    script = with_model(monkeypatch, lambda system, user: {"steps": [{"job": "hide", "wish": "leave Anna Miller", "language": "", "kind": ""}, {"job": "translate", "wish": "", "language": "", "kind": ""}, {"job": "nonsense"}], "cannot": ""})
+    d = ask(client, "hide names but leave Anna Miller, and then the same in German", "Contract.docx")
+    assert [(s["job"], s["wish"], s["language"]) for s in d["steps"]] == [("hide", "leave Anna Miller", ""), ("translate", "", "German")] and d["problem"] == "" and d["by"] == "ai" and "- Contract.docx" in script.calls[0]
+    d = ask(client, "make slides", "Report.pdf")
+    assert d["by"] == "words" and len(script.calls) == 1
+    with_model(monkeypatch, lambda system, user: {"steps": [], "cannot": "Klade cannot bake a cake."})
+    assert ask(client, "bake a cake and bring it", "Report.pdf")["cannot"] == "Klade cannot bake a cake."
+
+
+def test_without_a_model(client):
+    d = ask(client, "do something nice", "Report.pdf")
+    assert d["steps"] == [] and d["cannot"] == "no model"
+    assert client.post("/api/plan", json={"text": "  ", "files": []}).status_code == 422
+
+
+def test_a_job_goes_on_with_the_result_of_another(client, files):
+    first = wait(client, send(client, "hide", [("Contract.docx", files["Contract.docx"].read_bytes())]).json()["id"])
+    r = client.post("/api/jobs", data={"options": json.dumps({"mode": "convert", "output": "pdf"}), "follow": first["id"]})
+    assert r.status_code == 200, r.text
+    s = wait(client, r.json()["id"])
+    assert s["status"] == "done" and s["source"] == "Contract - hidden.docx" and s["result"]["kind"] == "pdf", s
+    r = client.post("/api/jobs", data={"options": json.dumps({"mode": "proof", "helper": {"task": "proof"}}), "follow": s["id"]})
+    assert r.status_code == 415
+    assert client.post("/api/jobs", data={"options": json.dumps({"mode": "check"}), "follow": "0" * 12}).status_code == 404

@@ -16,6 +16,7 @@ import { SlimSuit } from './LookSheet.jsx'
 import ConvertPage, { LookPanel } from './ConvertPage.jsx'
 import SheetPreview from './SheetPreview.jsx'
 import { ResultSheet, SourceSheet, Stats, StyleSheet } from './Sheets.jsx'
+import { Steps } from './Say.jsx'
 import Search from './Search.jsx'
 import SlideStrip from './SlideStrip.jsx'
 import SlimBoard from './SlimBoard.jsx'
@@ -56,6 +57,7 @@ const DEFAULT_OPTS = {
   formats: {},
 }
 
+const APART = ['invoices', 'paid', 'pages', 'match', 'receipts', 'accounts', 'names'] // several photos are several documents here
 const DEFAULT_WISH = { request: '', task: '', language: 'English', output: 'docx' } // for the helpers
 const DEFAULT_SUIT = { kind: 'xlsx', paper: 'same', look: 'word', layout: 'one', live: true, text: '' }
 const KEPT = ['look', 'layout', 'live', 'text'] // of the last workbook, for the next time
@@ -130,6 +132,7 @@ export default function App() {
   const [others, setOthers] = useState([]) // more files: for one presentation, or one result each
   const [single, setSingle] = useState(true) // several pictures are the pages of one document
   const [batch, setBatch] = useState(null) // { door, items: [{ name, job, error }] }
+  const [chain, setChain] = useState(null) // jobs one after the other: { steps, at, jobs: [ids], shown, status: run | done | stop, told, error }
   const [text, setText] = useState('')
   const [pasting, setPasting] = useState(false)
   const [data, setData] = useState(null)
@@ -158,6 +161,8 @@ export default function App() {
   jobRef.current = job
   const batchRef = useRef(null)
   batchRef.current = batch
+  const chainRef = useRef(null)
+  chainRef.current = chain
   const wantedLook = useRef(null)
   const files = useRef({}) // example decks by their key, for "Undo"
   const sent = useRef('') // job and example deck the server has already
@@ -328,6 +333,11 @@ export default function App() {
   /* ---- helpers ------------------------------------------------------------------------------- */
   function discardResult() {
     const j = jobRef.current
+    if (chainRef.current) {
+      chainRef.current.jobs.forEach((id) => id !== (j && j.id) && api.cancelJob(id).catch(() => {}))
+      chainRef.current = null
+      setChain(null)
+    }
     if (batchRef.current) {
       batchRef.current.items.forEach((it) => it.job && api.cancelJob(it.job.id).catch(() => {}))
       setBatch(null)
@@ -500,7 +510,7 @@ export default function App() {
       setHome(false)
       setMode(next)
       // the others have something to ask first
-      if (['invoices', 'bank', 'pages', 'hide', 'back', 'dates'].includes(next) || (next === 'paid' && chosen.length > 1) || (next === 'match' && chosen.length === 2) || (next === 'ask' && engine.ready) || (next === 'letters' && kinds.includes(true) && kinds.includes(false))) help(DEFAULT_WISH, next)
+      if (['invoices', 'bank', 'pages', 'hide', 'back', 'dates', 'receipts', 'accounts', 'explain', 'contract', 'names'].includes(next) || (next === 'mail' && engine.ready) || (next === 'paid' && chosen.length > 1) || (next === 'match' && chosen.length === 2) || (next === 'ask' && engine.ready) || (next === 'letters' && kinds.includes(true) && kinds.includes(false))) help(DEFAULT_WISH, next)
       return
     }
     if (other) setOthers([other])
@@ -523,7 +533,7 @@ export default function App() {
   }
 
   /* ---- derived state ------------------------------------------------------------------------- */
-  const busy = starting || isLive(job) || (!!batch && batch.items.some((it) => !it.error && (!it.job || isLive(it.job))))
+  const busy = starting || isLive(job) || (!!batch && batch.items.some((it) => !it.error && (!it.job || isLive(it.job)))) || (!!chain && chain.status === 'run')
   const chatting = !!job && !!job.chatting
   const engine = engineOf(settings)
   const hasSource = pasting ? text.trim().length > 0 : !!source
@@ -533,7 +543,7 @@ export default function App() {
   const helping = !!HELPERS[mode]
   const checking = mode === 'check' || comparing || helping // pages without the three sheets
   const inBatch = !!batch && !job
-  const first = !batch && (home || (checking && !helping && !job && !starting))
+  const first = !batch && !(chain && !home) && (home || (checking && !helping && !job && !starting))
   const needsOcr = (job && job.status === 'error' && job.need === 'ocr') || (inBatch && batch.items.some((it) => it.job && it.job.need === 'ocr') && !waiting)
   const isBook = job && job.suit ? job.suit.book : !pasting && !!source && isAllowed(source, BOOK_EXTS)
   const keepsLook = !pasting && (!source || SAME_EXTS.includes(extOf(source.name)))
@@ -580,11 +590,13 @@ export default function App() {
 
   /* ---- actions ------------------------------------------------------------------------------- */
   /** Sends a file to the server and gives back the new job. */
-  async function submit(file, more, as, wish, wordy = {}) {
+  /** follow: the job whose result goes in, instead of a file */
+  async function submit(file, more, as, wish, wordy = {}, follow = '') {
     const convert = as === 'convert'
     const quick = convert || as === 'check' || as === 'compare' || !!HELPERS[as]
     const form = new FormData()
-    if (pasting) form.append('text', text)
+    if (follow) form.append('follow', follow)
+    else if (pasting) form.append('text', text)
     else if (file) form.append('source', file)
     more.forEach((f) => form.append('others', f))
     const like = convert ? example : quick ? null : style
@@ -670,7 +682,97 @@ export default function App() {
   function help(said, as = mode) {
     discardResult()
     setWish(said)
-    generate(as, suit, as === 'write' || as === 'bill' ? [] : others, { helper: { ...said, language: as === 'proof' && said.task === 'translate' ? said.language : '', window: language() }, ...(['invoices', 'paid', 'pages', 'match'].includes(as) && { joined: false }) }, as === 'bill' || (as === 'write' && !source))
+    generate(as, suit, as === 'write' || as === 'bill' ? [] : others, { helper: { ...said, language: as === 'proof' && said.task === 'translate' ? said.language : '', window: language() }, ...(APART.includes(as) && { joined: false }) }, as === 'bill' || (as === 'write' && !source))
+  }
+
+  /* ---- one sentence, several jobs ------------------------------------------------------------- */
+  const DIRECT = ['write', 'ask', 'form', 'mail', 'translate', 'proof'] // these take the wish with them, the others hear it in their chat
+  /** Starts step i with the files of the user, or with the result of the job before. */
+  async function runStep(steps, i, jobs) {
+    const s = steps[i]
+    const as = { excel: 'convert', pdf: 'convert', translate: 'proof' }[s.job] || s.job
+    const follow = i ? jobs[i - 1] : ''
+    const wish = as === 'convert' ? { ...suit, kind: s.job === 'excel' ? 'xlsx' : 'pdf', paper: 'same' } : suit
+    const said = { ...DEFAULT_WISH, language: s.job === 'translate' ? s.language : '', task: s.job === 'translate' ? 'translate' : s.job === 'proof' ? 'proof' : '', request: DIRECT.includes(s.job) ? s.wish : '', output: s.kind || 'docx', window: language() }
+    const wordy = { ...(HELPERS[as] && { helper: said }), ...(APART.includes(as) && { joined: false }), ...(as === 'summarize' && s.language && { language: s.language }) }
+    setHome(false)
+    setMode(as)
+    if (HELPERS[as]) setWish(said)
+    if (as === 'convert') setSuit(wish)
+    setStartError('')
+    setLookError('')
+    setOpened(0)
+    setChatError('')
+    setJob(null)
+    setStarting(true)
+    const now = { steps, at: i, jobs: jobs.slice(0, i), shown: i, status: 'run', told: '', error: '' }
+    chainRef.current = now
+    setChain(now)
+    try {
+      const none = as === 'bill' || (as === 'write' && !source && !follow)
+      const made = await submit(none || follow ? null : source, none || follow ? [] : others, as, wish, wordy, follow)
+      if (chainRef.current !== now) {
+        api.cancelJob(made.id).catch(() => {})
+        return
+      }
+      sent.current = `${made.id} ${keyOf(as === 'convert' ? example : style)}`
+      setChain((chainRef.current = { ...now, jobs: [...now.jobs, made.id] }))
+      setJob(made)
+    } catch (e) {
+      setChain((c) => c && { ...c, status: 'stop', error: e.message })
+    } finally {
+      setStarting(false)
+    }
+  }
+  function runChain(steps) {
+    discardResult()
+    runStep(steps, 0, [])
+  }
+  // one step is ready: what was special about it is told to its chat, then the next one begins
+  useEffect(() => {
+    const c = chainRef.current
+    if (!c || c.status !== 'run' || !job || job.id !== c.jobs[c.at] || c.told === 'sending') return
+    if (job.status === 'error' || job.status === 'cancelled') {
+      setChain((chainRef.current = { ...c, status: 'stop', error: '' }))
+      return
+    }
+    if (job.status !== 'done' || job.chatting) return
+    const s = c.steps[c.at]
+    if (s.wish && !DIRECT.includes(s.job) && !c.told && !(HELPERS[mode] && HELPERS[mode].quiet)) {
+      setChain((chainRef.current = { ...c, told: 'sending' }))
+      ask(s.wish).finally(() => chainRef.current && setChain((chainRef.current = { ...chainRef.current, told: 'sent' })))
+      return
+    }
+    if (c.at + 1 < c.steps.length) runStep(c.steps, c.at + 1, c.jobs)
+    else setChain((chainRef.current = { ...c, status: 'done' }))
+  }, [job, chain])
+  async function showStep(i) {
+    const c = chainRef.current
+    try {
+      const view = await api.getJob(c.jobs[i])
+      setMode(view.mode)
+      if (HELPERS[view.mode] && view.helper) setWish({ ...DEFAULT_WISH, ...view.helper.options })
+      setOpened(0)
+      setChatError('')
+      setLookError('')
+      setJob(view)
+      setChain((chainRef.current = { ...c, shown: i }))
+    } catch (e) {
+      setLookError(e.message)
+    }
+  }
+  /** After a change in an earlier step, or when a later one did not work. */
+  function chainOn() {
+    const c = chainRef.current
+    c.jobs.slice(c.shown + 1).forEach((id) => api.cancelJob(id).catch(() => {}))
+    const failed = c.status === 'stop' && c.shown === c.at && job && job.status !== 'done'
+    runStep(c.steps, failed ? c.at : c.shown + 1, c.jobs)
+  }
+  function stopChain() {
+    const c = chainRef.current
+    setChain((chainRef.current = { ...c, status: 'stop' }))
+    if (job && isLive(job)) cancel()
+    else if (job && job.chatting) api.stopChat(job.id).catch(() => {})
   }
 
   /** Sends a command from the chat. False when it did not get through. */
@@ -710,7 +812,8 @@ export default function App() {
   }
 
   const chatShown = wide ? chatBeside : chatOpen
-  const quiet = first || checking || inBatch || needsOcr // no chat on these pages
+  const talks = !!job && job.status === 'done' && (mode === 'check' || comparing || (helping && !HELPERS[mode].quiet))
+  const quiet = first || (checking && !talks) || inBatch || needsOcr // no chat on these pages
   function showChat(open) {
     ;(wide ? setChatBeside : setChatOpen)(open)
     writePref(wide ? 'klade.chat.beside' : 'klade.chat', open ? 'open' : 'closed')
@@ -790,7 +893,7 @@ export default function App() {
 
   /* ---- view ---------------------------------------------------------------------------------- */
   return (
-    <div className="app" data-chat={chatShown && !quiet ? 'open' : undefined} style={chatWidth ? { '--chat-width': `${chatWidth}px` } : undefined}>
+    <div className="app" data-chat={chatShown && !quiet ? 'open' : undefined} data-office={checking || undefined} style={chatWidth ? { '--chat-width': `${chatWidth}px` } : undefined}>
       <div className="desk">
         <header className="top">
           <div className="brand">
@@ -890,6 +993,7 @@ export default function App() {
             </p>
           )}
 
+          {chain && !home && <Steps chain={chain} busy={busy || !!editing} onShow={showStep} onAgain={chainOn} onStop={stopChain} />}
           {batch && job && (
             <button type="button" className="link batch-back" onClick={backToAll}>
               Back to all {batch.items.length} files
@@ -909,11 +1013,15 @@ export default function App() {
               onChoose={choose}
               starting={starting}
               error={startError}
+              ready={engine.ready}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onRun={runChain}
             />
-          ) : needsOcr ? (
+          ) : chain && !job && !starting ? null : needsOcr ? (
             <OcrNeed
               onReady={() => {
-                if (helping) help(wish)
+                if (chain) runStep(chain.steps, chain.at, chain.jobs)
+                else if (helping) help(wish)
                 else if (batch) {
                   const { door } = batch
                   discardResult()
@@ -1132,6 +1240,7 @@ export default function App() {
         onHide={() => showChat(false)}
         onWidth={resizeChat}
         converting={convert}
+        office={checking ? mode : ''}
         cloud={engine.ready && settings.mode !== 'local' ? engine.label : ''}
       />
       <SettingsDialog open={settingsOpen} settings={settings} onClose={() => setSettingsOpen(false)} onSaved={onSaved} />

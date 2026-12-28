@@ -13,7 +13,8 @@ from ..convert import sheets as grid
 from ..convert import workbook
 from ..convert.suit import Read
 from ..util import UserError, file_name
-from .base import Col, Desk, Made, line, many, obj, preview, table_sheet
+from .base import WORD, Col, Desk, Made, line, many, money, obj, preview, table_sheet
+from .talk import Do, Talk, count, named, rows_of, sign
 from .invoices import _AMOUNT, amount, days
 from .words import BANK, CATEGORIES, category
 
@@ -294,7 +295,8 @@ def read(desk: Desk) -> dict:
         raise UserError("None of these files holds payments Klade can read.")
     llm = desk.model()
     cats = sort(rows, llm, desk.say)
-    return {"rows": sorted(rows, key=lambda r: r["date"]), "cats": cats, "start": start, "end": end, "currency": currency, "failed": failed, "ai": llm is not None}
+    first = [g["key"] for g in sorted(_groups({"rows": rows}), key=lambda g: (bool(cats[g["key"]][1]), -abs(g["sum"])))]  # what nobody knows comes first. The order stays while they work
+    return {"rows": sorted(rows, key=lambda r: r["date"]), "first": first, "cats": cats, "start": start, "end": end, "currency": currency, "failed": failed, "ai": llm is not None}
 
 
 def _side(r: dict) -> str:
@@ -327,16 +329,13 @@ def build(desk: Desk, state: dict) -> Made:
     by_month = table_sheet(say["months"], [Col(say["category"]), *(Col(f"{m[5:]}.{m[:4]}", "money", total=True) for m in months), Col(say["total"], "money", total=True)], table, total=say["net"], formulas=formulas)
     made = [moves, by_month]
     workbook.write(made, out := desk.folder / f"bank{desk.cache.get('n', 0)}.xlsx", say["moves"])
-    groups = {}
-    for r in rows:
-        g = groups.setdefault(_side(r), {"key": _side(r), "name": r["party"] or line(r["details"], 60), "count": 0, "sum": 0.0, "category": cats[_side(r)][0], "by": cats[_side(r)][1]})
-        g["count"], g["sum"] = g["count"] + 1, round(g["sum"] + r["amount"], 2)
+    groups = [{**g, "category": cats[g["key"]][0], "by": cats[g["key"]][1]} for g in _groups(state)]
     into, gone = by(lambda r: r["amount"] > 0), by(lambda r: r["amount"] < 0)
     adds = None
     if state["start"] is not None and state["end"] is not None:
         adds = {"start": state["start"], "end": state["end"], "right": round(state["start"] + into + gone, 2)}
-    view = {"groups": sorted(groups.values(), key=lambda g: (bool(g["by"]), -abs(g["sum"]))), "names": {k: category(k, lang) for k in CATEGORIES}, "in": into, "out": gone, "count": len(rows), "months": [[m, by(lambda r: r["date"][:7] == m and r["amount"] > 0), by(lambda r: r["date"][:7] == m and r["amount"] < 0)] for m in months],
-            "cats": [[k, by(lambda r: cats[_side(r)][0] == k)] for k in order], "currency": state["currency"], "adds": adds, "failed": state["failed"], "ai": state["ai"], "open": sum(not g["by"] for g in groups.values())}
+    view = {"groups": groups, "names": {k: category(k, lang) for k in CATEGORIES}, "in": into, "out": gone, "count": len(rows), "months": [[m, by(lambda r: r["date"][:7] == m and r["amount"] > 0), by(lambda r: r["date"][:7] == m and r["amount"] < 0)] for m in months],
+            "cats": [[k, by(lambda r: cats[_side(r)][0] == k)] for k in order], "currency": state["currency"], "adds": adds, "failed": state["failed"], "ai": state["ai"], "open": sum(not g["by"] for g in groups)}
     return Made(view, out, f"{file_name(Path(desk.files[0][2]).stem, 'statement')}.xlsx", "xlsx", preview(made))
 
 
@@ -346,3 +345,39 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
         raise UserError("This is not possible here.")
     learn(key, cat)
     return {**state, "cats": {**state["cats"], key: [cat, "user"]}}
+
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+def _groups(state: dict) -> list:
+    """The partners with the sum of their payments, in the order of the window"""
+    out = {k: None for k in state.get("first", [])}
+    for r in state["rows"]:
+        g = out[_side(r)] = out.get(_side(r)) or {"key": _side(r), "name": r["party"] or line(r["details"], 60), "count": 0, "sum": 0.0}
+        g["count"], g["sum"] = g["count"] + 1, round(g["sum"] + r["amount"], 2)
+    return list(out.values())
+
+
+def talk(desk: Desk, state: dict) -> Talk:
+    groups, lang = _groups(state), desk.lang
+
+    def sorted_(state, a):
+        cat = a.get("category")
+        if cat not in CATEGORIES:
+            raise UserError("There is no such category.")
+        hits = rows_of(told, a)
+        for i in hits:
+            learn(groups[i]["key"], cat)
+        return {**state, "cats": {**state["cats"], **{groups[i]["key"]: [cat, "user"] for i in hits}}}, f"{named(told, hits)}: {category(cat, lang)}"
+
+    def ordered(state, a):
+        by = {"name": lambda g: g["name"].lower(), "amount": lambda g: g["sum"], "number": lambda g: g["count"], "category": lambda g: category(state["cats"][g["key"]][0], lang)}
+        return {**state, "first": [g["key"] for g in sorted(_groups(state), key=by.get(a.get("by"), by["amount"]), reverse=a.get("way") == "down")]}, "Sorted: " + {"name": "Partner", "number": "Number", "category": "Category"}.get(a.get("by"), "Sum")
+
+    def rows(state):
+        return [{"text": f"{r['party'] or line(r['details'], 60)} | {r['details']} | {category(state['cats'][_side(r)][0], lang)}", "date": r["date"], "category": state["cats"][_side(r)][0],
+                 "amounts": {"out": -r["amount"] if r["amount"] < 0 else None, "in": r["amount"] if r["amount"] > 0 else None}} for r in state["rows"]]
+    told = Talk("A bank statement, sorted into categories. Each row of the list is a partner with all payments to or from it.", [f"{g['name']} | {g['count']} payments | {sign(g['sum'])} | {state['cats'][g['key']][0]}" for g in groups],
+                [Do("category", "puts partners into a category", {"rows": WORD, "category": {"enum": list(CATEGORIES)}}, sorted_, '"rows":"rimi","category":"food"'), Do("order", "sorts the list of partners, up (A to Z, small to large) or down", {"by": {"enum": ["name", "amount", "number", "category"]}, "way": {"enum": ["up", "down"]}}, ordered, '"by":"amount","way":"up"'),
+                 count(rows, ["out", "in"], state["currency"], {"category": list(CATEGORIES)})],
+                "CATEGORIES\n" + "; ".join(f"{k} = {v[0]}" for k, v in CATEGORIES.items()), file=False)
+    return told

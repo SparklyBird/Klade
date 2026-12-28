@@ -21,7 +21,8 @@ from ..check.notes import Pages
 from ..llm.base import LLMError
 from ..util import UserError, file_name, normalize_ooxml
 from . import kept
-from .base import WORD, Desk, Made, many, obj
+from .base import WORD, Desk, Made, line, many, obj
+from .talk import Do, Talk, rows_of
 from .letters import _parts
 
 MOST_CHARS, MOST_LINES, MOST_SHOWN = 2800, 24, 600
@@ -759,3 +760,69 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
     else:
         raise UserError("This is not possible here.")
     return {**state, "items": items}
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+REWORD = """You change one text the way the user wants.
+Rules:
+- Keep the language of the text, and all names, numbers and facts in it.
+- Do only what was asked. No explanations.
+- Reply with ONE JSON object only."""
+
+
+def talk(desk: Desk, state: dict) -> Talk:
+    proof = state["task"] == "proof"
+
+    def now(x) -> str:
+        return _applied(x["old"], x["changes"]) if "changes" in x else x.get("text") or "".join(x["parts"]).strip()
+
+    def off_of(x) -> bool:
+        return all(c["off"] for c in x["changes"]) if "changes" in x else x["off"]
+
+    def switch(off):
+        def run(state, a):
+            hits = rows_of(told, a)
+            items = [{**x, "changes": [{**c, "off": off} for c in x["changes"]]} if "changes" in x and i in hits else {**x, "off": off} if i in hits else x for i, x in enumerate(state["items"])]
+            return {**state, "items": items}, f"{'Left as it was' if off else 'Changed again'}: {len(hits)}"
+        return run
+
+    def put(state, i, text) -> dict:
+        return act(desk, state, {"do": "text", "n": i, "text": text})
+
+    def words(state, a):
+        hits = rows_of(told, a)
+        if len(hits) != 1 or not line(a.get("text")):
+            raise UserError("Say which one row is meant.")
+        return put(state, hits[0], str(a["text"])), f"New words: {line(a['text'], 80)}"
+
+    def swap(state, a):
+        old, new = line(a.get("old"), 200), line(a.get("new"), 200)
+        way = re.compile(rf"(?<!\w){re.escape(old)}(?!\w)", re.I) if old else None
+        hits = [i for i, x in enumerate(state["items"]) if way and way.search(now(x)) and not re.search(r"[\t\n]", x["old"])]
+        if not hits:
+            raise UserError("These words are not in the list.")
+        for i in reversed(hits):                                # from the end: a text without changes leaves the list
+            state = put(state, i, way.sub(lambda m: new[:1].upper() + new[1:] if m[0][:1].isupper() else new, now(state["items"][i])))
+        return state, f"{old} → {new}: {len(hits)} ×"
+
+    def rework(state, a):
+        hits, llm = rows_of(told, a), desk.need_model("lv" if state["language"] == "Latvian" and not proof else "")
+        if len(hits) > 12:
+            raise UserError("At most 12 texts at once can be written anew.")
+        done = 0
+        for k, i in enumerate(reversed(hits)):
+            desk.say(0.5 + 0.4 * k / len(hits), f"Writing {k + 1} of {len(hits)}")
+            old = now(state["items"][i])
+            got = llm.complete_json(REWORD, f"TEXT\n{old}\n\nWISH: {line(a.get('wish'), 300)}\n\nJSON shape: {{\"text\":\"...\"}}", 200 + len(old), obj(text=WORD))
+            new = line(got.get("text"), 6000)
+            if new and new != old and set(re.findall(r"\d+", new)) <= set(re.findall(r"\d+", old)) and not re.search(r"[\t\n]", state["items"][i]["old"]):
+                state, done = put(state, i, new), done + 1
+        if not done:
+            raise UserError("The AI wrote nothing useful for these texts.")
+        return state, f"Written anew: {done}"
+    if proof and any("changes" not in x for x in state["items"]):
+        state["items"] = _proofread(Doc(_source(desk)[0], desk.folder), state["items"])
+    about = "Corrections in a text. Each row of the list is a text with its corrections." if proof else f"A text translated into {state['language']}. Each row of the list is a piece of it."
+    told = Talk(about, [f"{line(x['old'], 90)} → {line(now(x), 110)}{' | NOT USED' if off_of(x) else ''}" for x in state["items"]],
+                [Do("off", "leaves texts as they were", {"rows": WORD}, switch(True), '"rows":"3"'), Do("on", "uses the new texts again", {"rows": WORD}, switch(False), '"rows":"3"'), Do("text", "writes one text word for word as the user says", {"rows": WORD, "text": WORD}, words, '"rows":"3","text":"..."'),
+                 Do("swap", "puts another word everywhere", {"old": WORD, "new": WORD}, swap, '"old":"...","new":"..."'), Do("rework", "writes texts of the list anew, for example shorter or more formal", {"rows": WORD, "wish": WORD}, rework, '"rows":"3","wish":"more formal"')])
+    return told

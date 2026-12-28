@@ -522,6 +522,124 @@ class Hands:
         self.click(".talk-one .icon-btn", 0)
         self.until(lambda s: not s["helper"]["talk"], "a question removed")
 
+    def do_receipts(self):
+        s = self.office("receipts", "Receipts.pdf", "Receipt.pdf")
+        n = len(s["helper"]["rows"])
+        self.click(".helper-table td button", 1)
+        self.page.keyboard.type("Corner Shop")
+        self.key("Enter")
+        self.until(lambda x: "Corner Shop" in str(x["helper"]["rows"]), "another shop")
+        self.back(s, "shop")
+        pick = self.page.locator(".helper-table select").first
+        pick.select_option(index=1 if pick.evaluate("e => e.selectedIndex") == 3 else 3)
+        self.until(lambda x: x["helper"]["rows"][0]["category"] != s["helper"]["rows"][0]["category"], "another category for a receipt")
+        self.click(".helper-table .icon-btn", 0)
+        self.until(lambda x: len(x["helper"]["rows"]) == n - 1, "a receipt removed")
+
+    def do_accounts(self):
+        s = self.office("accounts", "Statement.csv", "Invoice 1.docx")
+        rows = lambda x: x["helper"]["rows"]                    # noqa: E731
+        first = self.page.locator(".office-account select").first
+        first.focus()
+        self.rest(300)
+        values = first.evaluate("e => [...e.options].map((o) => o.value)")
+        self.must(len(values) > 9, f"all accounts can be chosen, {values[:5]}")
+        first.select_option(value=next(v for v in values if v and v != rows(s)[0]["account"]))
+        self.until(lambda x: rows(x)[0]["account"] != rows(s)[0]["account"] and rows(x)[0]["ok"], "another account")
+        self.click(".office-top .btn.primary")
+        self.until(lambda x: all(r["ok"] for r in rows(x) if r["account"]), "all accounts confirmed")
+        self.click(".office-side", 0)
+        self.until(lambda x: [r["side"] for r in rows(x)] != [r["side"] for r in rows(s)], "bought becomes sold")
+        self.click(".office-fixed summary")
+        bank = self.page.locator(".office-fixed select").first
+        bank.focus()
+        self.rest(300)
+        bank.select_option(index=2)
+        self.until(lambda x: x["helper"]["fixed"]["bank"] != s["helper"]["fixed"]["bank"], "another bank account")
+
+    def do_explain(self):
+        s = self.office("explain", "Gada pārskats 2025.docx")
+        parts = lambda x: x["helper"]["parts"]                  # noqa: E731
+        self.click(".office-bridge button", 0)
+        self.must(self.page.locator(".office-bridge [aria-pressed=true]").count() == 1, "a line of the result is marked")
+        self.click(".office-part .link", 0)
+        self.page.locator(".office-part textarea").fill("We rent boats.")
+        self.click(".office-part .btn.primary")
+        self.until(lambda x: "We rent boats." in str(parts(x)), "own words in the management report")
+        self.click(".office-part .link:last-child", 1)
+        self.until(lambda x: parts(x)[1]["off"] != parts(s)[1]["off"], "a part is left out")
+        self.click(".helper-undo")
+        self.until(lambda x: parts(x)[1]["off"] == parts(s)[1]["off"], "the part is back")
+
+    def do_contract(self):
+        s = self.office("contract", "Rent contract.docx")
+        whys = sum(bool(r["whys"]) for r in s["helper"]["rows"])
+        self.must(whys, "something in the contract is worth a look")
+        self.click(".office-clause .link", 0)
+        self.until(lambda x: sum(bool(r["whys"]) for r in x["helper"]["rows"]) == whys - 1, "this is fine")
+        self.click(".office-clause .helper-tick, .office-clause [role=checkbox], .office-clause input[type=checkbox]", 0)
+        self.until(lambda x: any(r["off"] for r in x["helper"]["rows"]), "a clause is left out")
+        self.click(".helper-tabs label", 1)
+        self.click(".office-clause .talk-place", 0)
+        self.must(self.page.locator(".office-clause .talk-place[aria-pressed=true]").count() == 1, "the sentence is shown on the page")
+
+    def do_form(self):
+        s = self.office("form", "Form.docx", "About us.docx")
+        self.write(".office-form input:not([type=checkbox])", "Words of my own", end="Enter")
+        x = self.until(lambda x: "Words of my own" in str(x["helper"]["fields"]), "own words in a form")
+        self.must(x["helper"]["filled"] >= s["helper"]["filled"], "the count of filled places")
+        if self.page.locator(".office-form .helper-tick").count():
+            self.click(".office-form .helper-tick", 0)
+            self.until(lambda y: [f["value"] for f in y["helper"]["fields"] if f["kind"] == "tick"] != [f["value"] for f in s["helper"]["fields"] if f["kind"] == "tick"], "a tick in a form")
+
+    def do_names(self):
+        s = self.office("names", "Invoice 1.docx", "Receipt.pdf", "Contract.docx")
+        self.click(".helper-table td button", 0)
+        self.key("Control+a")
+        self.page.keyboard.type("My own name")
+        self.key("Enter")
+        self.until(lambda x: x["helper"]["rows"][0]["name"].startswith("My own name."), "a name by hand, with its ending")
+        self.click(".office-names .seg label", 2)
+        self.until(lambda x: x["helper"]["folder"] == "month" and x["helper"]["folders"], "folders by month")
+        self.click(".office-chips label", 0)
+        self.until(lambda x: x["helper"]["parts"] != s["helper"]["parts"], "names without the date")
+        self.click(".helper-table tbody tr:last-child td:last-child label, .helper-table tbody tr:last-child td:last-child input", 0)
+        self.until(lambda x: any(r["off"] for r in x["helper"]["rows"]), "one file keeps its name")
+
+    def do_mail(self):
+        s = self.office("mail", "Mail.eml")
+        self.page.locator(".office-draft").fill("Dear Anna,\n\nyes, we agree.\n\nPeter")
+        self.page.locator(".office-draft").blur()
+        self.until(lambda x: "yes, we agree" in x["helper"]["text"], "own words in an answer")
+        self.click(".office-mail .row .seg label", 1)
+        self.until(lambda x: x["helper"]["tone"] == "short" and x["version"] > s["version"] + 1, "a shorter answer")
+        self.write(".office-mail .talk-form textarea", "Only after Wednesday")
+        self.until(lambda x: x["version"] > s["version"] + 2, "written again with a wish")
+
+    def do_just_say_it(self):
+        self.home()
+        self.drop("Contract.docx")
+        self.write(".say input", "hide the names, then translate it into Latvian", ms=800)
+        self.page.wait_for_selector(".say-plan li")
+        self.must(self.page.locator(".say-plan li").count() == 2, "two steps")
+        self.click(".say-plan .btn.primary")
+        self.page.wait_for_selector(".steps li:last-child[data-state=done]", timeout=90_000)
+        self.page.wait_for_selector(".check-top", timeout=90_000)
+        s = self.until(lambda s: s["status"] == "done", "both steps are done")
+        self.must(s["mode"] == "proof" and "Anna Miller" not in str(s["helper"]["items"]), "the second step works with the file of the first")
+        self.click(".steps li button", 0, 900)
+        self.must(self.page.locator(".hide-row").count(), "the first step opens again")
+
+    def do_chat_in_jobs(self):
+        """The same chat beside the office jobs: it changes something, it takes it back, it counts."""
+        s = self.office("invoices", "Invoice 2.docx", "Invoice 1.docx", "Invoice.xml")
+        if not self.page.locator(".chat textarea").is_visible():
+            self.click(".chat-toggle")
+        for k, (text, right) in enumerate((("Sort them by total", lambda x: x["chat"][-1]["done"] and str(x["helper"]["rows"]) != str(s["helper"]["rows"])), ("undo", lambda x: str(x["helper"]["rows"]) == str(s["helper"]["rows"])),
+                                           ("How much is it together?", lambda x: re.search(r"\d", str(x["chat"][-1]["done"]) + str(x["chat"][-1].get("answer")))), ("Take out the second one", lambda x: len(x["helper"]["rows"]) == 2)), 1):
+            self.write(".chat textarea", text)
+            self.until(lambda x: len(x["chat"]) >= k and right(x), f"chat beside a job: {text}", 40)
+
     # ── the rest ─────────────────────────────────────────────────────────────────────────────────
     def do_last_files(self):
         self.home()
@@ -546,6 +664,36 @@ class Hands:
         self.click(".recent-row .icon-btn, .recent li .icon-btn", 0, 600)
         self.home()
         self.must(self.page.locator(".recent-open").count() <= n, "one file less")
+
+    def do_what_jobs_do(self):
+        """The card beside every job of the first page, in a wide and in a narrow window"""
+        for size in ((2560, 1390), (1280, 720)):
+            self.home()
+            self.page.set_viewport_size({"width": size[0], "height": size[1]})
+            doors = self.page.locator(".jobs li")
+            for k in range(doors.count()):
+                self.page.mouse.move(5, 5)
+                doors.nth(k).scroll_into_view_if_needed()
+                self.rest(150)                                  # scrolling closes the card
+                doors.nth(k).hover()
+                name = doors.nth(k).locator("b").inner_text().split("\n")[0]
+                try:
+                    self.page.wait_for_function("(n) => { const c = document.querySelector('.job-card'); return c && c.style.visibility !== 'hidden' && c.querySelector('b').textContent === n }", arg=name, timeout=4000)
+                except Exception:                               # noqa: BLE001
+                    self.note(f"did not work | the card of {name}")
+                    continue
+                b, d = (self.page.locator(x).nth(n).bounding_box() for x, n in ((".job-card", 0), (".jobs li", k)))
+                self.must(b["x"] >= 0 and b["y"] >= 0 and b["x"] + b["width"] <= size[0] and b["y"] + b["height"] <= size[1], f"the card of {name} fits into the window")
+                self.must(b["x"] >= d["x"] + d["width"] or b["x"] + b["width"] <= d["x"], f"the card of {name} leaves its job free")
+                if self.shots and k in (0, 12, 26):
+                    self.page.screenshot(path=self.shots / f"card {k} {self.lang} {size[0]}.png")
+            self.report(self.page.evaluate(self.look, {"quick": False}))
+            self.key("Escape")
+            self.must(not self.page.locator(".job-card").count(), "Esc closes the card")
+        self.home()
+        self.drop("Statement.csv")
+        self.page.locator(".jobs li", has=self.page.locator("button:disabled")).first.hover()
+        self.page.wait_for_selector(".job-card-warn", timeout=4000)
 
     def do_search(self):
         self.home()

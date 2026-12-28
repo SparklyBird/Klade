@@ -4,6 +4,7 @@ import tempfile
 import threading
 import time
 import uuid
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -22,6 +23,7 @@ from .convert import pieces
 from .content import Document
 from .helpers import KINDS as HELPERS
 from .helpers import needs_model
+from .helpers import talk as talking
 from .helpers.base import Desk
 from .convert import book
 from .convert.suit import SAME, Read, Suit, draw_page, draw_pages, make, problems
@@ -38,6 +40,8 @@ from .summarize import Cancelled, summarize
 from .util import UserError, check_file, file_name, normalize_ooxml, redact, safe_zip_check, slugify
 
 log = logging.getLogger("klade.jobs")
+
+UNDO = ("undo", "undo that", "undo it", "отмени", "отменить", "atcelt", "atcel")
 
 
 @dataclass
@@ -191,20 +195,23 @@ class JobManager:
 
     @staticmethod
     def public(job: Job) -> dict:
+        # first, and as copies: when these say that something is finished, everything read after them is the new state. The other way round
+        # the window could see "done" beside the old result, and it would not ask again
+        status, chat, helping = job.status, [dict(e) for e in job.chat], dict(job.helping) if job.helping else None
         res = None
         if job.result:
             res = {k: job.result[k] for k in ("filename", "size", "kind")}
-        return {"id": job.id, "status": job.status, "stage": job.stage, "progress": round(job.progress, 3),
+        return {"id": job.id, "status": status, "stage": job.stage, "progress": round(job.progress, 3),
                 "message": job.message, "warnings": job.warnings, "stats": job.stats,
-                "sources": job.sources if job.status == "done" else [],
-                "removed": job.removed if job.status == "done" else [],
+                "sources": job.sources if status == "done" else [],
+                "removed": job.removed if status == "done" else [],
                 "result": res, "error": job.error, "preview": job.preview, "slides": len(job.slides), "parts": job.parts if job.slides else [], "drawn": job.drawn, "version": job.version,
                 "paper": job.paper.stem if job.paper is not None else "",
                 "look": {"design": job.opts.design, "follow": job.opts.follow, "styleKey": job.style_key if job.style_path else "",
                          "formats": {k: {p: f.model_dump(exclude_defaults=True) for p, f in v.items()} for k, v in job.opts.formats.items()}},
-                "helper": {**job.view, "extra": {k: name for k, (_, name) in job.extra.items()}, "helping": job.helping, "options": job.opts.helper.model_dump()} if job.view is not None and job.status == "done" else None,
-                "suit": JobManager.suit_view(job), "undo": len(job.states) if job.state is not None else len(job.history), "redo": len(job.future), "chat": job.chat, "chatting": job.chatting, "words": JobManager.words(job),
-                "audit": job.audit if job.status == "done" else None, "mode": job.opts.mode, "source": job.source_name, "others": [n for _, _, n in job.others], "need": job.need, "scan": job.scan, "ideas": job.ideas}
+                "helper": {**job.view, "extra": {k: name for k, (_, name) in job.extra.items()}, "helping": helping, "options": job.opts.helper.model_dump()} if job.view is not None and status == "done" else None,
+                "suit": JobManager.suit_view(job), "undo": len(job.states) if job.state is not None else len(job.history), "redo": len(job.future), "chat": chat, "chatting": bool(chat) and chat[-1]["status"] == "working", "words": JobManager.words(job),
+                "audit": job.audit if status == "done" else None, "mode": job.opts.mode, "source": job.source_name, "others": [n for _, _, n in job.others], "need": job.need, "scan": job.scan, "ideas": job.ideas}
 
     @staticmethod
     def suit_view(job: Job) -> Optional[dict]:
@@ -396,9 +403,18 @@ class JobManager:
 
     def save(self, job: Job) -> Path:
         """Puts the result into Documents/Klade, next to earlier ones. Called again it returns the same file."""
-        if job.saved is None or not job.saved.is_file():
+        if job.saved is None or not job.saved.exists():
             config.OUTPUT.mkdir(parents=True, exist_ok=True)
             name = Path(job.result["filename"])
+            if job.opts.mode == "names":                        # a folder is what the user wants, not something to unpack
+                target, n = config.OUTPUT / name.stem, 1
+                while target.exists():
+                    n += 1
+                    target = config.OUTPUT / f"{name.stem} ({n})"
+                with zipfile.ZipFile(job.result["path"]) as z:
+                    z.extractall(target)
+                job.saved = target
+                return target
             target, n = config.OUTPUT / name, 1
             while target.exists():
                 n += 1
@@ -636,7 +652,9 @@ class JobManager:
             job.stats = {"ai_used": True}
 
     def _helping(self, job: Job, share: float, text: str):
-        if job.helping and job.helping["status"] == "working":
+        if job.chatting:
+            job.chat[-1]["message"] = text
+        elif job.helping and job.helping["status"] == "working":
             job.helping["message"] = text
         else:
             self._progress(job, "reading", 0.05 + 0.85 * share, text)
@@ -646,6 +664,7 @@ class JobManager:
         desk = self._desk(job)
         desk.cache["n"] = version = job.version + 1
         made = HELPERS[job.opts.mode].build(desk, state)
+        desk.cache["view"] = made.view
         job.warnings = [w for w in job.warnings if w not in job.look_warnings] + made.warnings
         job.look_warnings, job.version, job.state, job.view, job.sheets, job.extra, job.saved = made.warnings, version, state, made.view, made.sheets, made.extra, None
         job.result = {"filename": made.filename, "size": made.path.stat().st_size, "kind": made.kind, "path": made.path} if made.path is not None else None
@@ -660,7 +679,7 @@ class JobManager:
     def act(self, job: Job, action: dict):
         """A click in a helper. What the user changed is written at once."""
         with job.dressing:
-            if job.helping and job.helping["status"] == "working":
+            if job.chatting or job.helping and job.helping["status"] == "working":
                 raise UserError("Klade is still working on your last request.")
             old = job.state
             new = HELPERS[job.opts.mode].act(self._desk(job), old, action)
@@ -696,9 +715,63 @@ class JobManager:
             job.helping = {"text": str(action.get("text", ""))[:1000], "status": "working", "message": "Waiting for the model", "error": ""}
             self.pool.submit(work)
 
+    def talk(self, job: Job, text: str, cfg: ProviderConfig):
+        """A wish in the chat beside a helper, a check or a comparison. The model picks what to do, and Klade does it like a click."""
+        entry = {"id": len(job.chat) + 1, "text": text, "status": "working", "message": "Waiting for the model", "done": [], "failed": [], "answer": "", "quote": "", "page": None, "file": "", "slides": [], "version": 0, "files": []}
+
+        def work():
+            replies, out, error = [], None, ""
+            try:
+                with job.dressing:
+                    if text.strip(" .!").lower() in UNDO and (job.states or job.state is None and job.okay):
+                        if job.state is not None:
+                            self._put(job, job.states[-1])
+                            job.states = job.states[:-1]
+                        else:
+                            job.okay = job.okay[:-1]
+                            self._again(job)
+                        out = {"done": ["Last change undone"]}
+                    else:
+                        if job.audit is not None:
+                            job.desk = None                     # a corrected file is another one
+                        desk, old = self._desk(job), job.state if job.state is not None else {"okay": list(job.okay)}
+                        desk.need_model().on_reply = lambda asked, raw: replies.append(raw)
+                        talk_of = talking.of_audit(job.audit) if job.audit is not None else lambda state: HELPERS[job.opts.mode].talk(desk, state)
+                        new, out = talking.run(desk, talk_of, old, text, job.chat[:-1])
+                        if job.stop.is_set():
+                            raise Cancelled()
+                        if new != old and job.state is not None:
+                            entry["message"] = "Building the file"
+                            self._put(job, new)
+                            job.states = [*job.states[-39:], old]
+                        elif new != old:
+                            job.okay = new["okay"]
+                            self._again(job)
+                    entry.update(**out, status="done", version=job.version)
+            except Cancelled:
+                entry["status"], error = "cancelled", "cancelled"
+            except (UserError, LLMError) as e:
+                error = redact(str(e), [cfg.api_key])
+                entry.update(status="cancelled" if job.stop.is_set() else "error", failed=[] if job.stop.is_set() else [error])
+            except Exception as e:  # noqa: BLE001 - last resort, never leak internals to the UI
+                log.exception("chat of job %s failed", job.id)
+                error = f"{type(e).__name__}: {e}"
+                entry.update(status="error", failed=[f"Unexpected error ({type(e).__name__}). The file is unchanged."])
+            finally:
+                self._let_go(job)
+                self._later(job)
+                try:
+                    log_line(config.HOME / "chat-log.txt", text, replies, None, error or "; ".join([*(out or {}).get("done", []), *(out or {}).get("failed", [])]))
+                except OSError as e:
+                    log.info("chat log: %s", e)
+        with job.dressing:                                      # a click that is being carried out comes first
+            job.cfg, job.stop = cfg, threading.Event()
+            job.chat.append(entry)
+            self.pool.submit(work)
+
     def unact(self, job: Job):
         with job.dressing:
-            if not job.states or job.helping and job.helping["status"] == "working":
+            if not job.states or job.chatting or job.helping and job.helping["status"] == "working":
                 raise UserError("There is nothing to undo.")
             self.pool.submit(self._put, job, job.states[-1]).result()
             job.states = job.states[:-1]
@@ -1131,7 +1204,7 @@ class JobManager:
     def _talk(self, job: Job, entry: dict, slide, part, cfg, new=()):
         replies, out, error = [], None, ""
         try:
-            if entry["text"].strip(" .!").lower() in ("undo", "undo that", "undo it", "отмени", "отменить", "atcelt", "atcel") and not new:
+            if entry["text"].strip(" .!").lower() in UNDO and not new:
                 out = Outcome(undo=True)
             else:
                 llm = build_llm(cfg)

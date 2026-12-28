@@ -8,6 +8,30 @@ import { Alert, Check, Clip, Close, Page, Undo } from './Icons.jsx'
 const LOOK_EXAMPLES = ['Make it dark green', 'Mark amounts above 1000 in red', 'Lines around every cell, header on the left', 'Font Arial 10, no stripes']
 const EXAMPLES = ['Make all titles dark red', 'Shorten the text on slide 4', 'Move slide 3 to the end']
 
+/** What people can say beside the other jobs. */
+const OFFICE = {
+  bank: ['All Rimi payments are groceries', 'How much was spent on fuel?', 'What was the largest payment?'],
+  invoices: ['Sort them by date', 'How much VAT is in all of them?', 'Take out the second invoice'],
+  receipts: ['Put everything from Rimi into groceries', 'How much was paid in cash?', 'Sort them by total'],
+  accounts: ['Everything from Circle K is fuel', 'Confirm all of them', 'How much was paid to suppliers?'],
+  paid: ['How much is still open?', 'The first invoice was paid in cash', 'How many are overdue?'],
+  letters: ['Letters only for customers from Riga', 'Leave out the second row'],
+  proof: ['Leave the headings as they are', 'Write “customer” instead of “client” everywhere', 'Make the first text more formal'],
+  hide: ['Leave the names of companies visible', 'Use black bars', 'Hide the word '],
+  next: ['Leave the first sentence as it was', 'The report is from 2024'],
+  pages: ['Put the last page first', 'Take out page 2', 'Split it after every 2 pages', 'Turn page 1 to the left'],
+  dates: ['Remind me two weeks before', 'Leave out the first date', 'What happens when I miss a deadline?'],
+  match: ['Which rows are missing in the second list?', 'Compare by the first column'],
+  bill: ['3 hours of consulting at 50 EUR', 'It has to be paid in 30 days', 'The buyer is '],
+  explain: ['Why did the costs go up?', 'Make the part about results shorter', 'We plan to '],
+  contract: ['How can I end it?', 'What does it cost in total?', 'Leave out the parties'],
+  form: ['Write the date of today', 'The contact person is '],
+  names: ['Folders by month', 'Names without the amount', 'Keep the name of the first file'],
+  mail: ['Write that we agree', 'Shorter and friendlier', 'Who has to do what?'],
+  check: ['The first one is right', 'What does the report say about loans?'],
+  compare: ['What changed most?', 'What does the new file say about loans?'],
+}
+
 /** An example in the language of the window. One that ends with a space goes on with the user's own words. */
 const spoken = (t) => (t.endsWith(' ') ? translated(`${t.trim()} …`).replace(/\s*(\.\.\.|…)$/, ' ') : translated(t))
 
@@ -118,7 +142,7 @@ function Grip({ onWidth }) {
 }
 
 /** Changes to the slides in plain words. */
-export default function Chat({ job, ready, shown, onOpenSettings, opened, partName, onOpenSlide, onSend, onStop, onUndo, error, onHide, onWidth, converting, cloud }) {
+export default function Chat({ job, ready, shown, onOpenSettings, opened, partName, onOpenSlide, onSend, onStop, onUndo, error, onHide, onWidth, converting, cloud, office }) {
   const [text, setText] = useState('')
   const [files, setFiles] = useState([])
   const [trouble, setTrouble] = useState([])
@@ -133,7 +157,8 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
   const convert = converting || !!(job && job.suit) // a workbook or PDF instead of slides
   const slides = !!job && job.status === 'done' && !!job.result && (job.result.kind === 'pptx' || !!job.suit)
   const word = !!job && job.status === 'done' && !!job.result && job.result.kind === 'docx' // "Another look" can end in a Word file
-  const open = slides && ready
+  const done = !!job && job.status === 'done'
+  const open = (slides || (office && done)) && ready
   const ideas = (job && job.ideas) || []
 
   useEffect(() => {
@@ -176,7 +201,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
   const paste = useRef(null)
   paste.current = (e) => {
     const other = writingIn(e.target)
-    if (!open || !shown || document.querySelector('dialog[open]') || (other && other !== field.current)) return
+    if (office || !open || !shown || document.querySelector('dialog[open]') || (other && other !== field.current)) return
     const coming = readPaste(e)
     if (coming) {
       e.preventDefault()
@@ -213,8 +238,8 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
     setText(n ? said[said.length - n] : '')
   }
 
-  const wishes = text.trim() ? [] : wishesFor(files, opened, convert)
-  const examples = convert ? LOOK_EXAMPLES : [...EXAMPLES, ...(ideas.length ? ideas.slice(0, 2).map((t) => `Add a slide about "${t}"`) : ['Add a slide about '])]
+  const wishes = office || text.trim() ? [] : wishesFor(files, opened, convert)
+  const examples = office ? OFFICE[office] || [] : convert ? LOOK_EXAMPLES : [...EXAMPLES, ...(ideas.length ? ideas.slice(0, 2).map((t) => `Add a slide about "${t}"`) : ['Add a slide about '])]
 
   return (
     <aside
@@ -222,7 +247,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
       aria-label="Chat"
       data-over={over || undefined}
       onDragOver={(e) => {
-        if (!open || !e.dataTransfer.types.includes('Files')) return
+        if (office || !open || !e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
         setOver(true)
       }}
@@ -230,7 +255,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
         if (!e.currentTarget.contains(e.relatedTarget)) setOver(false)
       }}
       onDrop={(e) => {
-        if (!open || !e.dataTransfer.files.length) return
+        if (office || !open || !e.dataTransfer.files.length) return
         e.preventDefault()
         setOver(false)
         take(takeCopies(e.dataTransfer.files))
@@ -239,7 +264,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
       <Grip onWidth={onWidth} />
       <header className="chat-head">
         <h2>Ask for changes</h2>
-        <button type="button" className="btn ghost" disabled={!slides || !job.undo || working} onClick={onUndo} title="Undo the last change (Ctrl + Z)">
+        <button type="button" className="btn ghost" disabled={!(slides || office) || !job || !job.undo || working} onClick={onUndo} title="Undo the last change (Ctrl + Z)">
           <Undo width={16} height={16} /> Undo
         </button>
         <button type="button" className="icon-btn chat-hide" onClick={onHide} aria-label="Hide the chat" title="Hide the chat">
@@ -248,15 +273,15 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
       </header>
 
       <div className="chat-log" aria-live="polite">
-        {entries.length === 0 && word && (
+        {entries.length === 0 && word && !office && (
           <div className="chat-start">
             <p>The chat changes slides, workbooks and PDF files. For a Word file it does not work.</p>
           </div>
         )}
-        {entries.length === 0 && !word && (
+        {entries.length === 0 && (!word || office) && (
           <div className="chat-start">
             <p>
-              {slides
+              {slides || office
                 ? 'Write what to change, in your own words and any language.'
                 : `${convert ? 'Convert the file' : 'Make the slides'} first. Then write here what to change, in your own words and any language.`}
             </p>
@@ -271,7 +296,9 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
               ))}
             </ul>
             <p className="note">
-              {convert
+              {office
+                ? 'The AI only picks what to do, Klade does it. Sums and dates are calculated by Klade. Undo takes the last request back.'
+                : convert
                 ? 'The chat changes only the look: colors, fonts, lines, marks, sheet names. Words and numbers stay as in the document. Attach an Excel file to copy its look.'
                 : 'Paste a picture, a document or cells from Excel with Ctrl + V to use them on the slides. New facts need a quote from the report or from the file you attach.'}
             </p>
@@ -295,7 +322,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
             {t}
           </p>
         ))}
-        {slides && !ready && (
+        {(slides || office) && !ready && (
           <p className="note">
             The chat needs AI.{' '}
             <button type="button" className="link" onClick={onOpenSettings}>
@@ -303,7 +330,10 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
             </button>
           </p>
         )}
-        {open && convert && cloud && (
+        {open && office && cloud && (
+          <p className="note">{cloud} gets your request and what stands in the list beside it.</p>
+        )}
+        {open && !office && convert && cloud && (
           <p className="note">
             {cloud} gets your request, the names of the tables and their column headings. Cells and text stay on this computer.
           </p>
@@ -337,7 +367,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
             rows={1}
             maxLength={4000}
             aria-label="What to change"
-            placeholder={word ? 'Not for Word files' : !open ? (convert ? 'Convert the document first' : 'Make the slides first') : files.length ? 'What should I do with it?' : 'What should change?'}
+            placeholder={office ? (ready ? 'What should change?' : 'The chat needs AI') : word ? 'Not for Word files' : !open ? (convert ? 'Convert the document first' : 'Make the slides first') : files.length ? 'What should I do with it?' : 'What should change?'}
             disabled={!open}
             value={text}
             onChange={(e) => {
@@ -354,7 +384,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
               }
             }}
           />
-          <button
+          {!office && <button
             type="button"
             className="icon-btn clip"
             disabled={!open || taking}
@@ -363,7 +393,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
             title="Attach files (or paste them with Ctrl + V)"
           >
             <Clip />
-          </button>
+          </button>}
           {working ? (
             <button type="button" className="btn ghost" onClick={onStop}>
               Stop

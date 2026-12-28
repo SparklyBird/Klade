@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { api } from './api.js'
-import { ALL_EXTS, BOOK_EXTS, CONVERT_EXTS, PICTURE_EXTS, SOURCE_EXTS, bytes, deckAmong, extOf, isAllowed, writingIn } from './format.js'
+import { ALL_EXTS, BOOK_EXTS, CONVERT_EXTS, MAIL_EXTS, PICTURE_EXTS, SOURCE_EXTS, bytes, deckAmong, extOf, isAllowed, writingIn } from './format.js'
 import { Alert, Close, Page } from './Icons.jsx'
+import { JobCard } from './JobCard.jsx'
+import Say from './Say.jsx'
 import { DropZone } from './Sheets.jsx'
 
 const bar = (x, y, w, c = 'currentColor', h = 2) => <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx="1" fill={c} />
@@ -227,6 +229,90 @@ ART.dates = (
   </>
 )
 
+ART.receipts = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    <path d="M7 3h16v32l-2.700-2-2.700 2-2.600-2-2.700 2-2.600-2L7 35z" fill="#fff" stroke="#c3c2bd" strokeWidth="0.500" />
+    {[8, 13, 18].flatMap((y) => [bar(10, y, 6, '#83827d', 1.5), bar(17.5, y, 3, '#83827d', 1.5)])}
+    {bar(10, 24, 10.5, '#c77700', 3)}
+    <path d="M27 20h4m-1.500-2 2 2-2 2" stroke="#1e6b45" strokeWidth="1.500" fill="none" />
+    <rect x="36" y="8" width="24" height="24" fill="#fff" />
+    <rect x="36" y="8" width="24" height="5" fill="#1e6b45" />
+    {[17, 22, 27].flatMap((y) => [bar(39, y, 9, '#83827d'), bar(51, y, 6, '#83827d')])}
+  </>
+)
+ART.accounts = (
+  <>
+    <rect width="64" height="40" fill="#fff" />
+    <path d="M6 9h52M32 9v27" stroke="#14202b" strokeWidth="1.500" />
+    {bar(12, 4, 12, '#2b5c8f', 2.5)}
+    {bar(39, 4, 12, '#6a4bb0', 2.5)}
+    {[14, 21].map((y) => bar(9, y, 17, '#83827d'))}
+    {[14, 21, 28].map((y) => bar(37, y, 17, '#83827d'))}
+    {bar(9, 28, 9, '#83827d')}
+  </>
+)
+ART.explain = (
+  <>
+    <rect width="64" height="40" fill="#fff" />
+    <path d="M5 35h54" stroke="#c3c2bd" />
+    <rect x="7" y="12" width="8" height="23" fill="#2b5c8f" />
+    <rect x="18" y="7" width="8" height="5" fill="#17785a" />
+    <rect x="29" y="7" width="8" height="13" fill="#c4372b" />
+    <rect x="40" y="20" width="8" height="5" fill="#c4372b" />
+    <rect x="51" y="25" width="8" height="10" fill="#2b5c8f" />
+  </>
+)
+ART.contract = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    <path d="M6 3h25v34H6z" fill="#fff" />
+    {[8, 13, 23, 28].map((y) => bar(10, y, 17, '#a3a29d', 1.5))}
+    <rect x="8.500" y="16.500" width="20" height="4.500" rx="1" fill="#f8dfbf" />
+    {bar(10, 18, 14, '#8a5a1f', 1.5)}
+    <path d="M31 19h5" stroke="#8a5a1f" strokeWidth="1.200" />
+    <rect x="36" y="11" width="23" height="16" rx="1.500" fill="#fff" />
+    {bar(39, 15, 17, '#8a5a1f')}
+    {bar(39, 20, 11, '#83827d')}
+  </>
+)
+ART.form = (
+  <>
+    <rect width="64" height="40" fill="#fff" />
+    {[7, 17, 27].map((y) => (
+      <g key={y}>
+        {bar(5, y + 1, 14, '#83827d')}
+        <path d={`M23 ${y + 5}h36`} stroke="#83827d" strokeWidth="0.800" />
+      </g>
+    ))}
+    {bar(25, 7, 24, '#2b5c8f', 3)}
+    {bar(25, 17, 16, '#2b5c8f', 3)}
+  </>
+)
+ART.names = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    {[4, 15, 26].map((y, i) => (
+      <g key={y}>
+        <path d={`M5 ${y}h6l2 2v7H5z`} fill="#fff" stroke="#c3c2bd" strokeWidth="0.500" />
+        {bar(17, y + 1, 9, '#a3a29d', 1.5)}
+        <path d={`M29 ${y + 2}h5m-1.500-1.500 1.500 1.500-1.500 1.500`} stroke="#17785a" strokeWidth="1.200" fill="none" />
+        {bar(37, y + 0.5, [23, 18, 21][i], '#17785a', 3)}
+        {bar(37, y + 5, [14, 20, 10][i], '#83827d', 1.5)}
+      </g>
+    ))}
+  </>
+)
+ART.mail = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    <rect x="5" y="5" width="32" height="21" rx="1" fill="#fff" />
+    <path d="M5 6l16 11L37 6" stroke="#83827d" strokeWidth="1.300" fill="none" />
+    <rect x="27" y="17" width="32" height="19" rx="1" fill="#2b5c8f" />
+    {[21, 25, 29].map((y, i) => bar(31, y, [22, 18, 10][i], '#fff'))}
+  </>
+)
+
 /** Everything Klade can do, by what it is for. many: name and hint when several files are there, without it the job takes one file.
     files: not from pasted text. from: hint when a file is there. */
 const GROUPS = [
@@ -239,6 +325,7 @@ const GROUPS = [
       { id: 'pdf', name: 'PDF', text: 'To send or print.', exts: CONVERT_EXTS, many: ['PDF', 'One for each file.'] },
       { id: 'restyle', name: 'Another look', text: 'The same content in the style of another file.', exts: SOURCE_EXTS },
       { id: 'pages', name: 'PDF pages', text: 'Join, split, turn and reorder pages.', exts: ['.pdf', ...PICTURE_EXTS], many: ['PDF pages', 'Join them into one PDF, in any order.'], files: true },
+      { id: 'names', name: 'Name and sort files', text: 'Scans get names with date, partner and amount.', exts: ALL_EXTS, many: ['Name and sort files', 'Date, partner and amount become the name.'], files: true },
     ],
   },
   {
@@ -250,6 +337,8 @@ const GROUPS = [
       { id: 'ask', name: 'Ask questions', text: 'Answers with the sentence and the page. Uses AI.', exts: SOURCE_EXTS, many: ['Ask questions', 'About all files together. Uses AI.'] },
       { id: 'dates', name: 'Dates and deadlines', text: 'From contracts and letters into your calendar.', exts: CONVERT_EXTS, many: ['Dates and deadlines', 'From all files into one calendar.'] },
       { id: 'match', name: 'Match two lists', text: 'What is missing in one of them, and which amounts differ.', exts: CONVERT_EXTS, many: ['Match two lists', 'Row by row, by number and amount.'], files: true, most: 2 },
+      { id: 'explain', name: 'Explain the numbers', text: 'Why the profit changed, and a draft of the management report.', exts: CONVERT_EXTS, files: true },
+      { id: 'contract', name: 'Read a contract', text: 'Costs, notice periods and unusual terms in plain words.', exts: CONVERT_EXTS, many: ['Read a contract', 'The contract and its annexes together.'] },
     ],
   },
   {
@@ -260,6 +349,8 @@ const GROUPS = [
       { id: 'proof', name: 'Proofread or translate', text: 'Only the words change, the layout stays. Uses AI.', exts: ['.docx'] },
       { id: 'letters', name: 'Letters from a table', text: 'The same letter for each row of an Excel table.', exts: ['.docx', ...BOOK_EXTS], many: ['Letters from a table', 'One letter for each row of the table.'], files: true, most: 2 },
       { id: 'next', name: 'Next year’s report', text: 'The same report with new years and an empty column.', exts: ['.docx'], files: true },
+      { id: 'form', name: 'Fill in a form', text: 'An empty Word form, filled in from your files.', exts: SOURCE_EXTS, many: ['Fill in a form', 'The form is filled in from the other files.'], files: true },
+      { id: 'mail', name: 'Answer an e-mail', text: 'The main points and a draft of your answer. Uses AI.', exts: MAIL_EXTS },
       { id: 'bill', name: 'Make an invoice', text: 'As PDF, Word and XML. Your buyers are remembered.', exts: [], none: true },
     ],
   },
@@ -268,8 +359,10 @@ const GROUPS = [
     tone: 'result',
     jobs: [
       { id: 'invoices', name: 'Invoice table', text: 'Supplier, date, VAT and total, for one invoice or thirty.', exts: [...CONVERT_EXTS, '.xml'], many: ['Invoice table', 'All invoices in one Excel table.'], files: true },
+      { id: 'receipts', name: 'Receipts', text: 'Photos of receipts become a table of expenses.', exts: CONVERT_EXTS, many: ['Receipts', 'All receipts in one table of expenses.'], files: true },
       { id: 'bank', name: 'Sort a bank statement', text: 'Payments by category, with the sums of each month.', exts: [...CONVERT_EXTS, '.xml'], many: ['Sort bank statements', 'All payments in one Excel file.'], files: true },
       { id: 'paid', name: 'Paid or not', text: 'Your invoices against the bank statement.', exts: [...CONVERT_EXTS, '.xml'], many: ['Paid or not', 'The invoices against the bank statement.'], files: true },
+      { id: 'accounts', name: 'Accounts', text: 'Debit and credit for invoices and payments.', exts: [...CONVERT_EXTS, '.xml'], many: ['Accounts', 'Debit and credit for all of them.'], files: true },
       { id: 'hide', name: 'Hide private data', text: 'Names, codes and accounts, before you share a file.', exts: ['.docx', '.pdf', '.txt', '.md'] },
       { id: 'back', name: 'Names back', text: 'Puts hidden names back, after an AI worked on the file.', exts: ['.docx', '.txt', '.md'] },
     ],
@@ -278,20 +371,21 @@ const GROUPS = [
 export const JOBS = GROUPS.flatMap((g) => g.jobs)
 
 /** What a file is, and which jobs that suggests. */
-const KINDS = { report: 'Annual report', invoice: 'Invoice', statement: 'Bank statement', contract: 'Contract', table: 'Table', scan: 'Scan or photo', slides: 'Presentation', hidden: 'With hidden names' }
-const SUITS = { report: ['check', 'next', 'summarize'], invoice: ['invoices'], statement: ['bank'], contract: ['dates', 'ask'], table: ['summarize'], scan: ['pdf', 'excel'], slides: ['restyle'], hidden: ['back'] }
+const KINDS = { report: 'Annual report', invoice: 'Invoice', statement: 'Bank statement', contract: 'Contract', table: 'Table', scan: 'Scan or photo', slides: 'Presentation', hidden: 'With hidden names', mail: 'E-mail message' }
+const SUITS = { report: ['check', 'explain', 'next', 'summarize'], invoice: ['invoices', 'accounts'], statement: ['bank', 'accounts'], contract: ['contract', 'dates', 'ask'], table: ['summarize'], scan: ['pdf', 'excel', 'receipts'], slides: ['restyle'], hidden: ['back'], mail: ['mail'] }
 const told = new WeakMap() // file -> { kind, year }
+export const kindOf = (file) => (told.get(file) || {}).kind || ''
 const LOOKED = 40 * 1024 * 1024 // a larger one would only be sent around
 
 const suited = (files) => {
   const kinds = files.map((f) => (told.get(f) || {}).kind).filter(Boolean)
   if (!kinds.length || kinds.length < files.length) return []
   if (files.length === 1) return SUITS[kinds[0]] || []
-  if (kinds.includes('statement') && kinds.some((k) => k === 'invoice' || k === 'table')) return ['paid']
+  if (kinds.includes('statement') && kinds.some((k) => k === 'invoice' || k === 'table')) return ['paid', 'accounts']
   if (files.length === 2 && kinds.every((k) => k === 'table')) return ['match']
   if (kinds.every((k) => k === 'report')) return files.length === 2 ? ['compare'] : ['check']
-  if (kinds.every((k) => k === kinds[0])) return { invoice: ['invoices'], statement: ['bank'], contract: ['dates'], scan: ['pages'] }[kinds[0]] || []
-  return []
+  if (kinds.every((k) => k === kinds[0])) return { invoice: ['invoices', 'accounts'], statement: ['bank', 'accounts'], contract: ['contract', 'dates'], scan: ['receipts', 'pages'] }[kinds[0]] || []
+  return kinds.length > 2 ? ['names'] : []
 }
 
 const HEADS = { check: 'Check a report for mistakes', compare: 'Compare two files' }
@@ -299,7 +393,7 @@ const MOST = 30
 
 /** The first page: files go in, then Klade asks what they should become. only: one of the doors, when it was chosen above.
     single: several pictures are the pages of one document. */
-export default function Start({ only, files, onFiles, single, onSingle, text, onText, pasting, onPasting, onChoose, starting, error }) {
+export default function Start({ only, files, onFiles, single, onSingle, text, onText, pasting, onPasting, onChoose, starting, error, ready, onOpenSettings, onRun }) {
   const id = useId()
   const second = useRef(null)
   const more = useRef(null)
@@ -391,13 +485,53 @@ export default function Start({ only, files, onFiles, single, onSingle, text, on
     else if (d.id === 'compare' && files.length === 1) second.current.click()
     else onChoose(d.id, several)
   }
+  // what a job does, a moment after the mouse has come to it. From one to the next it goes faster
+  const [tip, setTip] = useState(null) // { id, box }
+  const wait = useRef(0)
+  const near = (d, el) => {
+    clearTimeout(wait.current)
+    wait.current = setTimeout(() => el.isConnected && setTip({ id: d.id, box: el.getBoundingClientRect() }), tip ? 90 : 450)
+  }
+  const away = (now) => {
+    clearTimeout(wait.current)
+    if (now === true) setTip(null)
+    else wait.current = setTimeout(() => setTip(null), 120)
+  }
+  useEffect(() => () => clearTimeout(wait.current), [])
+  useEffect(() => {
+    if (!tip) return
+    const gone = () => away(true)
+    const key = (e) => e.key === 'Escape' && gone()
+    window.addEventListener('scroll', gone, true)
+    window.addEventListener('resize', gone)
+    document.addEventListener('keydown', key)
+    return () => {
+      window.removeEventListener('scroll', gone, true)
+      window.removeEventListener('resize', gone)
+      document.removeEventListener('keydown', key)
+    }
+  }, [tip])
+
+  const cardOf = (which) => {
+    const d = JOBS.find((x) => x.id === which)
+    const no = has && !pasting && !fits(d) && !bare(d)
+    return { name: d.name, tone: GROUPS.find((g) => g.jobs.includes(d)).tone, warn: no ? (files.length > 1 ? 'Not from these files' : `Not from ${extOf(files[0].name)} files`) : '' }
+  }
   const door = (d) => {
     const deck = d.id === 'summarize' && !pasting && deckAmong(files)
     const [name, hint] = deck ? ['Slides', `In the look of ${deck.name}. Uses AI.`] : several && d.many ? d.many : [d.name, has && !several && d.from ? d.from : d.text]
     const fit = fits(d)
     return (
-      <li key={d.id}>
-        <button type="button" data-best={(fit && best.includes(d.id)) || undefined} disabled={!fit || starting} onClick={() => open(d)} title={!fit && files.length ? (files.length > 1 ? 'Not from these files' : `Not from ${extOf(files[0].name)} files`) : undefined}>
+      <li key={d.id} onPointerEnter={(e) => e.pointerType !== 'touch' && near(d, e.currentTarget)} onPointerLeave={away} onPointerDown={() => away(true)}>
+        <button
+          type="button"
+          data-best={(fit && best.includes(d.id)) || undefined}
+          disabled={!fit || starting}
+          aria-describedby={tip && tip.id === d.id ? `${id}-tip` : undefined}
+          onClick={() => open(d)}
+          onFocus={(e) => e.currentTarget.matches(':focus-visible') && near(d, e.currentTarget.parentElement)}
+          onBlur={away}
+        >
           <svg viewBox="0 0 64 40" aria-hidden="true">
             {ART[d.id]}
           </svg>
@@ -500,6 +634,8 @@ export default function Start({ only, files, onFiles, single, onSingle, text, on
           </button>
         </div>
       ) : (
+        <>
+          <Say files={files} text={text} pasting={pasting} ready={ready} busy={starting} onOpenSettings={onOpenSettings} onRun={onRun} />
         <div className="jobs">
           {GROUPS.map((g) => (
             <section key={g.name} data-tone={g.tone} aria-label={g.name}>
@@ -508,6 +644,8 @@ export default function Start({ only, files, onFiles, single, onSingle, text, on
             </section>
           ))}
         </div>
+        {tip && !over && !starting && <JobCard {...tip} {...cardOf(tip.id)} cardId={`${id}-tip`} />}
+        </>
       )}
       {(warn || error) && (
         <p className="notice" data-tone="error" role="alert">

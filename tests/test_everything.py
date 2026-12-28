@@ -23,17 +23,19 @@ from pptx import Presentation
 
 import samples
 from actor import JUNK, Actor
-from app import config, jobs, pdf as pdfs, server
+from app import config, helpers, jobs, pdf as pdfs, server
 from app.helpers import KINDS as HELPERS
 from app.server import app
 
 FIRST, ALL = int(os.getenv("KLADE_FIRST", "0")), bool(os.getenv("KLADE_ALL"))
 JOBS = [("summarize", {}), ("convert", {"output": "xlsx"}), ("convert", {"output": "pdf", "sheet": {"paper": "own", "look": "slate"}}), ("check", {}), ("restyle", {}), ("compare", {}), ("ask", {}), ("invoices", {}), ("bank", {}), ("paid", {}), ("letters", {}),
-        ("proof", {"task": "proof"}), ("proof", {"task": "translate", "language": "Latvian"}), ("write", {}), ("next", {}), ("hide", {}), ("back", {}), ("pages", {}), ("dates", {}), ("match", {})]
-MATES = {"compare": ["Report.docx"], "paid": ["Statement.csv"], "letters": ["Customers.csv"], "match": ["Ledger.xlsx"]}
-AI = {"summarize", "ask", "invoices", "bank", "paid", "proof", "write", "hide", "dates"}
+        ("proof", {"task": "proof"}), ("proof", {"task": "translate", "language": "Latvian"}), ("write", {}), ("next", {}), ("hide", {}), ("back", {}), ("pages", {}), ("dates", {}), ("match", {}),
+        ("receipts", {}), ("accounts", {}), ("explain", {}), ("contract", {}), ("form", {}), ("names", {}), ("mail", {})]
+MATES = {"compare": ["Report.docx"], "paid": ["Statement.csv"], "letters": ["Customers.csv"], "match": ["Ledger.xlsx"], "form": ["About us.docx"]}
+AI = {"summarize", "ask", "invoices", "bank", "paid", "proof", "write", "hide", "dates", "receipts", "accounts", "explain", "contract", "form", "names", "mail"}
 BEST = {"summarize": "Report.docx", "convert": "Gada pārskats 2025.docx", "check": "Gada pārskats 2025.docx", "compare": "Report draft.docx", "ask": "Contract.docx", "invoices": "Invoice 1.docx", "bank": "Statement.csv", "paid": "Ledger.xlsx", "letters": "Letter.docx", "proof": "Mistakes.docx",
-        "next": "Gada pārskats 2025.docx", "hide": "Contract.docx", "pages": "Report.pdf", "dates": "Contract.docx", "match": "Supplier.csv"}
+        "next": "Gada pārskats 2025.docx", "hide": "Contract.docx", "pages": "Report.pdf", "dates": "Contract.docx", "match": "Supplier.csv",
+        "receipts": "Receipts.pdf", "accounts": "Statement.csv", "explain": "Gada pārskats 2025.docx", "contract": "Rent contract.docx", "form": "Form.docx", "names": "Invoice 1.docx", "mail": "Mail.eml"}
 
 
 @pytest.fixture(scope="session")
@@ -172,21 +174,21 @@ def test_old_temporary_files_are_cleared(tmp_path, monkeypatch):
 
 
 # ── every click ──────────────────────────────────────────────────────────────────────────────────
-VERBS = "add all ask before buyer change copy cut date do drop each forget group keep key link move never numbers off output pick row seller set skip style sum table text title turn unlink use whole year category name repeat remind file unknown".split()
-FIELDS = "name price count unit rate number date due served kind lang why reason note ref reg vat iban country supplier total net category x".split()
-KINDS = "labels bars person company number account contact address own docx pdf xlsx pptx lv en ru x".split()
+VERBS = "account add all back fine flow folder forget fixed ok part reply side subject tick ask before buyer change copy cut date do drop each forget group keep key link move never numbers off output pick row seller set skip style sum table text title turn unlink use whole year category name repeat remind file unknown".split()
+FIELDS = "bank suppliers date shop what who amount name price count unit rate number date due served kind lang why reason note ref reg vat iban country supplier total net category x".split()
+KINDS = "month year who polite short labels bars person company number account contact address own docx pdf xlsx pptx lv en ru x".split()
 
 
 def click(r: random.Random, verbs=VERBS, keys=()) -> dict:
     out = {"do": r.choice(verbs if r.random() < 0.85 else VERBS)}
     for key, values in (("n", [0, 0, 1, 2, 3, 7, 500]), ("row", [0, 1, 2, 90]), ("column", [-1, 0, 1, 2, 3, 40]), ("off", [True, False]), ("field", FIELDS), ("kind", KINDS), ("key", [*keys, "", "x"]), ("category", ["", "food", "rent", "nothing"]),
-                        ("text", [*JUNK, "12,50", "2026-05-01", "01.05.2026", "Anna Miller", "LV", "Make it shorter"]), ("some", [[], [0], [0, 1], [1, 0, 1], [99], list(range(50))])):
+                        ("text", [*JUNK, "12,50", "2026-05-01", "01.05.2026", "Anna Miller", "LV", "Make it shorter", "7710"]), ("some", [[], [0], [0, 1], [1, 0, 1], [99], list(range(50))])):
         if r.random() < 0.6:
             out[key] = r.choice(values)
     return out
 
 
-@pytest.mark.parametrize("mode", ["ask", "invoices", "bank", "paid", "letters", "proof", "write", "next", "hide", "pages", "dates", "match", "bill"])
+@pytest.mark.parametrize("mode", ["ask", "invoices", "bank", "paid", "letters", "proof", "write", "next", "hide", "pages", "dates", "match", "bill", "receipts", "accounts", "explain", "contract", "form", "names", "mail"])
 def test_random_clicks_in_every_job(client, files, monkeypatch, mode):
     played(monkeypatch, "good")
     r, done = random.Random(FIRST), 0
@@ -195,7 +197,9 @@ def test_random_clicks_in_every_job(client, files, monkeypatch, mode):
     s = wait(client, send(client, mode, {}, files["good"].get(BEST.get(mode, "")), files).json()["id"])
     assert s["status"] == "done", s["error"]
     before = s["helper"]
-    for i in range(1500 if ALL else 120):
+    for i in range(1500):                                       # in some jobs only few clicks mean something, so it goes on until one did
+        if i >= 120 and done and not ALL:
+            break
         body = click(r, known, re.findall(r'"key": "([^"]+)"', json.dumps(s["helper"])))
         got = client.post(f"/api/jobs/{s['id']}/helper", json=body)
         assert got.status_code in (200, 400, 409, 422), (body, got.status_code, got.text[:300])
@@ -210,9 +214,31 @@ def test_random_clicks_in_every_job(client, files, monkeypatch, mode):
     for _ in range(60):                                         # back to the beginning, as far as it is remembered
         if client.post(f"/api/jobs/{s['id']}/undo").status_code != 200:
             break
-    if done < 35 and mode not in ("bill", "bank", "proof"):     # these remember things outside of the job
+    if done < 35 and mode not in ("bill", "bank", "proof", "accounts"):     # these remember things outside of the job
         now = wait(client, s["id"])["helper"]
         assert {k: v for k, v in now.items() if k not in ("helping", "options", "extra")} == {k: v for k, v in before.items() if k not in ("helping", "options", "extra")}
+
+
+CHATS = sorted(m for m in [*BEST, "bill"] if helpers.talks(m))
+
+
+@pytest.mark.parametrize("mode", CHATS)
+def test_random_wishes_in_every_chat(client, files, monkeypatch, mode):
+    """Whatever a model answers, the job stays whole and says what it did."""
+    played(monkeypatch, "good")
+    r = random.Random(f"{FIRST}{mode}")
+    s = wait(client, send(client, mode, next((o for m, o in JOBS if m == mode), {}), files["good"].get(BEST.get(mode, "")), files).json()["id"])
+    assert s["status"] == "done", s["error"]
+    asked = ["how much is it?", "leave out the first", "sort them", "all rimi payments are groceries", "make it shorter", "remind me two weeks before", "confirm all", "what is the fee?", "xyz", "undo"]
+    for i in range(60 if ALL else 8):
+        played(monkeypatch, r.choice(["wild", "wild", "wild", "good", "broken"]), i + FIRST)
+        got = client.post(f"/api/jobs/{s['id']}/chat", json={"text": r.choice(asked)})
+        assert got.status_code == 200, got.text[:300]
+        s = wait(client, s["id"])
+        e = s["chat"][-1]
+        assert e["status"] in ("done", "error") and "Unexpected" not in json.dumps(e), e
+        assert e["done"] or e["failed"] or e["answer"], e
+    look_at(client, s)
 
 
 def test_random_wishes_and_edits_on_slides(client, files, monkeypatch):
@@ -263,6 +289,11 @@ def test_no_address_stumbles_over_nonsense(client, files, monkeypatch):
     routes = [(m.upper(), path, op) for path, ops in client.get("/openapi.json").json()["paths"].items() for m, op in ops.items() if path not in left_out] if client.get("/openapi.json").status_code == 200 else \
              [(m, x.path, {}) for x in app.routes if getattr(x, "methods", None) and x.path.startswith("/api") and x.path not in left_out for m in x.methods - {"HEAD", "OPTIONS"}]
     assert len(routes) > 25
+    for method, path, _op in routes:                            # first every address with every kind of job, and nothing said
+        for job_id in ids if method != "DELETE" else []:
+            real = path.replace("{job_id}", job_id).replace("{number}", "0")
+            got = client.request(method, re.sub(r"\{\w+\}", "x", real))
+            assert got.status_code < 500, (method, real, got.text[:300])
     for _ in range(3000 if ALL else 400):
         method, path, _op = r.choice(routes)
         if method == "DELETE" and r.random() < 0.9:
@@ -302,10 +333,10 @@ def test_a_damaged_home_does_not_stop_klade(client, files, monkeypatch, tmp_path
         if list(home.rglob("state.json")):
             break
         time.sleep(0.05)
-    for name in ("settings.json", "categories.json", "words.json", "invoices.json"):
+    for name in ("settings.json", "categories.json", "words.json", "invoices.json", "accounts.json"):
         for junk in (b"", b"{", b"[1, 2]", b'{"buyers": 5, "last": [], "seller": "x", "days": "many"}', bytes(range(256))):
             (home / name).write_bytes(junk)
-            for mode in ("bill", "bank", "proof"):
+            for mode in ("bill", "bank", "proof", "accounts"):
                 got = wait(client, send(client, mode, {"task": "proof"} if mode == "proof" else {}, files["good"].get(BEST.get(mode, "")), files).json()["id"])
                 assert got["status"] == "done", (name, junk, got["error"])
     for state in home.rglob("state.json"):

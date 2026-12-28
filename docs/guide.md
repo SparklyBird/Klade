@@ -12,11 +12,13 @@ It helps when the first row of a table names the columns, and when dates are rea
 
 ## Start with a file
 
-Drop a file anywhere on the first page, or paste it with Ctrl + V, then pick a job. Or pick the job first. Jobs that cannot use the file turn grey. Klade looks into the file for a moment, says what it is (annual report, invoice, bank statement, contract) and marks the jobs that fit. Most start at once, the others ask for what is missing. The name Klade in the corner leads back to this page, with the file still there.
+Drop a file anywhere on the first page, or paste it with Ctrl + V, then pick a job. Or pick the job first. Jobs that cannot use the file turn grey. Klade looks into the file for a moment, says what it is (annual report, invoice, bank statement, contract) and marks the jobs that fit. Most start at once, the others ask for what is missing. Rest the mouse on a job for half a second, and a card says what it does, what goes in, what comes out, and whether it needs AI. The name Klade in the corner leads back to this page, with the file still there.
 
 **Ctrl + K** opens a search over all jobs and the last files. A few letters are enough, in the language of the window.
 
 The jobs stand in four groups: turn it into something else, read and check, write and change, office work. A report and one PowerPoint file together mean slides in the look of that file.
+
+**Just say it.** The field under the file takes a whole sentence, in English, Latvian or Russian: "hide the names, but leave the companies, then translate it into Latvian". Klade answers with a list of steps, and you can leave one out or change what is special about it. Nothing starts before **Start**. Every step works with the file the step before has made, and none of them replaces your own file. The steps stay at the top. A click opens a finished one again with all its lists, and after a change there "Do the next steps again" repeats the rest. Which job can follow which is decided by Klade, not by the model. Short and clear wishes work without AI, for example "correct the mistakes and make a PDF".
 
 **Several files at once** (up to 30):
 
@@ -85,17 +87,39 @@ They are on the first page, and in the header under **More**. All of them can be
 | **Proofread** | Word, pasted text | The same file with tracked changes, and one without marks | finds more |
 | **Translate** | Word, pasted text | The same file in another language, with its layout | needed |
 | **Invoice table** | Up to 30 PDFs, scans, photos, Word files | Excel: supplier, number, dates, net, VAT, total, and the sums by supplier | helps |
+| **Receipts** | Up to 30 photos, scans, PDFs | Excel: shop, date, what, VAT, total, how it was paid, and the sums by category | helps |
+| **Accounts** | Invoices, the bank statement, and once your own list of accounts | Excel and CSV: debit and credit for every row, and the turnover of each account | helps |
 | **Sort a bank statement** | Excel, CSV, XML (camt.053), PDF | Excel: every payment with its category, and what each month cost | helps |
 | **Paid or not** | Invoices or one list of them, and the bank statement | Excel: paid, paid in part, not paid, overdue, with the payment of each | helps |
+| **Explain the numbers** | An annual report, or any table with two years or two months | Word: a draft of the management report. Excel: what each line did to the result | words it |
 | **Next year's report** | This year's Word file, and if you like the new amounts as Excel | The same report with new years, last year's amounts in their column, and an empty one | no |
 | **Hide private data** | Word, PDF, text | A copy without names, codes, accounts, phones, addresses | helps |
 | **Names back** | The hidden file after somebody worked on it, with [Person 1] or black bars, or an answer from a chat | The same with the real names | no |
+| **Read a contract** | A contract with its annexes: Word, PDF, photos | A summary in plain words as Word, each point with its sentence | helps |
+| **Fill in a form** | An empty Word form, and the files the answers stand in | The form filled in. The window says where each answer is from | helps |
+| **Answer an e-mail** | `.msg`, `.eml` or pasted text | What it says, what it asks for, and a draft for your mail program | needed |
+| **Name and sort files** | Up to 30 files of any kind | Copies with names like `2026-03-12 Harbour Tools 242 EUR.pdf`, in folders if you like | helps |
 | **Dates and deadlines** | Contracts, letters, decisions | A calendar file with reminders, and an Excel list | helps |
 | **PDF pages** | Up to 30 PDFs and photos | One PDF, or several: turned, reordered, split, numbered | no |
 | **Match two lists** | Two Excel or CSV lists, also tables in Word and PDF | What is only in one of them, and where the amounts differ, as Excel | no |
 | **Make an invoice** | Nothing, you fill in a form | PDF, Word and an e-invoice in XML | no |
 | **Letters from a table** | A Word letter and an Excel or CSV table | All letters in one file, and each one on its own | no |
 | **Write a new file** | A wish: "how to make an apple pie with cinnamon", or a file and a wish: "letter to the owners, how the year went" | Word, PDF, Excel or slides | needed |
+
+**The chat beside a job.** Every job with a list has it on the right: bank statement, invoices, receipts, accounts, corrections, hidden names, PDF pages, dates, contracts, forms and the others. Say what should change, in any language.
+
+| You write | What happens |
+|---|---|
+| All Rimi payments are groceries | The category of that partner changes, also for the next statement |
+| How much was spent on fuel in March? | Klade adds up the rows. The model only says which rows are meant |
+| Take out the second invoice, sort them by date | The list and the Excel file change |
+| Leave the names of companies visible, use black bars | The hidden file is made again |
+| Put the last page first, split it after every 2 pages | The PDF is made again |
+| Write "customer" instead of "client" everywhere | All corrected or translated texts |
+| Remind me two weeks before | All dates in the calendar file |
+| What happens when I miss a deadline? | An answer from the file, with its sentence |
+
+The model gets the list and the actions that are possible for this job, and picks from them. It cannot do anything else, and it never calculates: sums, averages, the largest one and the count come from Klade. "Undo" in the chat or the button takes the last request back. When a request fits nothing, Klade says so and changes nothing. With a cloud key the request and the list go to that company.
 
 **What is checked.** An answer is only shown when its sentence stands in the file and every number of it does too. Corrected and translated texts have to keep all numbers, otherwise the old text stays and is listed. Amounts and dates of invoices are looked up in the invoice, and net plus VAT has to be the total. The payments of a statement have to lead from the first balance to the last one. What does not fit is marked, and every value can be changed with a click.
 
@@ -106,6 +130,20 @@ They are on the first page, and in the header under **More**. All of them can be
 **Letters.** Write the name of a column where its value belongs: `{Name}`, `{{Name}}`, `[Name]`, `«Name»` or a merge field of Word. A letter that is already filled in for one row of the table works as a pattern too.
 
 **Paid or not.** An invoice belongs to a payment when its number stands in the text of the payment, or when the name and the amount fit. One payment can cover several invoices, and one invoice can be paid in parts. Where only the amount fits Klade asks you. Overdue is counted from the last day of the statement.
+
+**Receipts.** Every photo or page is one receipt, and a long one can go over two pages. The total has to stand on the receipt, and the VAT has to fit to it, otherwise the value is marked. The rule for a shop comes first (Rimi is groceries, Circle K is fuel), then the model. What you choose for a shop is remembered together with the categories of the bank statement. A crumpled or blurred receipt is read badly: the picture stands beside the table, so compare the marked total.
+
+**Accounts.** Klade knows the usual accounts in Latvia (class 1 to 8) and proposes one for every invoice and payment. An invoice gets two entries, one for the net amount and one for the VAT. A payment for an invoice in the same files goes against suppliers or customers. The proposal comes from what you confirmed before, then from rules (salary, bank fees, taxes), then from the model. Nothing counts as right before you confirm it. Your own list of accounts is taken from an Excel, CSV or Word table with numbers and names. Add it once together with the other files. The list and what you confirmed are in `.klade/accounts.json`. The CSV can be read by most accounting programs. Klade does not know the rules of your company, so an accountant has to look at it.
+
+**Explain the numbers.** Klade reads the profit statement and the balance sheet of both years. It calculates what each line did to the result, and the steps have to add up to the difference, otherwise they are not shown. It also calculates margins, liquidity and the share of equity. The sentences with numbers are written by Klade itself, not by the model. The model looks for reasons in the notes, and only a sentence whose numbers stand in the report is used. "Let the AI word it" writes one part more fluently, and that is refused when a number changes. Business, risks, outlook and the use of the profit are taken from the report when they stand there. The rest are yellow gaps that only you can fill.
+
+**Read a contract.** The clauses are found by their words and by the model, and sorted: term, price, deposit, penalty, changes, renewal, notice, liability and so on. Klade itself points at what costs money later: a daily penalty with its rate for a whole year, a renewal that comes by itself, a long notice period, money that does not come back, terms one side may change alone. It also lists what the contract says nothing about. A click shows the sentence on the page. This is no legal advice.
+
+**Fill in a form.** Places are lines like `______`, names in braces, fields of Word, boxes to tick and empty cells beside a label. An answer needs a sentence in your files. First come pairs like "Phone: ..." and what exists only once in all files, for example the only e-mail address, then the model. What cannot be found stays empty. Signatures are never filled in, and boxes only by you. What the files do not say can be written in the field on the first page: "Contact person: Anna Miller".
+
+**Name and sort files.** The name is made of date, partner, what it is and amount, and you choose the parts. Dates and amounts come from the file, not from the model. Your files stay where they are and as they are: **Open** puts copies into `Documents\Klade`, and **Download** gives them as a `.zip`. Two files with the same content are pointed out. A file Klade cannot read keeps its name.
+
+**Answer an e-mail.** Drag a message out of Outlook onto the desktop to get a `.msg` file, or save it in another program as `.eml`. Klade shows the main points, what is asked of you with the sentence, and the files that hang on it. The draft can be polite, short or friendly, and "What should the answer say?" takes your own words. What the model cannot know is a gap in brackets. A number that is not in the e-mail and not in your words is pointed out. Klade sends nothing: **Open** puts the draft into your mail program.
 
 **Electronic invoices.** XML invoices (Peppol, UBL, CII) and PDFs with such a file inside are read without AI, so nothing can be misread.
 

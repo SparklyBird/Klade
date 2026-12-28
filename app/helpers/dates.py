@@ -11,6 +11,7 @@ from ..llm.base import LLMError
 from ..util import UserError, file_name
 from .ask import Files, _files
 from .base import WORD, Col, Desk, Made, line, many, obj, table_sheet
+from .talk import Do, Talk, named, rows_of
 from .invoices import days
 from .words import DATES
 
@@ -161,3 +162,40 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
     else:
         raise UserError("This is not possible here.")
     return {**state, "rows": rows}
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+def talk(desk: Desk, state: dict) -> Talk:
+    def switch(off):
+        def run(state, a):
+            hits = rows_of(told, a)
+            return {**state, "rows": [{**r, "off": off} if i in hits else r for i, r in enumerate(state["rows"])]}, f"{'Left out' if off else 'In the calendar'}: {named(told, hits)}"
+        return run
+
+    def name(state, a):
+        hits, text = rows_of(told, a), line(a.get("name"), 120)
+        if len(hits) != 1 or not text:
+            raise UserError("Say which one row is meant.")
+        return act(desk, state, {"do": "text", "n": hits[0], "text": text}), f"New name: {text}"
+
+    def date(state, a):
+        hits = rows_of(told, a)
+        if len(hits) != 1:
+            raise UserError("Say which one row is meant.")
+        new = act(desk, state, {"do": "date", "n": hits[0], "text": str(a.get("date", ""))})
+        return new, f"{named(told, hits)}: {'.'.join(reversed(new['rows'][hits[0]]['date'].split('-')))}"
+
+    def remind(state, a):
+        days_ = a.get("days")
+        return act(desk, state, {"do": "before", "column": days_ if isinstance(days_, int) else -1}), f"Reminder {days_} days before"
+
+    def fresh(state, a):
+        found_, text = days(line(a.get("date"), 40)), line(a.get("name"), 120)
+        if not found_ or not text:
+            raise UserError("Write the date like 31.12.2025.")
+        row = {"date": found_[0][1].isoformat(), "monthly": 0, "text": text, "heading": "", "name": text, "off": False, "deadline": True, "place": {"quote": text, "file": "", "page": None, "leaf": None, "box": None, "heading": ""}}
+        return {**state, "rows": sorted([*state["rows"], row], key=lambda r: (not r["monthly"], r["date"]))}, f"Added: {text}"
+    told = Talk("Dates from contracts and letters, for a calendar.", [f"{r['name']} | {r['date'] or 'every month, day ' + str(r['monthly'])} | {line(r['text'], 80)}{' | LEFT OUT' if r['off'] else ''}" for r in state["rows"]],
+                [Do("off", "leaves dates out", {"rows": WORD}, switch(True), '"rows":"2"'), Do("on", "takes dates in again", {"rows": WORD}, switch(False), '"rows":"2"'), Do("name", "gives one date another name", {"rows": WORD, "name": WORD}, name, '"rows":"1","name":"..."'),
+                 Do("date", "changes the day of one row", {"rows": WORD, "date": WORD}, date, '"rows":"1","date":"31.12.2025"'), Do("remind", "reminds so many days before", {"days": {"type": "integer"}}, remind, '"days":14'),
+                 Do("add", "adds a date of the user", {"name": WORD, "date": WORD}, fresh, '"name":"...","date":"31.12.2025"')], key="rows")
+    return told

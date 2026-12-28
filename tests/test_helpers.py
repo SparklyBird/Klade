@@ -15,7 +15,7 @@ from docx.oxml.ns import qn
 from fastapi.testclient import TestClient
 
 from app import config, jobs, pdf as pdfs, server
-from app.helpers import bank, invoices, language, letters
+from app.helpers import bank, hide, invoices, language, letters
 from app.llm.base import LLM
 from app.server import app
 from prints import Print
@@ -965,3 +965,9 @@ def test_two_lists_are_matched(client):
 def test_a_row_that_is_a_sum_by_chance_is_no_total(client):
     s = run(client, "letters", [("a.docx", word("Dear {Name}, you pay {Fee} euro.")), ("b.xlsx", filled(["Name", "Fee"], ["Anna", 10], ["Peter", 20], ["Maria", 30], ["Total", 60]))])
     assert s["helper"]["count"] == 3 and "Maria" in str(s["helper"])
+
+
+def test_an_address_ends_with_its_number():
+    find = next(r for k, r in hide._RULES if k == "address")
+    for text, want in (("The office is at Ostas iela 5 in Riga", "Ostas iela 5"), ("Ostas iela 5a, Rīga, LV-1000", "Ostas iela 5a, Rīga, LV-1000"), ("Brīvības iela 12 k-2, 14, Rīga", "Brīvības iela 12 k-2, 14, Rīga"), ("at Harbour Street 5, Northport", "Harbour Street 5, Northport")):
+        assert find.search(text)[0] == want

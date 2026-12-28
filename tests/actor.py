@@ -145,9 +145,55 @@ class Actor(LLM):
             return {"people": [x for x in ("Anna Miller", "Peter Smith") if x in user], "companies": [], "places": []}
         if system.startswith("You give short names"):
             return {"items": [{"n": n, "name": " ".join(t.split()[:4]), "matters": "yes"} for n, t in numbered(user)]}
+        if system.startswith("You carry out what the user wants"):
+            return {"actions": self.act(user)}
+        if system.startswith("You plan which jobs"):
+            return {"steps": [{"job": "hide", "wish": "leave the names of companies visible", "language": "", "kind": ""}, {"job": "translate", "wish": "", "language": "Latvian", "kind": ""}], "cannot": ""} if "hide" in user.split("REQUEST:")[1].split("\n")[0] else {"steps": [], "cannot": "I cannot do that."}
+        if system.startswith("You read one receipt"):
+            text = user.split("RECEIPT\n")[1]
+            goods = [m.lower() for m in re.findall(r"^([^\W\d_][^\W\d_ ]+)(?: [^\W\d_]+)*(?: [\d,.]+ \S+)? {2,}.*\d", text, re.M) if not re.search(r"(?i)total|kop|summa|card|cash|change|nr|vat|pvn|atlaide|banka", m)]
+            return {"shop": text.split("\n")[0], "date": "", "total": "", "vat": "", "what": ", ".join(goods[:3]) or ("diesel" if "diesel" in text.lower() else "ropes and paint"), "category": next((k for k, w in (("food", "bread"), ("transport", "diesel"), ("eating", "soup")) if w in text.lower()), "shopping")}
+        if system.startswith("You help a bookkeeper"):
+            return {"items": [{"n": n, "account": "7770" if "7770 " in user else "?"} for n, _ in numbered(part("ROWS"))]}
+        if system.startswith("You explain to the owner"):
+            name, number = re.search(r"^(.+?): \S+ ([\d\u00a0 ]+)", part("NUMBERS"), re.M).groups()
+            if why := next((x for x in re.split(r"(?<=[a-z]\.) |\n", part("PASSAGES")) if " because " in x), ""):
+                return {"text": why, "quotes": [why]}
+            return {"text": f"{name}: {number.strip()}.", "quotes": [x for x in part("PASSAGES").splitlines() if len(x.split()) > 6 and "|" not in x][:1]}
+        if system.startswith("You edit a part") or system.startswith("You change one text"):
+            return {"text": " ".join(re.split(r"(?<=[.!?])\s+", part("TEXT"))[:2])}
+        if system.startswith("You explain clauses"):
+            return {"items": [{"n": n, "plain": "In short: " + " ".join(t.split()[:9]), "unusual": "yes" if n == 1 else "no", "why": "rarely seen"} for n, t in numbered(part("CLAUSES"))]}
+        if system.startswith("You look through a part of a contract"):
+            return {"items": [{"topic": "liability", "quote": x} for x in part("TEXT").splitlines() if len(x.split()) > 8][:1]}
+        if system.startswith("You fill in a form"):
+            rows = [x for x in part("DOCUMENTS").splitlines() if len(x.split()) > 5]
+            return {"items": [{"n": n, "value": " ".join(rows[0].split()[:3]), "quote": rows[0]} for n, _ in numbered(part("PLACES OF THE FORM"))[:1]] if rows else []}
+        if system.startswith("You give a file"):
+            words = part("DOCUMENT").split()
+            return {"who": " ".join(words[:2]), "what": "Letter about boats", "date": ""}
+        if system.startswith("You read an e-mail"):
+            lines = [x for x in user.split("\n") if len(x.split()) > 5 and ":" not in x[:12]]
+            return {"points": lines[:2], "asks": [{"what": "Confirm the delivery", "quote": lines[1] if len(lines) > 1 else ""}]}
+        if system.startswith("You write the draft"):
+            return {"text": "Hello,\n\nthank you, we confirm it. We expect you on [day].\n\nKind regards\n[name]" if "DRAFT SO FAR" not in user else "Hello,\n\nall is fine.\n\n[name]"}
         if system.startswith("You write a file") or system.startswith("You plan a longer file"):
             if "parts" in (schema or {}).get("properties", {}):
                 return {"title": "Apple pie", "subtitle": "", "parts": [{"heading": h, "about": "What matters."} for h in ("Dough", "Apples", "Baking", "Serving")]}
             blocks = [{"kind": "heading", "text": "Ingredients"}, {"kind": "table", "rows": [["Ingredient", "Amount"], ["Flour", "250 g"], ["Apples", "1.2 kg"], ["Flurbiton", "1 g"]]}, {"kind": "steps", "items": ["Make the dough.", "Chill it for 30 minutes.", "Bake for 45 minutes."]}, {"kind": "text", "text": "Serve it warm."}]
             return {"title": "Apple pie", "subtitle": "For 8 people", "blocks": blocks}
         return {}
+
+    # ── the chat beside a job ────────────────────────────────────────────────────────────────────
+    def act(self, user: str) -> list:
+        can, said = dict(re.findall(r'^- (\{"do":"(?:\w+)".*?\}) ()', user, re.M)), user.rsplit("\nREQUEST: ", 1)[1].split("\n")[0].lower()
+        shapes = {json.loads(x)["do"]: json.loads(x) for x in can}
+        columns = re.findall(r"FIRST LIST [^:]*: ([^|\n]+)", user)
+        for words, name, more in ((("how much", "how many", "largest"), "count", {"rows": "all"}), (("leave out", "take out", "remove"), "drop", {"rows": "2"}), (("leave out", "leave"), "off", {"rows": "1"}), (("leave out",), "without", {"rows": "2"}), (("only",), "only", {"rows": "1"}),
+                                  (("sort",), "order", {}), (("groceries", "food"), "category", {"rows": "rimi", "category": "food"}), (("weeks before",), "remind", {"days": 14}), (("visible",), "show", {"rows": "", "kind": "companies"}), (("bars",), "style", {"as": "bars"}),
+                                  (("last page first",), "move", {"rows": "2", "after": 0}), (("confirm",), "right", {"rows": "all"}), (("right",), "right", {"rows": "1"}), (("fuel",), "account", {"rows": "1"}), (("hours",), "add", {"name": "Consulting", "count": "3", "unit": "st", "price": "50", "rate": ""}),
+                                  (("30 days",), "set", {"field": "days", "value": "30"}), (("compare by",), "key", {"list": "first", "column": columns[0].strip() if columns else ""}), (("shorter",), "flow", {"rows": "2"}), (("shorter", "agree"), "reply", {}), (("today",), "today", {"rows": "4"}),
+                                  (("month",), "folder", {"by": "month"}), (("everywhere",), "swap", {"old": "harbour", "new": "marina"}), (("?",), "ask", {"question": said}), (("?",), "say", {"text": "It is all in the list."})):
+            if name in shapes and any(w in said for w in words):
+                return [{**shapes[name], **more}]
+        return [{"do": "cannot", "why": "I am not sure what you mean."}]

@@ -2,13 +2,14 @@
 
 [![Tests](https://github.com/SparklyBird/Klade/actions/workflows/tests.yml/badge.svg)](https://github.com/SparklyBird/Klade/actions/workflows/tests.yml)
 
-**Paperwork on your own computer.** Klade turns reports into slides, Word files into Excel, finds mistakes in annual reports, corrects and translates letters, and sorts invoices and bank statements. The AI is a model on your PC, so no document has to leave it.
+**Paperwork on your own computer.** Klade turns reports into slides, Word files into Excel, finds mistakes in annual reports, explains contracts and numbers, corrects and translates letters, and sorts invoices, receipts and bank statements. The AI is a model on your PC, so no document has to leave it.
 
 *Klade* is Latvian for notebook.
 
 ![The first page of Klade](docs/start.png)
 
-- **About 20 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit.
+- **27 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit. Or just say what you want.
+- **A chat beside the result.** "All Rimi payments are groceries", "how much was spent on fuel?", "take out the second invoice".
 - **Numbers are checked, not trusted.** A small model invents things. Every statement on a slide needs a sentence of the report behind it, with the same numbers. What does not fit is thrown away.
 - **Most jobs need no AI at all:** checking, comparing, converting, matching lists, PDF pages, invoices.
 - **English, Latvian and Russian** window, 12 color themes.
@@ -17,6 +18,14 @@
 ## Examples
 
 All files are in the [examples](examples) folder, so you can try each one. The company in them is invented. The pictures are taken by a script, and the answers of the model in them are scripted too: real ones differ a little each time.
+
+### Just say it
+
+Drop `Rental agreement.docx` and write **hide the names, then translate it into Latvian**. Klade shows the steps first, and nothing starts before you click. The second step works with the file of the first one, and every step can be opened and changed afterwards.
+
+![Two steps made from one sentence](docs/say.png)
+
+Clear wishes are understood without AI. For the others the model picks from the list of jobs.
 
 ### A report becomes slides
 
@@ -51,6 +60,18 @@ Drop `Annual report 2025.docx` and choose **Check for mistakes**. It has five mi
 ![Mistakes in an annual report](docs/check.png)
 
 Type the right number and press **Correct in the Word file**. You get a copy with only that number changed, or your document with a comment at every place.
+
+### Why the profit changed
+
+Drop `Annual report 2025.docx` and choose **Explain the numbers**. Klade calculates what every line did to the result. The model only looks for the reasons in your report, and a sentence with a number of its own is thrown away.
+
+![What raised and lowered the profit](docs/explain.png)
+
+Below it stands a draft of the management report:
+
+> In 2025 turnover came to 286 400 EUR, 13.7% more than in 2024 (251 800 EUR). The gross profit was 115 200 EUR (95 500 EUR in 2024), and the gross margin 40.2% (37.9% in 2024).
+
+What only you can know stays a yellow gap: `[What the company plans for next year]`. The draft comes in Latvian, Russian or English, like the report.
 
 ### Word becomes Excel
 
@@ -89,6 +110,26 @@ Drop both invoices and the statement together and choose **Paid or not**:
 | HT-77 | Harbour Tools Ltd | 242.00 | paid on 10.10.2025 |
 | HT-81 | Harbour Tools Ltd | 423.50 | not paid, overdue |
 
+### Receipts become a table
+
+Drop `Receipts.pdf`, or photos from your phone, and choose **Receipts**. Shop, date, VAT and total are read, and every total is marked on the picture.
+
+![Three receipts in a table](docs/receipts.png)
+
+Then say in the chat: "Put everything from Northport Market into shopping", or "How much was paid in cash?". Klade does the sum itself: 25.50.
+
+### Which account
+
+Drop `Bank statement.csv` and both invoices and choose **Accounts**. Every row gets debit and credit from the usual accounts in Latvia, or from your own list of accounts:
+
+| Partner | What | Amount | Account |
+|---|---|---|---|
+| Harbour Tools Ltd | Invoice HT-77, paid | 242.00 | 5310 Suppliers |
+| Anna Miller | Salary for September | 1,420.00 | 5610 Wages to pay |
+| Northport Bank | Account fee | 4.50 | 7750 Bank fees |
+
+These three need no AI. For the others the model proposes one. You confirm, and Klade remembers it for this partner.
+
 ### What changed since the draft
 
 Drop `Annual report 2025 - draft.docx` and `Annual report 2025.docx` and choose **Compare**. Three amounts and six sentences are different.
@@ -101,6 +142,10 @@ Drop `Annual report 2025 - draft.docx` and `Annual report 2025.docx` and choose 
 |---|---|---|
 | `Rental agreement.docx` | Ask questions: "What is the monthly rent?" | "1,450.00 euro", with the sentence marked on the page |
 | `Rental agreement.docx` | Dates and deadlines | A calendar file: pay by the 5th, end on 07.03.2027 |
+| `Rental agreement.docx` | Read a contract | Rent, deposit and notice in plain words, and what the agreement does not say anything about: penalties, liability, disputes |
+| `Application form.docx` and `Rental agreement.docx` | Fill in a form | Company, registration number, address, e-mail and phone are filled in, each with the sentence it is from |
+| `E-mail from a customer.eml` | Answer an e-mail | What it asks for, and a draft of the answer for your mail program |
+| Any of these files | Name and sort files | `Invoice HT-77.docx` becomes `2025-10-01 Harbour Tools 242 EUR.docx` |
 | `Rental agreement.docx` | Hide private data | "Signed by director [Person 1] for [Company 1]" |
 | `Reminder letter.docx` and `Customers.csv` | Letters from a table | Three letters, one for each customer |
 | `Invoice HT-77.docx` and `Invoice HT-81.docx` | Invoice table | Excel with number, dates, net, VAT and total |
@@ -180,6 +225,7 @@ Read the results before you use them. Klade can see whether numbers agree, not w
 app/desktop.py     starts the server and the window
 app/server.py      settings, uploads, jobs
 app/chat.py        requests in plain words -> actions
+app/plan.py        one sentence -> the jobs it needs
 app/attach.py      files for the chat: clipboard, paths, pictures
 app/recent.py      the last files
 app/readers/       PDF, Word, PowerPoint, Excel, text -> blocks
@@ -218,7 +264,7 @@ cd frontend && npm install && npm run build         # only after UI changes
 
 | Part | What it does |
 |---|---|
-| `model` | Gives the model from Settings files whose right answers are known: slides, chat, questions, invoices, corrections, translation, private data |
+| `model` | Gives the model from Settings files whose right answers are known: slides, chat, questions, invoices, receipts, accounts, contracts, forms, e-mails, corrections, translation, private data |
 | `office` | Opens everything Klade makes in Word, Excel and PowerPoint, and compares every formula with what Excel gets |
 | `window` | Opens every page in three languages, 12 themes and five window sizes. Looks for things that stick out, words that are cut off, weak contrast, missing translations, and buttons that were there before and are gone. Then presses the buttons and checks what they did: change a slide, undo, present, stop a job. In the end it clicks 600 times at random |
 | `rules` | All other tests, with new random reports, lists and invoices each time |

@@ -9,6 +9,7 @@ from ..convert.sheets import letter
 from ..convert.suit import Read
 from ..util import UserError, file_name
 from .base import Col, Desk, Made, heads_and_rows, preview, table_sheet
+from .talk import Do, Talk
 from .invoices import amount
 from .paid import _plain
 from .words import MATCH
@@ -196,3 +197,21 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
             raise UserError("Choose at least one column to compare.")
         return state
     raise UserError("This is not possible here.")
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+def talk(desk: Desk, state: dict) -> Talk:
+    heads = [state["ab"[i]]["heads"] for i in (0, 1)]
+    view = desk.cache.get("view") or {}
+
+    def column(which, says):
+        def run(state, a):
+            side = 0 if a.get("list") == "first" else 1
+            if a.get("column") not in heads[side]:
+                raise UserError("This list has no such column.")
+            return act(desk, state, {"do": which, "n": side, "column": heads[side].index(a["column"])}), f"{says}: {a['column']}"
+        return run
+    names = {"enum": list(dict.fromkeys([*heads[0], *heads[1]]))}
+    count_ = view.get("count", {})
+    return Talk("Two lists that are compared row by row.", [], [Do("key", "compares by this column, a number or a name", {"list": {"enum": ["first", "second"]}, "column": names}, column("key", "Compared by"), f'"list":"first","column":"{heads[0][0]}"'),
+                Do("sum", "takes the amounts from this column", {"list": {"enum": ["first", "second"]}, "column": names}, column("sum", "Amounts from"), f'"list":"second","column":"{heads[1][0]}"')],
+                f"FIRST LIST {state['a']['name']}: {' | '.join(heads[0])}\nSECOND LIST {state['b']['name']}: {' | '.join(heads[1])}\nRESULT: {count_.get('same', 0)} rows are the same, {count_.get('other', 0)} have different amounts, {count_.get('a', 0)} are only in the first list, {count_.get('b', 0)} only in the second")

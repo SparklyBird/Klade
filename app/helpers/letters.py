@@ -14,7 +14,8 @@ from docx.oxml.ns import qn
 from ..check.edit import Paper, _pieces
 from ..convert.suit import Read
 from ..util import UserError, file_name, normalize_ooxml
-from .base import Desk, Made, heads_and_rows, line
+from .base import WORD, Desk, Made, heads_and_rows, line
+from .talk import Do, Talk, named, rows_of
 
 _FIELD = re.compile(r"\{\{\s*([^{}\n]{1,60}?)\s*\}\}|\{\s*([^{}\n]{1,60}?)\s*\}|«\s*([^«»\n]{1,60}?)\s*»|\[\s*([^\W\d][^\[\]\n]{0,58}?)\s*\]")
 MOST = 500
@@ -234,3 +235,31 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
         skip = set(state["skip"]) ^ {a["row"]}
         return {**state, "skip": sorted(skip)}
     raise UserError("This is not possible here.")
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+def talk(desk: Desk, state: dict) -> Talk:
+    heads, rows = state["heads"], state["rows"]
+
+    def only(state, a):
+        hits = set(rows_of(told, a))
+        return {**state, "skip": [i for i in range(len(rows)) if i not in hits]}, f"Letters only for: {named(told, sorted(hits))}"
+
+    def without(state, a):
+        hits = set(rows_of(told, a))
+        if len(hits | set(state["skip"])) >= len(rows):
+            raise UserError("Then nobody would get a letter.")
+        return {**state, "skip": sorted(hits | set(state["skip"]))}, f"No letter for: {named(told, sorted(hits))}"
+
+    def back(state, a):
+        hits = set(rows_of(told, a))
+        return {**state, "skip": [i for i in state["skip"] if i not in hits]}, f"A letter again for: {named(told, sorted(hits))}"
+
+    def use(state, a):
+        if a.get("place") not in state["use"] or a.get("column") not in [*heads, "none"]:
+            raise UserError("This is not possible here.")
+        return {**state, "use": {**state["use"], a["place"]: heads.index(a["column"]) if a["column"] in heads else -1}}, f"{a['place']}: {a['column'] if a['column'] in heads else '–'}"
+    dos = [Do("only", "writes letters only for these rows", {"rows": WORD}, only, '"rows":"riga"'), Do("without", "leaves these rows out", {"rows": WORD}, without, '"rows":"3"'), Do("again", "takes rows in again", {"rows": WORD}, back, '"rows":"3"')]
+    if state["use"]:
+        dos.append(Do("use", "says which column goes into a place of the letter", {"place": {"enum": list(state["use"])}, "column": {"enum": [*dict.fromkeys(heads), "none"]}}, use, f'"place":"{next(iter(state["use"]))}","column":"{heads[0]}"'))
+    told = Talk("One letter for each row of a table. The rows have these columns: " + " | ".join(heads), [" | ".join(r) + (" | LEFT OUT" if i in state["skip"] else "") for i, r in enumerate(rows)], dos)
+    return told

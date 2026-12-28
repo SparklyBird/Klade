@@ -151,6 +151,19 @@ def _sized(picture: Image.Image) -> Image.Image:
     return picture if 0.8 < scale < 1.25 else picture.resize((round(picture.width * scale), round(picture.height * scale)), Image.LANCZOS)
 
 
+def _legible(picture: Image.Image) -> Image.Image:
+    """A receipt is no sheet of A4: made as wide as one, its letters are three times too big, and then the recognition sees only dots and
+    strokes. So letters get the height they have on a scanned page."""
+    part = _strip(picture)
+    small = part if part.width <= 1250 else part.resize((1250, round(1250 * part.height / part.width)), Image.LANCZOS)
+    rows = [y1 - y0 for _, y0, _, y1, word in _page(small, "eng")[0][0] if len(word) > 2]
+    high = float(np.median(rows)) * part.width / small.width if len(rows) > 4 else 46
+    if 28 <= high <= 66:
+        return picture
+    k = min(1.6, 46 / high)
+    return picture.resize((round(picture.width * k), round(picture.height * k)), Image.LANCZOS)
+
+
 def _quality(text: str) -> float:
     """How much of it looks like words and numbers. Letters on their side give a mess."""
     found = text.split()
@@ -184,7 +197,50 @@ def _upright(picture: Image.Image) -> Image.Image:
     if stripes(0) < 1.6 * stripes(1):
         return picture
     turned = picture.rotate(90, expand=True)
-    return turned.rotate(180) if _on_its_head(turned) else turned
+    turned = turned.rotate(180) if _on_its_head(turned) else turned
+    return turned if _quality(_quick(_strip(turned))) > _quality(_quick(_strip(picture))) else picture          # the columns of a receipt give stripes too
+
+
+def _areas(mask: np.ndarray) -> tuple:
+    """(runs of each connected area, their sizes): [(row, start, end)] by area. Row after row, runs that touch belong together."""
+    boss, runs, last = [], [], []
+
+    def head(i):
+        while boss[i] != i:
+            i = boss[i]
+        return i
+    for y, row in enumerate(np.pad(mask, ((0, 0), (1, 1))).astype(np.int8)):
+        step = np.diff(row)
+        now = []
+        for x0, x1 in zip(np.nonzero(step == 1)[0].tolist(), np.nonzero(step == -1)[0].tolist()):
+            n = len(boss)
+            boss.append(n)
+            runs.append((y, x0, x1))
+            for a, b, k in last:
+                if a < x1 and x0 < b:
+                    boss[head(k)] = head(n)
+            now.append((x0, x1, n))
+        last = now
+    out = {}
+    for n, run in enumerate(runs):
+        out.setdefault(head(n), []).append(run)
+    return out, {k: sum(b - a for _, a, b in v) for k, v in out.items()}
+
+
+def _largest(mask: np.ndarray) -> np.ndarray:
+    """Only the largest light area of a photo, with its holes filled: a sheet, not the lamp beside it."""
+    areas, sizes = _areas(mask)
+    if not areas:
+        return mask
+    out = np.zeros(mask.shape, bool)
+    for y, a, b in areas[max(sizes, key=sizes.get)]:
+        out[y, a:b] = True
+    holes, _ = _areas(~np.pad(out, 1))
+    for runs in holes.values():
+        if min(r[0] for r in runs) > 0:                         # the outside begins in the first row
+            for y, a, b in runs:
+                out[y - 1, a - 1:b - 1] = True
+    return out
 
 
 def _paper(picture: Image.Image) -> Image.Image:
@@ -198,13 +254,14 @@ def _paper(picture: Image.Image) -> Image.Image:
         split = np.nan_to_num(below * (below[-1] - below) * (m0 - m1) ** 2)
     cut = int(split.argmax())
     light = Image.fromarray(((small > cut) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
-    ys, xs = np.nonzero(np.asarray(light))
+    whole = _largest(np.asarray(light) > 0)
+    ys, xs = np.nonzero(whole)
     share = len(xs) / small.size
-    if not 0.25 < share < 0.95 or not np.isfinite(m1[cut] - m0[cut]) or m1[cut] - m0[cut] < 45:
+    if not 0.04 < share < 0.95 or not np.isfinite(m1[cut] - m0[cut]) or m1[cut] - m0[cut] < 45:
         return picture
     corners = [(int(xs[i]), int(ys[i])) for i in ((xs + ys).argmin(), (ys - xs).argmax(), (xs + ys).argmax(), (xs - ys).argmax())]      # top left, then against the clock
     area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(corners, corners[1:] + corners[:1]))) / 2
-    if not 0.93 < len(xs) / max(1, area) < 1.07 or area < 0.25 * small.size:
+    if not 0.93 < len(xs) / max(1, area) < 1.07 or area < 0.04 * small.size:
         return picture                                          # not a sheet of paper with four corners
     tl, bl, br, tr = [(x / k, y / k) for x, y in corners]
 
@@ -235,6 +292,8 @@ def _add(made: pdf.Pdf, picture: Image.Image, rect: Optional[pdf.Rect], language
     """One page. The words must stand straight, so the scan is turned a little when it lies askew. What comes back are the notes
     for the reader."""
     im = _upright(_sized(picture))
+    if rect is None or rect.width < 480 or max(im.size) > 1.6 * min(im.size):
+        im = _legible(im)
     page, text = _page(im, languages, rect is None)
     if _quality(text) < 0.75 and _on_its_head(im):
         im = im.rotate(180)

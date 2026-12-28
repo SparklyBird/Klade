@@ -25,7 +25,7 @@ These are not in this repository.
 | pypdfium2 with PDFium | BSD 3-Clause, Apache 2.0 |
 | tesserocr with Tesseract and Leptonica | MIT, Apache 2.0, BSD 2-Clause |
 | python-docx, python-pptx, openpyxl, charset-normalizer, FastAPI, Pydantic | MIT |
-| XlsxWriter | BSD 2-Clause |
+| XlsxWriter, olefile | BSD 2-Clause |
 | ReportLab, Jinja2, lxml, NumPy, HTTPX, Uvicorn | BSD 3-Clause |
 | Pillow | MIT-CMU |
 | python-multipart | Apache 2.0 |

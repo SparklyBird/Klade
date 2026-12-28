@@ -20,9 +20,10 @@ from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Space
 from .. import config
 from ..convert.paper import _font, _markup
 from ..util import UserError, file_name
-from .base import Desk, Made, line
+from .base import WORD, Desk, Made, line
 from .einvoice import UNITS, address, write as write_xml
 from .numerals import spoken
+from .talk import Do, Talk, found, named, rows_of
 
 PARTY = ("name", "reg", "vat", "street", "city", "post", "country", "bank", "bic", "iban", "email", "phone")
 RATES, MOST_ROWS = ("21", "12", "5", "0"), 200
@@ -457,3 +458,62 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
                 rows[n].update({k: old[k] for k in ("unit", "price", "rate")} if old else {})
             return {**state, "rows": rows}
     raise UserError("This is not possible here.")
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+def talk(desk: Desk, state: dict) -> Talk:
+    kept = [b["party"]["name"] for b in _kept().get("buyers", [])]
+
+    def party(state, a):
+        if a.get("who") not in ("buyer", "seller") or a.get("field") not in PARTY:
+            raise UserError("This is not possible here.")
+        value = line(a.get("value"), 200)
+        if a["who"] == "buyer" and a["field"] == "name" and (hits := found(kept, value, strict=True)) and len(hits) == 1:
+            return act(desk, state, {"do": "pick", "key": kept[hits[0]]}), f"Buyer: {kept[hits[0]]}"
+        return act(desk, state, {"do": a["who"], "field": a["field"], "text": value}), f"{'Buyer' if a['who'] == 'buyer' else 'Seller'}: {value}"
+
+    def put(state, a, i):
+        for f in ("name", "count", "price", "unit", "rate"):
+            value = line(a.get(f), 300).rstrip("%").strip() if f == "rate" else line(a.get(f), 300)
+            if value:
+                state = act(desk, state, {"do": "row", "n": i, "field": f, "text": value})
+        return state
+
+    def fresh(state, a):
+        empty = [i for i, r in enumerate(state["rows"]) if not r["name"] and not r["price"]]
+        if not empty:
+            state = act(desk, state, {"do": "add"})
+        i = empty[0] if empty else len(state["rows"]) - 1
+        if not line(a.get("name")):
+            raise UserError("Say what was sold.")
+        return put(state, a, i), f"Added: {line(a['name'], 80)}"
+
+    def change(state, a):
+        hits = rows_of(told, a)
+        for i in hits:
+            state = put(state, {k: v for k, v in a.items() if k != "rows"}, i)
+        return state, f"Changed: {', '.join(line(state['rows'][i]['name'], 40) or str(i + 1) for i in hits[:3])}"
+
+    def drop(state, a):
+        hits = rows_of(told, a)
+        for i in reversed(hits):
+            state = act(desk, state, {"do": "drop", "n": i})
+        return state, f"Taken out: {named(told, hits)}"
+
+    def put_in(state, a):
+        field, value = a.get("field"), line(a.get("value"), 500)
+        if field == "days":
+            if not re.fullmatch(r"\d{1,4}", value):
+                raise UserError("This is not a number.")
+            field, value = "due", (datetime.date.fromisoformat(state["date"]) + datetime.timedelta(days=int(value))).isoformat()
+        return act(desk, state, {"do": "set", "field": field, "text": value}), f"{SHORT.get(a.get('field'), 'Changed')}: {line(a.get('value'), 80) or '–'}"
+    row = {"name": WORD, "count": WORD, "unit": {"enum": ["", *UNITS]}, "price": WORD, "rate": {"enum": ["", *RATES]}}
+    dates = f"DATE {_day(state['date'])}, DUE {_day(state['due'])}, NUMBER {state['number'] or '-'}, BUYER {state['buyer']['name'] or '-'}"
+    told = Talk("An invoice the user writes. The list are its rows. Prices are without VAT.", [f"{r['name'] or '(empty)'} | {r['count']} {r['unit']} | {r['price'] or '?'} | VAT {r['rate']}%" for r in state["rows"]],
+                [Do("add", "adds a row for something that was sold. rate is the VAT in percent", row, fresh, '"name":"Consulting","count":"3","unit":"st","price":"50","rate":""'), Do("change", "changes rows. What stays the same is left empty", {"rows": WORD, **row}, change, '"rows":"1","name":"","count":"","unit":"","price":"60","rate":""'),
+                 Do("drop", "takes rows out", {"rows": WORD}, drop, '"rows":"2"'), Do("party", "who buys or sells", {"who": {"enum": ["buyer", "seller"]}, "field": {"enum": list(PARTY)}, "value": WORD}, party, '"who":"buyer","field":"name","value":"..."'),
+                 Do("set", 'the rest. "days" are the days to pay, dates like 31.12.2025, "lang" is en, lv or ru', {"field": {"enum": list(SHORT)}, "value": WORD}, put_in, '"field":"days","value":"14"')],
+                f"{dates}\nUNITS " + ", ".join(f"{k} = {v['en']}" for k, v in UNITS.items()) + (f"\nKNOWN BUYERS {'; '.join(kept[:30])}" if kept else ""), file=False, key="rows")
+    return told
+
+
+SHORT = {"number": "Number", "date": "Date", "due": "Due", "days": "Days to pay", "served": "Delivered on", "ref": "Reference", "note": "Note", "lang": "Language"}

@@ -17,6 +17,7 @@ from ..convert.words import LATVIAN, RUSSIAN, of
 from ..llm.base import LLMError
 from ..util import UserError, file_name
 from .base import WORD, Desk, Made, line, many, obj
+from .talk import Do, Talk, named, rows_of
 from .language import Doc
 
 FINE = 220                                          # dots per inch of a page that becomes a picture
@@ -34,7 +35,7 @@ _RULES = [
     ("code", re.compile(r"(?i:akta|sertifikāt\w*|licenc\w*|polis\w*|apliecīb\w*|pas\w{1,3}|certificate|licen[cs]e|policy|passport|deed|лиценз\w*|сертификат\w*|паспорт\w*|полис\w*)\s+(?P<number>(?:Nr|No|№|Number|numurs)\.?\s*(?=[\w/-]*\d)[\w/-]{2,25})")),
     ("contact", re.compile(r"(?<![\w+])(?:\+|00)\d{1,3}[ -]?(?:\(?\d{1,4}\)?[ -]?){2,4}\d{2,4}(?!\d)")),
     ("contact", re.compile(r"(?<=[:. ])(?:2|6)\d{7}(?!\d)|(?<=[:. ])(?:2|6)\d{3} \d{4}(?!\d)")),
-    ("address", re.compile(rf"(?:{_NAME} ){{1,3}}(?:iela|ielā|bulvāris|prospekts|gatve|laukums|ceļš|šoseja|street|road|avenue|улица)\s?\d+\s?[a-zA-Z]?(?:\s?[-/]\s?\d+)?(?:\s?k-\d+)?(?:,\s?(?:dz\. ?)?\d+)?(?:\s?,\s?{_NAME}(?: {_NAME})?)?(?:\s?,\s?LV-?\s?\d{{4}})?")),
+    ("address", re.compile(rf"(?:{_NAME} ){{1,3}}(?:iela|ielā|bulvāris|prospekts|gatve|laukums|ceļš|šoseja|(?i:street|road|avenue|lane|square)|улица)\s?\d+(?:\s?[a-zA-Z](?![^\W_]))?(?:\s?[-/]\s?\d+)?(?:\s?k-\d+)?(?:,\s?(?:dz\. ?)?\d+)?(?:\s?,\s?{_NAME}(?: {_NAME})?)?(?:\s?,\s?LV-?\s?\d{{4}})?")),
     ("address", re.compile(rf"(?:ул\.|улица|пр\.|проспект)\s{_NAME},?\s(?:д\.\s?)?\d+(?:,\s?кв\.\s?\d+)?")),
     ("address", re.compile(r"(?<!\w)LV-\s?\d{4}(?!\d)")),
     ("company", re.compile(rf"(?<!\w){_FORM}[ \u00a0]*[\"“”„«'][ \u00a0]*[^\"“”„»'\n]{{2,60}}[\"”“»']")),
@@ -409,3 +410,38 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
         items[n]["off"] = not items[n]["off"]
         return {**state, "items": items}
     raise UserError("This is not possible here.")
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+NAMES = {"people": "person", "companies": "company", "numbers": "code", "accounts": "account", "contacts": "contact", "addresses": "address"}
+
+
+def talk(desk: Desk, state: dict) -> Talk:
+    def hide_words(state, a):
+        done = []
+        for words in [w for w in re.split(r"\s*;\s*", str(a.get("words", ""))) if w.strip()][:20]:
+            known = next((i for i, o in enumerate(state["items"]) if o["text"].lower() == words.strip().lower()), None)
+            if known is not None:
+                state = {**state, "items": [{**o, "off": False} if i == known else o for i, o in enumerate(state["items"])]}
+            else:
+                state = act(desk, state, {"do": "add", "text": words})
+            done.append(line(words, 40))
+        if not done:
+            raise UserError("These words are not in the file.")
+        return state, f"Hidden: {', '.join(done)}"
+
+    def switch(off):
+        def run(state, a):
+            hits = [i for i, o in enumerate(state["items"]) if o["kind"] == NAMES.get(a.get("kind"))] if a.get("kind") in NAMES else rows_of(told, a)
+            if not hits:
+                raise UserError("Nothing in the list fits that question.")
+            return {**state, "items": [{**o, "off": off} if i in hits else o for i, o in enumerate(state["items"])]}, f"{'Stays visible' if off else 'Hidden'}: {named(told, hits)}"
+        return run
+
+    def style(state, a):
+        return act(desk, state, {"do": "style", "kind": a.get("as", "")}), "Black bars instead of labels" if a.get("as") == "bars" else "Labels like [Person 1] instead of black bars"
+    kinds = {"enum": ["", *NAMES]}
+    back = {v: k for k, v in NAMES.items()}
+    told = Talk("Private data found in a file. It is hidden in a copy.", [f"{o['text']} | {back.get(o['kind'], 'own words')} | {'VISIBLE' if o['off'] else 'hidden'}" for o in state["items"]],
+                [Do("hide", 'hides words that are not in the list yet, separated with ";"', {"words": WORD}, hide_words, '"words":"..."'), Do("show", 'leaves rows of the list visible, or a whole "kind" of them', {"rows": WORD, "kind": kinds}, switch(True), '"rows":"Anna Miller","kind":""'),
+                 Do("cover", "hides rows of the list again", {"rows": WORD, "kind": kinds}, switch(False), '"rows":"2","kind":""'), Do("style", "writes labels like [Person 1] or black bars", {"as": {"enum": ["labels", "bars"]}}, style, '"as":"bars"')])
+    return told

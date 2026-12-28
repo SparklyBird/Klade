@@ -26,6 +26,13 @@ const ALSO = {
   paid: 'debt overdue paradi долг оплата',
   hide: 'gdpr anonymise redact vdar datu aizsardziba персональные',
   back: 'names restore vardi имена',
+  receipts: 'expenses cek kvits izdevumi avansa чеки расходы',
+  accounts: 'debit credit entries journal gramatojumi konti kontesana проводки счета дебет кредит',
+  explain: 'profit why management report vadibas zinojums pelna kapec прибыль почему отчет руководства',
+  contract: 'agreement terms penalty ligums ligumsods noteikumi договор условия штраф',
+  form: 'application blank veidlapa iesniegums anketa форма анкета заявление',
+  names: 'rename sort folders scan nosaukt sakartot mapes переименовать папки',
+  mail: 'email outlook reply letter epasts atbildet vestule письмо ответ почта',
 }
 
 /** Ctrl + K: every job and the last files, by a few letters. */

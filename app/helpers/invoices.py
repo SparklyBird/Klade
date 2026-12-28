@@ -11,6 +11,7 @@ from ..convert import workbook
 from ..convert.values import _MONTHS
 from ..util import UserError, file_name
 from .base import WORD, Col, Desk, Made, line, money, obj, preview, table_sheet
+from .talk import FIELD, Do, Talk, count, named, order, rows_of, sign
 from .words import INVOICES
 
 FIELDS = ("supplier", "reg", "number", "date", "due", "net", "vat", "total", "currency")
@@ -363,3 +364,31 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
     else:
         raise UserError("This is not possible here.")
     return {**state, "rows": rows}
+
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+def text_of(r: dict) -> str:
+    return " | ".join(str(x) for x in (r["supplier"] or r["file"], r["number"] or "", r["date"] or "", sign(r["total"]), r["currency"] or "", r["file"]))
+
+
+def counted(state: dict) -> list:
+    return [{"text": text_of(r), "date": r["date"] or "", "amounts": {k: r[k] for k in ("total", "net", "vat")}} for r in state["rows"]]
+
+
+def talk(desk: Desk, state: dict) -> Talk:
+    def put(state, a):
+        hits = rows_of(told, a)
+        if a.get("field") not in FIELDS:
+            raise UserError("This is not possible here.")
+        for i in hits:
+            state = act(desk, state, {"do": "set", "row": i, "field": a["field"], "text": str(a.get("value", ""))})
+        return state, f"{named(told, hits)}: {FIELD[a['field']]} = {line(a.get('value'), 60) or '–'}"
+
+    def drop(state, a):
+        hits = rows_of(told, a)
+        return {**state, "rows": [r for i, r in enumerate(state["rows"]) if i not in hits]}, f"Taken out: {named(told, hits)}"
+    by = {"date": lambda r: r["date"], "supplier": lambda r: (r["supplier"] or "").lower(), "number": lambda r: r["number"], "due": lambda r: r["due"], "total": lambda r: r["total"]}
+    currencies = {r["currency"] for r in state["rows"] if r["currency"]}
+    told = Talk("A table of invoices.", [text_of(r) for r in state["rows"]], [Do("set", "changes a value. Dates like 31.12.2025", {"rows": WORD, "field": {"enum": list(FIELDS)}, "value": WORD}, put, '"rows":"2","field":"supplier","value":"..."'),
+                Do("drop", "takes invoices out of the table", {"rows": WORD}, drop, '"rows":"3"'), order(by), count(counted, ["total", "net", "vat"], next(iter(currencies)) if len(currencies) == 1 else "")], key="rows", file=all(e != ".xml" for _, e, _ in desk.files))
+    return told

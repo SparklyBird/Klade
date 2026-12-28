@@ -5892,6 +5892,1888 @@
   "Šī PDF {n}. lapa ir bojāta, un to nevar nolasīt.",
   "Страница {n} этого PDF повреждена, её нельзя прочитать."
  ],
+ "Shop": [
+  "Veikals",
+  "Магазин"
+ ],
+ "Spent": [
+  "Iztērēts",
+  "Потрачено"
+ ],
+ "VAT in it": [
+  "Tajā skaitā PVN",
+  "В том числе НДС"
+ ],
+ "Click a value to change it. Klade remembers the category of every shop.": [
+  "Noklikšķiniet uz vērtības, lai to mainītu. Klade atceras katra veikala kategoriju.",
+  "Нажмите на значение, чтобы изменить его. Klade запоминает категорию каждого магазина."
+ ],
+ "Bought": [
+  "Pirkts",
+  "Куплено"
+ ],
+ "Sold": [
+  "Pārdots",
+  "Продано"
+ ],
+ "Received": [
+  "Saņemts",
+  "Получено"
+ ],
+ "Bank account": [
+  "Bankas konts",
+  "Счёт в банке"
+ ],
+ "Suppliers": [
+  "Piegādātāji",
+  "Поставщики"
+ ],
+ "Customers": [
+  "Pircēji",
+  "Покупатели"
+ ],
+ "Sales": [
+  "Ieņēmumi",
+  "Продажи"
+ ],
+ "All of them are right": [
+  "Visi ir pareizi",
+  "Все верны"
+ ],
+ "These are proposals. What you confirm or change, Klade remembers for this partner.": [
+  "Tie ir ieteikumi. Ko apstiprināsiet vai mainīsiet, to Klade šim partnerim atcerēsies.",
+  "Это предложения. Что Вы подтвердите или измените, Klade запомнит для этого партнёра."
+ ],
+ "Account": [
+  "Konts",
+  "Счёт"
+ ],
+ "This account is right": [
+  "Šis konts ir pareizs",
+  "Этот счёт верный"
+ ],
+ "Click when it is the other way round": [
+  "Noklikšķiniet, ja ir otrādi",
+  "Нажмите, если всё наоборот"
+ ],
+ "The other side of each entry": [
+  "Grāmatojuma otra puse",
+  "Другая сторона проводки"
+ ],
+ "Your own list of accounts is used:": [
+  "Tiek izmantots jūsu kontu plāns:",
+  "Используется Ваш план счетов:"
+ ],
+ "Use the usual numbers again": [
+  "Atkal izmantot parastos numurus",
+  "Снова использовать обычные номера"
+ ],
+ "These are the usual numbers in Latvia. To use your own list, add it once as Excel or CSV together with the other files. Klade remembers it.": [
+  "Tie ir Latvijā ierastie numuri. Lai izmantotu savu kontu plānu, vienreiz pievienojiet to kā Excel vai CSV kopā ar pārējiem failiem. Klade to atcerēsies.",
+  "Это обычные для Латвии номера. Чтобы использовать свой план счетов, один раз добавьте его в Excel или CSV вместе с другими файлами. Klade его запомнит."
+ ],
+ "You have to write this": [
+  "Tas jāuzraksta jums",
+  "Это нужно написать Вам"
+ ],
+ "Calculated by Klade": [
+  "Aprēķināja Klade",
+  "Рассчитано Klade"
+ ],
+ "From your report": [
+  "No jūsu pārskata",
+  "Из Вашего отчёта"
+ ],
+ "Worded by the AI": [
+  "Formulēja MI",
+  "Сформулировано ИИ"
+ ],
+ "Let the AI word it": [
+  "Lai formulē MI",
+  "Пусть сформулирует ИИ"
+ ],
+ "As it was": [
+  "Kā bija",
+  "Как было"
+ ],
+ "Take it in again": [
+  "Iekļaut atkal",
+  "Вернуть"
+ ],
+ "Leave it out": [
+  "Izlaist",
+  "Убрать"
+ ],
+ "The result went up": [
+  "Rezultāts uzlabojās par",
+  "Результат вырос на"
+ ],
+ "The result went down": [
+  "Rezultāts samazinājās par",
+  "Результат снизился на"
+ ],
+ "What each line did to the result": [
+  "Kā katra rinda ietekmēja rezultātu",
+  "Как каждая строка повлияла на результат"
+ ],
+ "Figure": [
+  "Rādītājs",
+  "Показатель"
+ ],
+ "Draft of the management report": [
+  "Vadības ziņojuma melnraksts",
+  "Черновик отчёта руководства"
+ ],
+ "What is marked only you can know. Write it here, or in Word.": [
+  "Iezīmēto zināt tikai jūs. Uzrakstiet to šeit vai programmā Word.",
+  "Отмеченное знаете только Вы. Напишите это здесь или в Word."
+ ],
+ "Read it before you use it.": [
+  "Izlasiet pirms lietošanas.",
+  "Прочитайте перед использованием."
+ ],
+ "Look at this: {n}": [
+  "Jāapskata: {n}",
+  "Посмотрите: {n}"
+ ],
+ "Everything: {n}": [
+  "Viss: {n}",
+  "Всё: {n}"
+ ],
+ "Into the summary": [
+  "Kopsavilkumā",
+  "В сводку"
+ ],
+ "In plain words": [
+  "Vienkāršos vārdos",
+  "Простыми словами"
+ ],
+ "This is fine": [
+  "Tas ir labi",
+  "Это нормально"
+ ],
+ "The contract says nothing about:": [
+  "Līgumā nekas nav teikts par:",
+  "В договоре ничего не сказано о:"
+ ],
+ "This is no legal advice. For a contract that matters, ask a lawyer.": [
+  "Tā nav juridiska konsultācija. Par svarīgu līgumu jautājiet juristam.",
+  "Это не юридическая консультация. По важному договору спросите юриста."
+ ],
+ "Found in your files": [
+  "Atrasts jūsu failos",
+  "Найдено в Ваших файлах"
+ ],
+ "Found by the AI": [
+  "Atrada MI",
+  "Нашёл ИИ"
+ ],
+ "From your last invoice": [
+  "No jūsu pēdējā rēķina",
+  "Из Вашего последнего счёта"
+ ],
+ "Empty: {n}": [
+  "Tukši: {n}",
+  "Пустые: {n}"
+ ],
+ "Every place is filled in.": [
+  "Viss ir aizpildīts.",
+  "Всё заполнено."
+ ],
+ "Signatures stay empty. Compare the form before you send it.": [
+  "Paraksti paliek tukši. Pirms sūtīšanas pārbaudiet veidlapu.",
+  "Подписи остаются пустыми. Проверьте форму перед отправкой."
+ ],
+ "Place {n}, without a name": [
+  "{n}. vieta, bez nosaukuma",
+  "Место {n}, без названия"
+ ],
+ "For example 31.12.2025": [
+  "Piemēram, 31.12.2025",
+  "Например, 31.12.2025"
+ ],
+ ", page {n}": [
+  ", {n}. lpp.",
+  ", стр. {n}"
+ ],
+ "What it is": [
+  "Kas tas ir",
+  "Что это"
+ ],
+ "By kind": [
+  "Pēc veida",
+  "По виду"
+ ],
+ "By year": [
+  "Pēc gada",
+  "По году"
+ ],
+ "By partner": [
+  "Pēc partnera",
+  "По партнёру"
+ ],
+ "The names have": [
+  "Nosaukumā ir",
+  "В названии есть"
+ ],
+ "Folders": [
+  "Mapes",
+  "Папки"
+ ],
+ "New name": [
+  "Jaunais nosaukums",
+  "Новое имя"
+ ],
+ "Old name": [
+  "Vecais nosaukums",
+  "Старое имя"
+ ],
+ "Folder": [
+  "Mape",
+  "Папка"
+ ],
+ "Rename": [
+  "Pārsaukt",
+  "Переименовать"
+ ],
+ "The same file as": [
+  "Tas pats fails, kas",
+  "Тот же файл, что и"
+ ],
+ "Your own files stay where they are. Open puts copies with the new names into Documents, Klade.": [
+  "Jūsu faili paliek savā vietā. “Atvērt” saglabā kopijas ar jaunajiem nosaukumiem mapē Dokumenti, Klade.",
+  "Ваши файлы остаются на месте. «Открыть» сохраняет копии с новыми именами в папку Документы, Klade."
+ ],
+ "Polite": [
+  "Pieklājīgi",
+  "Вежливо"
+ ],
+ "Friendly": [
+  "Draudzīgi",
+  "Дружелюбно"
+ ],
+ "What is asked of you": [
+  "Ko no jums lūdz",
+  "О чём Вас просят"
+ ],
+ "The whole e-mail": [
+  "Viss e-pasts",
+  "Всё письмо"
+ ],
+ "Your answer": [
+  "Jūsu atbilde",
+  "Ваш ответ"
+ ],
+ "Subject": [
+  "Temats",
+  "Тема"
+ ],
+ "Only you can know this:": [
+  "To zināt tikai jūs:",
+  "Это знаете только Вы:"
+ ],
+ "These numbers are not in the e-mail:": [
+  "Šo skaitļu e-pastā nav:",
+  "Этих чисел в письме нет:"
+ ],
+ "Tone": [
+  "Tonis",
+  "Тон"
+ ],
+ "What should the answer say? For example: yes, but only after Wednesday": [
+  "Kas atbildē jāpasaka? Piemēram: jā, bet tikai pēc trešdienas",
+  "Что сказать в ответе? Например: да, но только после среды"
+ ],
+ "What should the answer say?": [
+  "Kas atbildē jāpasaka?",
+  "Что сказать в ответе?"
+ ],
+ "What should the answer say? (optional)": [
+  "Kas atbildē jāpasaka? (nav obligāti)",
+  "Что сказать в ответе? (необязательно)"
+ ],
+ "Write again": [
+  "Rakstīt vēlreiz",
+  "Написать заново"
+ ],
+ "Klade sends nothing. Open puts the answer into your mail program as a draft.": [
+  "Klade neko nesūta. “Atvērt” ieliek atbildi jūsu pasta programmā kā melnrakstu.",
+  "Klade ничего не отправляет. «Открыть» помещает ответ в Вашу почтовую программу как черновик."
+ ],
+ "Make an Excel file": [
+  "Izveidot Excel failu",
+  "Создать файл Excel"
+ ],
+ "Make a PDF": [
+  "Izveidot PDF",
+  "Создать PDF"
+ ],
+ "Make slides": [
+  "Izveidot slaidus",
+  "Создать слайды"
+ ],
+ "Look for the answer": [
+  "Meklēt atbildi",
+  "Найти ответ"
+ ],
+ "Translate into {t}": [
+  "Tulkot, valoda: {t}",
+  "Перевести, язык: {t}"
+ ],
+ "Just say it": [
+  "Vienkārši pasakiet",
+  "Просто скажите"
+ ],
+ "Or just say it: hide the names, then translate it into English": [
+  "Vai vienkārši pasakiet: paslēp vārdus, tad pārtulko angļu valodā",
+  "Или просто скажите: скрой имена, потом переведи на английский"
+ ],
+ "Show the steps": [
+  "Parādīt soļus",
+  "Показать шаги"
+ ],
+ "Thinking about the steps": [
+  "Domā par soļiem",
+  "Продумываю шаги"
+ ],
+ "What is special about this step": [
+  "Kas šajā solī īpašs",
+  "Что особенного в этом шаге"
+ ],
+ "Leave this step out": [
+  "Izlaist šo soli",
+  "Убрать этот шаг"
+ ],
+ "Start": [
+  "Sākt",
+  "Начать"
+ ],
+ "Klade did not understand this. Say it in other words, or pick a job below.": [
+  "Klade to nesaprata. Pasakiet citiem vārdiem vai izvēlieties darbu zemāk.",
+  "Klade этого не поняла. Скажите другими словами или выберите работу ниже."
+ ],
+ "Without AI only short wishes work, for example: hide names, then make a PDF.": [
+  "Bez MI darbojas tikai īsas vēlmes, piemēram: paslēp vārdus, tad uztaisi PDF.",
+  "Без ИИ работают только короткие просьбы, например: скрой имена, потом сделай PDF."
+ ],
+ "Steps": [
+  "Soļi",
+  "Шаги"
+ ],
+ "Do the next steps again": [
+  "Veikt nākamos soļus vēlreiz",
+  "Повторить следующие шаги"
+ ],
+ "Go on with the next step": [
+  "Turpināt ar nākamo soli",
+  "Продолжить со следующего шага"
+ ],
+ "Receipts": [
+  "Čeki",
+  "Чеки"
+ ],
+ "Put receipts into a table of expenses": [
+  "Čeki izdevumu tabulā",
+  "Чеки в таблицу расходов"
+ ],
+ "Photos of receipts: shop, date, VAT, total and category.": [
+  "Čeku fotoattēli: veikals, datums, PVN, summa un kategorija.",
+  "Фото чеков: магазин, дата, НДС, сумма и категория."
+ ],
+ "Reading the receipts": [
+  "Lasa čekus",
+  "Читаю чеки"
+ ],
+ "Accounts": [
+  "Konti",
+  "Счета учёта"
+ ],
+ "Propose accounts for the bookkeeping": [
+  "Ieteikt grāmatvedības kontus",
+  "Предложить бухгалтерские счета"
+ ],
+ "Debit and credit for invoices and payments. You confirm, Klade remembers.": [
+  "Debets un kredīts rēķiniem un maksājumiem. Jūs apstiprināt, Klade atceras.",
+  "Дебет и кредит для счетов и платежей. Вы подтверждаете, Klade запоминает."
+ ],
+ "Propose the accounts": [
+  "Ieteikt kontus",
+  "Предложить счета"
+ ],
+ "Looking for the accounts": [
+  "Meklē kontus",
+  "Подбираю счета"
+ ],
+ "Looking for the accounts ({n} of {n2})": [
+  "Meklē kontus ({n} no {n2})",
+  "Подбираю счета ({n} из {n2})"
+ ],
+ "Explain the numbers": [
+  "Izskaidrot skaitļus",
+  "Объяснить цифры"
+ ],
+ "Why did the numbers change?": [
+  "Kāpēc mainījās skaitļi?",
+  "Почему изменились цифры?"
+ ],
+ "What raised or lowered the profit, and a draft of the management report.": [
+  "Kas palielināja vai samazināja peļņu, un vadības ziņojuma melnraksts.",
+  "Что увеличило или уменьшило прибыль, и черновик отчёта руководства."
+ ],
+ "Explain them": [
+  "Izskaidrot",
+  "Объяснить"
+ ],
+ "Reading the numbers": [
+  "Lasa skaitļus",
+  "Читаю цифры"
+ ],
+ "Read a contract": [
+  "Izlasīt līgumu",
+  "Прочитать договор"
+ ],
+ "Read a contract in plain words": [
+  "Līgums vienkāršos vārdos",
+  "Договор простыми словами"
+ ],
+ "Costs, notice periods and unusual terms, each with its sentence.": [
+  "Izmaksas, uzteikuma termiņi un neparasti noteikumi, katrs ar savu teikumu.",
+  "Расходы, сроки уведомления и необычные условия, каждое со своим предложением."
+ ],
+ "Read it": [
+  "Izlasīt",
+  "Прочитать"
+ ],
+ "Reading the contract": [
+  "Lasa līgumu",
+  "Читаю договор"
+ ],
+ "Fill in a form": [
+  "Aizpildīt veidlapu",
+  "Заполнить форму"
+ ],
+ "Fill in a Word form": [
+  "Aizpildīt Word veidlapu",
+  "Заполнить форму Word"
+ ],
+ "From your other files. Shows where each answer comes from.": [
+  "No jūsu citiem failiem. Redzams, no kurienes ir katra atbilde.",
+  "Из Ваших других файлов. Видно, откуда взят каждый ответ."
+ ],
+ "Fill it in": [
+  "Aizpildīt",
+  "Заполнить"
+ ],
+ "Filling in the form": [
+  "Aizpilda veidlapu",
+  "Заполняю форму"
+ ],
+ "Name files": [
+  "Nosaukt failus",
+  "Назвать файлы"
+ ],
+ "Give files names that say what is in them": [
+  "Failu nosaukumi, kas pasaka, kas tajos ir",
+  "Имена файлов, которые говорят, что в них"
+ ],
+ "scan0042.pdf becomes 2026-03-12 Harbour Tools 242 EUR.pdf.": [
+  "scan0042.pdf kļūst par 2026-03-12 Harbour Tools 242 EUR.pdf.",
+  "scan0042.pdf становится 2026-03-12 Harbour Tools 242 EUR.pdf."
+ ],
+ "Find names": [
+  "Atrast nosaukumus",
+  "Подобрать имена"
+ ],
+ "Looking into the files": [
+  "Skatās failos",
+  "Смотрю файлы"
+ ],
+ "Answer an e-mail": [
+  "Atbildēt uz e-pastu",
+  "Ответить на письмо"
+ ],
+ "Read and answer an e-mail": [
+  "Izlasīt e-pastu un atbildēt",
+  "Прочитать письмо и ответить"
+ ],
+ "The main points, and a draft of your answer. Uses AI.": [
+  "Svarīgākais un jūsu atbildes melnraksts. Izmanto MI.",
+  "Главное и черновик Вашего ответа. Использует ИИ."
+ ],
+ "Reading the e-mail": [
+  "Lasa e-pastu",
+  "Читаю письмо"
+ ],
+ "Add the form as a Word file.": [
+  "Pievienojiet veidlapu kā Word failu.",
+  "Добавьте форму в виде файла Word."
+ ],
+ "Drop all receipts here": [
+  "Ievelciet šeit visus čekus",
+  "Перетащите сюда все чеки"
+ ],
+ "Drop invoices and statements here": [
+  "Ievelciet šeit rēķinus un izrakstus",
+  "Перетащите сюда счета и выписки"
+ ],
+ "Drop the contract here": [
+  "Ievelciet šeit līgumu",
+  "Перетащите сюда договор"
+ ],
+ "Drop the form and your files here": [
+  "Ievelciet šeit veidlapu un savus failus",
+  "Перетащите сюда форму и Ваши файлы"
+ ],
+ "Drop all files here": [
+  "Ievelciet šeit visus failus",
+  "Перетащите сюда все файлы"
+ ],
+ "Drop the e-mail here": [
+  "Ievelciet šeit e-pastu",
+  "Перетащите сюда письмо"
+ ],
+ "Photos from your phone, scans or PDFs. Up to 30 at once.": [
+  "Fotoattēli no tālruņa, skenējumi vai PDF. Līdz 30 reizē.",
+  "Фото с телефона, сканы или PDF. До 30 за раз."
+ ],
+ "Invoices, and the bank statement as Excel, CSV or XML. Your own list of accounts can be among them.": [
+  "Rēķini un konta izraksts kā Excel, CSV vai XML. Starp tiem var būt arī jūsu kontu plāns.",
+  "Счета и банковская выписка в Excel, CSV или XML. Среди них может быть и Ваш план счетов."
+ ],
+ "An annual report as Word, PDF or Excel. Any table with two years or two months works too.": [
+  "Gada pārskats Word, PDF vai Excel formātā. Der arī jebkura tabula ar diviem gadiem vai diviem mēnešiem.",
+  "Годовой отчёт в Word, PDF или Excel. Подойдёт и любая таблица с двумя годами или двумя месяцами."
+ ],
+ "Word, PDF or photos. One contract, with its annexes if there are any.": [
+  "Word, PDF vai fotoattēli. Viens līgums ar pielikumiem, ja tādi ir.",
+  "Word, PDF или фото. Один договор с приложениями, если они есть."
+ ],
+ "The empty form as a Word file, and the files the answers stand in.": [
+  "Tukšā veidlapa kā Word fails un faili, kuros ir atbildes.",
+  "Пустая форма в Word и файлы, в которых есть ответы."
+ ],
+ "Invoices, receipts, contracts, statements, letters. Up to 30 at once.": [
+  "Rēķini, čeki, līgumi, izraksti, vēstules. Līdz 30 reizē.",
+  "Счета, чеки, договоры, выписки, письма. До 30 за раз."
+ ],
+ "Save it from Outlook or your mail program as .msg or .eml, or paste its text.": [
+  "Saglabājiet to no Outlook vai savas pasta programmas kā .msg vai .eml, vai ielīmējiet tekstu.",
+  "Сохраните его из Outlook или Вашей почтовой программы как .msg или .eml, или вставьте текст."
+ ],
+ "What Klade cannot find in the files (optional)": [
+  "Ko Klade failos nevar atrast (nav obligāti)",
+  "Чего Klade не найдёт в файлах (необязательно)"
+ ],
+ "For example: Contact person: Anna Miller": [
+  "Piemēram: Kontaktpersona: Anna Kalniņa",
+  "Например: Контактное лицо: Анна Мельник"
+ ],
+ "For example: yes, but only after Wednesday": [
+  "Piemēram: jā, bet tikai pēc trešdienas",
+  "Например: да, но только после среды"
+ ],
+ "{n} places for you to write": [
+  [
+   "{n} vieta, kas jāuzraksta jums",
+   "{n} vietas, kas jāuzraksta jums"
+  ],
+  [
+   "{n} место нужно написать Вам",
+   "{n} места нужно написать Вам",
+   "{n} мест нужно написать Вам"
+  ]
+ ],
+ "1 receipt": [
+  "1 čeks",
+  "1 чек"
+ ],
+ "{n} receipts": [
+  [
+   "{n} čeks",
+   "{n} čeki"
+  ],
+  [
+   "{n} чек",
+   "{n} чека",
+   "{n} чеков"
+  ]
+ ],
+ "1 receipt, {n} to look at": [
+  "1 čeks, {n} jāapskata",
+  "1 чек, посмотреть: {n}"
+ ],
+ "{n} receipts, {n2} to look at": [
+  [
+   "{n} čeks, {n2} jāapskata",
+   "{n} čeki, {n2} jāapskata"
+  ],
+  [
+   "{n} чек, посмотреть: {n2}",
+   "{n} чека, посмотреть: {n2}",
+   "{n} чеков, посмотреть: {n2}"
+  ]
+ ],
+ "1 document": [
+  "1 dokuments",
+  "1 документ"
+ ],
+ "{n} documents": [
+  [
+   "{n} dokuments",
+   "{n} dokumenti"
+  ],
+  [
+   "{n} документ",
+   "{n} документа",
+   "{n} документов"
+  ]
+ ],
+ "1 document, {n} to confirm": [
+  "1 dokuments, {n} jāapstiprina",
+  "1 документ, подтвердить: {n}"
+ ],
+ "{n} documents, {n2} to confirm": [
+  [
+   "{n} dokuments, {n2} jāapstiprina",
+   "{n} dokumenti, {n2} jāapstiprina"
+  ],
+  [
+   "{n} документ, подтвердить: {n2}",
+   "{n} документа, подтвердить: {n2}",
+   "{n} документов, подтвердить: {n2}"
+  ]
+ ],
+ "1 clause": [
+  "1 punkts",
+  "1 пункт"
+ ],
+ "{n} clauses": [
+  [
+   "{n} punkts",
+   "{n} punkti"
+  ],
+  [
+   "{n} пункт",
+   "{n} пункта",
+   "{n} пунктов"
+  ]
+ ],
+ "1 new name": [
+  "1 jauns nosaukums",
+  "1 новое имя"
+ ],
+ "{n} new names": [
+  [
+   "{n} jauns nosaukums",
+   "{n} jauni nosaukumi"
+  ],
+  [
+   "{n} новое имя",
+   "{n} новых имени",
+   "{n} новых имён"
+  ]
+ ],
+ "Draft of your answer": [
+  "Jūsu atbildes melnraksts",
+  "Черновик Вашего ответа"
+ ],
+ "Name and sort files": [
+  "Nosaukt un sakārtot failus",
+  "Назвать и рассортировать файлы"
+ ],
+ "Scans get names with date, partner and amount.": [
+  "Skenējumi iegūst nosaukumu ar datumu, partneri un summu.",
+  "Сканы получают имя с датой, партнёром и суммой."
+ ],
+ "Date, partner and amount become the name.": [
+  "Nosaukumā ir datums, partneris un summa.",
+  "В имени будут дата, партнёр и сумма."
+ ],
+ "Why the profit changed, and a draft of the management report.": [
+  "Kāpēc mainījās peļņa, un vadības ziņojuma melnraksts.",
+  "Почему изменилась прибыль, и черновик отчёта руководства."
+ ],
+ "Costs, notice periods and unusual terms in plain words.": [
+  "Izmaksas, uzteikuma termiņi un neparasti noteikumi vienkāršos vārdos.",
+  "Расходы, сроки уведомления и необычные условия простыми словами."
+ ],
+ "The contract and its annexes together.": [
+  "Līgums kopā ar pielikumiem.",
+  "Договор вместе с приложениями."
+ ],
+ "An empty Word form, filled in from your files.": [
+  "Tukša Word veidlapa, aizpildīta no jūsu failiem.",
+  "Пустая форма Word, заполненная из Ваших файлов."
+ ],
+ "The form is filled in from the other files.": [
+  "Veidlapa tiek aizpildīta no pārējiem failiem.",
+  "Форма заполняется из остальных файлов."
+ ],
+ "The main points and a draft of your answer. Uses AI.": [
+  "Svarīgākais un atbildes melnraksts. Izmanto MI.",
+  "Главное и черновик ответа. Использует ИИ."
+ ],
+ "Photos of receipts become a table of expenses.": [
+  "Čeku fotoattēli kļūst par izdevumu tabulu.",
+  "Фото чеков становятся таблицей расходов."
+ ],
+ "All receipts in one table of expenses.": [
+  "Visi čeki vienā izdevumu tabulā.",
+  "Все чеки в одной таблице расходов."
+ ],
+ "Debit and credit for invoices and payments.": [
+  "Debets un kredīts rēķiniem un maksājumiem.",
+  "Дебет и кредит для счетов и платежей."
+ ],
+ "Debit and credit for all of them.": [
+  "Debets un kredīts visiem.",
+  "Дебет и кредит для всех."
+ ],
+ "E-mail message": [
+  "E-pasts",
+  "Письмо"
+ ],
+ "All Rimi payments are groceries": [
+  "Visi Rimi maksājumi ir pārtika",
+  "Все платежи Rimi это продукты"
+ ],
+ "How much was spent on fuel?": [
+  "Cik iztērēts degvielai?",
+  "Сколько потрачено на топливо?"
+ ],
+ "What was the largest payment?": [
+  "Kāds bija lielākais maksājums?",
+  "Какой был самый большой платёж?"
+ ],
+ "Sort them by date": [
+  "Sakārto pēc datuma",
+  "Отсортируй по дате"
+ ],
+ "How much VAT is in all of them?": [
+  "Cik kopā ir PVN?",
+  "Сколько всего НДС?"
+ ],
+ "Take out the second invoice": [
+  "Izņem otro rēķinu",
+  "Убери второй счёт"
+ ],
+ "Put everything from Rimi into groceries": [
+  "Visu no Rimi ieliec pārtikā",
+  "Всё из Rimi отнеси к продуктам"
+ ],
+ "How much was paid in cash?": [
+  "Cik samaksāts skaidrā naudā?",
+  "Сколько оплачено наличными?"
+ ],
+ "Sort them by total": [
+  "Sakārto pēc summas",
+  "Отсортируй по сумме"
+ ],
+ "Everything from Circle K is fuel": [
+  "Viss no Circle K ir degviela",
+  "Всё из Circle K это топливо"
+ ],
+ "Confirm all of them": [
+  "Apstiprini visus",
+  "Подтверди все"
+ ],
+ "How much was paid to suppliers?": [
+  "Cik samaksāts piegādātājiem?",
+  "Сколько заплачено поставщикам?"
+ ],
+ "How much is still open?": [
+  "Cik vēl nav samaksāts?",
+  "Сколько ещё не оплачено?"
+ ],
+ "The first invoice was paid in cash": [
+  "Pirmais rēķins apmaksāts skaidrā naudā",
+  "Первый счёт оплачен наличными"
+ ],
+ "How many are overdue?": [
+  "Cik ir kavēti?",
+  "Сколько просрочено?"
+ ],
+ "Letters only for customers from Riga": [
+  "Vēstules tikai klientiem no Rīgas",
+  "Письма только клиентам из Риги"
+ ],
+ "Leave out the second row": [
+  "Izlaid otro rindu",
+  "Пропусти вторую строку"
+ ],
+ "Leave the headings as they are": [
+  "Virsrakstus atstāj, kā ir",
+  "Заголовки оставь как есть"
+ ],
+ "Write “customer” instead of “client” everywhere": [
+  "Visur “klients” vietā raksti “pircējs”",
+  "Везде вместо «клиент» пиши «покупатель»"
+ ],
+ "Make the first text more formal": [
+  "Pirmo tekstu uzraksti oficiālāk",
+  "Сделай первый текст более официальным"
+ ],
+ "Leave the names of companies visible": [
+  "Uzņēmumu nosaukumus atstāj redzamus",
+  "Названия компаний оставь видимыми"
+ ],
+ "Use black bars": [
+  "Izmanto melnas joslas",
+  "Используй чёрные полосы"
+ ],
+ "Hide the word …": [
+  "Paslēp vārdu …",
+  "Скрой слово …"
+ ],
+ "Leave the first sentence as it was": [
+  "Pirmo teikumu atstāj, kā bija",
+  "Первое предложение оставь как было"
+ ],
+ "The report is from {n}": [
+  "Pārskats ir par {n}. gadu",
+  "Отчёт за {n} год"
+ ],
+ "Put the last page first": [
+  "Pēdējo lapu noliec pirmo",
+  "Последнюю страницу поставь первой"
+ ],
+ "Take out page {n}": [
+  "Izņem {n}. lapu",
+  "Убери страницу {n}"
+ ],
+ "Split it after every {n} pages": [
+  "Sadali ik pēc {n} lapām",
+  "Раздели через каждые {n} страницы"
+ ],
+ "Turn page {n} to the left": [
+  "Pagriez {n}. lapu pa kreisi",
+  "Поверни страницу {n} налево"
+ ],
+ "Remind me two weeks before": [
+  "Atgādini divas nedēļas iepriekš",
+  "Напомни за две недели"
+ ],
+ "Leave out the first date": [
+  "Izlaid pirmo datumu",
+  "Пропусти первую дату"
+ ],
+ "What happens when I miss a deadline?": [
+  "Kas notiek, ja nokavēju termiņu?",
+  "Что будет, если я пропущу срок?"
+ ],
+ "Which rows are missing in the second list?": [
+  "Kuru rindu trūkst otrajā sarakstā?",
+  "Каких строк нет во втором списке?"
+ ],
+ "Compare by the first column": [
+  "Salīdzini pēc pirmās kolonnas",
+  "Сравни по первому столбцу"
+ ],
+ "{n} hours of consulting at {n2} EUR": [
+  "{n} stundas konsultāciju pa {n2} EUR",
+  "{n} часа консультаций по {n2} EUR"
+ ],
+ "It has to be paid in {n} days": [
+  "Jāsamaksā {n} dienu laikā",
+  "Оплатить нужно за {n} дней"
+ ],
+ "The buyer is …": [
+  "Pircējs ir …",
+  "Покупатель …"
+ ],
+ "Why did the costs go up?": [
+  "Kāpēc pieauga izmaksas?",
+  "Почему выросли расходы?"
+ ],
+ "Make the part about results shorter": [
+  "Daļu par rezultātiem uzraksti īsāk",
+  "Сделай часть о результатах короче"
+ ],
+ "We plan to …": [
+  "Mēs plānojam …",
+  "Мы планируем …"
+ ],
+ "How can I end it?": [
+  "Kā to var izbeigt?",
+  "Как его прекратить?"
+ ],
+ "What does it cost in total?": [
+  "Cik tas kopā maksā?",
+  "Сколько это стоит всего?"
+ ],
+ "Leave out the parties": [
+  "Puses izlaid",
+  "Стороны пропусти"
+ ],
+ "Write the date of today": [
+  "Ieraksti šodienas datumu",
+  "Впиши сегодняшнюю дату"
+ ],
+ "The contact person is …": [
+  "Kontaktpersona ir …",
+  "Контактное лицо …"
+ ],
+ "Folders by month": [
+  "Mapes pēc mēneša",
+  "Папки по месяцам"
+ ],
+ "Names without the amount": [
+  "Nosaukumi bez summas",
+  "Имена без суммы"
+ ],
+ "Keep the name of the first file": [
+  "Pirmā faila nosaukumu atstāj",
+  "Имя первого файла оставь"
+ ],
+ "Write that we agree": [
+  "Uzraksti, ka piekrītam",
+  "Напиши, что мы согласны"
+ ],
+ "Shorter and friendlier": [
+  "Īsāk un draudzīgāk",
+  "Короче и дружелюбнее"
+ ],
+ "Who has to do what?": [
+  "Kam kas jādara?",
+  "Кто что должен сделать?"
+ ],
+ "The first one is right": [
+  "Pirmais ir pareizs",
+  "Первое верно"
+ ],
+ "What does the report say about loans?": [
+  "Ko pārskatā saka par aizdevumiem?",
+  "Что в отчёте сказано о займах?"
+ ],
+ "What changed most?": [
+  "Kas mainījās visvairāk?",
+  "Что изменилось больше всего?"
+ ],
+ "What does the new file say about loans?": [
+  "Ko jaunajā failā saka par aizdevumiem?",
+  "Что в новом файле сказано о займах?"
+ ],
+ "The AI only picks what to do, Klade does it. Sums and dates are calculated by Klade. Undo takes the last request back.": [
+  "MI tikai izvēlas, kas jādara, un Klade to izdara. Summas un datumus aprēķina Klade. “Atsaukt” atceļ pēdējo vēlmi.",
+  "ИИ только выбирает, что делать, а делает Klade. Суммы и даты считает Klade. «Отменить» отменяет последнюю просьбу."
+ ],
+ "{x} gets your request and what stands in the list beside it.": [
+  "{x} saņem jūsu vēlmi un to, kas redzams sarakstā blakus.",
+  "{x} получает Вашу просьбу и то, что стоит в списке рядом."
+ ],
+ "The chat needs AI": [
+  "Čatam vajag MI",
+  "Чату нужен ИИ"
+ ],
+ "Explained numbers": [
+  "Izskaidroti skaitļi",
+  "Объяснённые цифры"
+ ],
+ "Contracts": [
+  "Līgumi",
+  "Договоры"
+ ],
+ "Forms": [
+  "Veidlapas",
+  "Формы"
+ ],
+ "Named files": [
+  "Nosaukti faili",
+  "Названные файлы"
+ ],
+ "E-mails": [
+  "E-pasti",
+  "Письма"
+ ],
+ "Numbers explained": [
+  "Skaitļi izskaidroti",
+  "Цифры объяснены"
+ ],
+ "Contract in plain words": [
+  "Līgums vienkāršos vārdos",
+  "Договор простыми словами"
+ ],
+ "Form filled in": [
+  "Aizpildīta veidlapa",
+  "Заполненная форма"
+ ],
+ "Files with new names": [
+  "Faili ar jauniem nosaukumiem",
+  "Файлы с новыми именами"
+ ],
+ "Answer to an e-mail": [
+  "Atbilde uz e-pastu",
+  "Ответ на письмо"
+ ],
+ "This is a list of accounts, and Klade will remember it. Now add the invoices or the bank statement too.": [
+  "Tas ir kontu plāns, un Klade to atcerēsies. Tagad pievienojiet arī rēķinus vai konta izrakstu.",
+  "Это план счетов, и Klade его запомнит. Теперь добавьте ещё счета или банковскую выписку."
+ ],
+ "There are no invoices and no payments in these files.": [
+  "Šajos failos nav ne rēķinu, ne maksājumu.",
+  "В этих файлах нет ни счетов, ни платежей."
+ ],
+ "This account is not in the list.": [
+  "Šāda konta sarakstā nav.",
+  "Такого счёта в списке нет."
+ ],
+ "There is no such category.": [
+  "Šādas kategorijas nav.",
+  "Такой категории нет."
+ ],
+ "Say what was sold.": [
+  "Pasakiet, kas pārdots.",
+  "Скажите, что было продано."
+ ],
+ "Looking for the clauses": [
+  "Meklē punktus",
+  "Ищу пункты"
+ ],
+ "Looking for unusual terms (part {n} of {n2})": [
+  "Meklē neparastus noteikumus ({n}. daļa no {n2})",
+  "Ищу необычные условия (часть {n} из {n2})"
+ ],
+ "Putting it into plain words ({n} of {n2})": [
+  "Pārstāsta vienkāršos vārdos ({n} no {n2})",
+  "Пересказываю простыми словами ({n} из {n2})"
+ ],
+ "This does not look like a contract. Klade found no terms, payments or duties in it.": [
+  "Tas neizskatās pēc līguma. Klade tajā neatrada noteikumus, maksājumus vai pienākumus.",
+  "Это не похоже на договор. Klade не нашла в нём условий, платежей или обязанностей."
+ ],
+ "Say which one row is meant.": [
+  "Pasakiet, kura viena rinda domāta.",
+  "Скажите, какая одна строка имеется в виду."
+ ],
+ "The AI wrote a sentence with a number that is not in the report, so it is left out.": [
+  "MI uzrakstīja teikumu ar skaitli, kura pārskatā nav, tāpēc tas ir izlaists.",
+  "ИИ написал предложение с числом, которого нет в отчёте, поэтому оно убрано."
+ ],
+ "Reading the statements": [
+  "Lasa pārskatus",
+  "Читаю отчёты"
+ ],
+ "Looking for the reasons": [
+  "Meklē iemeslus",
+  "Ищу причины"
+ ],
+ "Klade found no table with two years or two months to compare.": [
+  "Klade neatrada tabulu ar diviem gadiem vai mēnešiem, ko salīdzināt.",
+  "Klade не нашла таблицу с двумя годами или месяцами для сравнения."
+ ],
+ "The AI changed a number in this text, so nothing was changed.": [
+  "MI šajā tekstā izmainīja skaitli, tāpēc nekas netika mainīts.",
+  "ИИ изменил число в этом тексте, поэтому ничего не изменено."
+ ],
+ "Say which part of the report is meant.": [
+  "Pasakiet, kura ziņojuma daļa domāta.",
+  "Скажите, какая часть отчёта имеется в виду."
+ ],
+ "The AI answered with a number that is not in the report, so the answer is left out.": [
+  "MI atbildē bija skaitlis, kura pārskatā nav, tāpēc atbilde ir izlaista.",
+  "В ответе ИИ было число, которого нет в отчёте, поэтому ответ убран."
+ ],
+ "The AI answered with a number that is not in the e-mail, so the answer is left out.": [
+  "MI atbildē bija skaitlis, kura e-pastā nav, tāpēc atbilde ir izlaista.",
+  "В ответе ИИ было число, которого нет в письме, поэтому ответ убран."
+ ],
+ "Looking for the answers": [
+  "Meklē atbildes",
+  "Ищу ответы"
+ ],
+ "Looking for the answers ({n} of {n2})": [
+  "Meklē atbildes ({n} no {n2})",
+  "Ищу ответы ({n} из {n2})"
+ ],
+ "Klade found no place to fill in. Places are lines like ______, names in braces like {x}, or empty cells beside a label.": [
+  "Klade neatrada vietas, ko aizpildīt. Vietas ir līnijas kā ______, nosaukumi iekavās kā {x} vai tukšas šūnas blakus uzrakstam.",
+  "Klade не нашла мест для заполнения. Это линии вида ______, названия в скобках вида {x} или пустые ячейки рядом с надписью."
+ ],
+ "Nothing in the list fits that question.": [
+  "Sarakstā nekas neatbilst šim jautājumam.",
+  "В списке ничего не подходит к этому вопросу."
+ ],
+ "Nothing in the list fits “{x}”.": [
+  "Sarakstā nekas neatbilst “{x}”.",
+  "В списке ничего не подходит к «{x}»."
+ ],
+ "These words are not in the list.": [
+  "Šo vārdu sarakstā nav.",
+  "Этих слов в списке нет."
+ ],
+ "At most {n} texts at once can be written anew.": [
+  "Vienā reizē var pārrakstīt ne vairāk kā {n} tekstus.",
+  "За один раз можно переписать не больше {n} текстов."
+ ],
+ "Writing {n} of {n2}": [
+  "Raksta {n} no {n2}",
+  "Пишу {n} из {n2}"
+ ],
+ "The AI wrote nothing useful for these texts.": [
+  "MI šiem tekstiem neuzrakstīja neko derīgu.",
+  "ИИ не написал для этих текстов ничего полезного."
+ ],
+ "This does not look like an e-mail.": [
+  "Tas neizskatās pēc e-pasta.",
+  "Это не похоже на письмо."
+ ],
+ "This e-mail has no text.": [
+  "Šajā e-pastā nav teksta.",
+  "В этом письме нет текста."
+ ],
+ "Opening the e-mail": [
+  "Atver e-pastu",
+  "Открываю письмо"
+ ],
+ "Writing the answer": [
+  "Raksta atbildi",
+  "Пишу ответ"
+ ],
+ "Then nobody would get a letter.": [
+  "Tad neviens nesaņemtu vēstuli.",
+  "Тогда никто не получит письмо."
+ ],
+ "This list has no such column.": [
+  "Šajā sarakstā nav tādas kolonnas.",
+  "В этом списке нет такого столбца."
+ ],
+ "None of these files could be read.": [
+  "Nevienu no šiem failiem nevarēja nolasīt.",
+  "Ни один из этих файлов не удалось прочитать."
+ ],
+ "Say which payment is meant, for example with its amount or its number.": [
+  "Pasakiet, kurš maksājums domāts, piemēram, ar summu vai numuru.",
+  "Скажите, какой платёж имеется в виду, например сумму или номер."
+ ],
+ "None of these files looks like a receipt.": [
+  "Neviens no šiem failiem neizskatās pēc čeka.",
+  "Ни один из этих файлов не похож на чек."
+ ],
+ "This does not look like a receipt.": [
+  "Tas neizskatās pēc čeka.",
+  "Это не похоже на чек."
+ ],
+ "Reading your request": [
+  "Lasa jūsu vēlmi",
+  "Читаю Вашу просьбу"
+ ],
+ "There is no chat for this job.": [
+  "Šim darbam nav čata.",
+  "Для этой работы нет чата."
+ ],
+ "Write what you want to do.": [
+  "Uzrakstiet, ko vēlaties darīt.",
+  "Напишите, что Вы хотите сделать."
+ ],
+ "Nothing can follow after a step that makes no document.": [
+  "Pēc soļa, kas neizveido dokumentu, nekas nevar sekot.",
+  "После шага, который не создаёт документ, ничего не может следовать."
+ ],
+ "Say into which language.": [
+  "Pasakiet, kurā valodā.",
+  "Скажите, на какой язык."
+ ],
+ "Two files are needed for this.": [
+  "Šim vajag divus failus.",
+  "Для этого нужны два файла."
+ ],
+ "This works with one file at a time.": [
+  "Tas darbojas ar vienu failu reizē.",
+  "Это работает с одним файлом за раз."
+ ],
+ "This works with two files.": [
+  "Tas darbojas ar diviem failiem.",
+  "Это работает с двумя файлами."
+ ],
+ "Klade translates and corrects Word files only.": [
+  "Klade tulko un labo tikai Word failus.",
+  "Klade переводит и исправляет только файлы Word."
+ ],
+ "This job cannot read {x} files.": [
+  "Šis darbs nevar lasīt {x} failus.",
+  "Эта работа не читает файлы {x}."
+ ],
+ "The AI did not find out what to do. Say it in other words.": [
+  "MI nesaprata, kas jādara. Pasakiet citiem vārdiem.",
+  "ИИ не понял, что делать. Скажите другими словами."
+ ],
+ "Unexpected error ({x}). The file is unchanged.": [
+  "Negaidīta kļūda ({x}). Fails nav mainīts.",
+  "Неожиданная ошибка ({x}). Файл не изменён."
+ ],
+ "Last change undone": [
+  "Pēdējās izmaiņas atsauktas",
+  "Последнее изменение отменено"
+ ],
+ "1 row": [
+  "1 rinda",
+  "1 строка"
+ ],
+ "{n} rows": [
+  [
+   "{n} rinda",
+   "{n} rindas"
+  ],
+  [
+   "{n} строка",
+   "{n} строки",
+   "{n} строк"
+  ]
+ ],
+ "{x}: 1 row": [
+  "{x}: 1 rinda",
+  "{x}: 1 строка"
+ ],
+ "{x}: {n} rows": [
+  [
+   "{x}: {n} rinda",
+   "{x}: {n} rindas"
+  ],
+  [
+   "{x}: {n} строка",
+   "{x}: {n} строки",
+   "{x}: {n} строк"
+  ]
+ ],
+ "1 row, together {x}": [
+  "1 rinda, kopā {x}",
+  "1 строка, всего {x}"
+ ],
+ "{n} rows, together {x}": [
+  [
+   "{n} rinda, kopā {x}",
+   "{n} rindas, kopā {x}"
+  ],
+  [
+   "{n} строка, всего {x}",
+   "{n} строки, всего {x}",
+   "{n} строк, всего {x}"
+  ]
+ ],
+ "{x2}: 1 row, together {x}": [
+  "{x2}: 1 rinda, kopā {x}",
+  "{x2}: 1 строка, всего {x}"
+ ],
+ "{x2}: {n} rows, together {x}": [
+  [
+   "{x2}: {n} rinda, kopā {x}",
+   "{x2}: {n} rindas, kopā {x}"
+  ],
+  [
+   "{x2}: {n} строка, всего {x}",
+   "{x2}: {n} строки, всего {x}",
+   "{x2}: {n} строк, всего {x}"
+  ]
+ ],
+ "1 row, {x} on average": [
+  "1 rinda, vidēji {x}",
+  "1 строка, в среднем {x}"
+ ],
+ "{n} rows, {x} on average": [
+  [
+   "{n} rinda, vidēji {x}",
+   "{n} rindas, vidēji {x}"
+  ],
+  [
+   "{n} строка, в среднем {x}",
+   "{n} строки, в среднем {x}",
+   "{n} строк, в среднем {x}"
+  ]
+ ],
+ "{x2}: {n} rows, {x} on average": [
+  [
+   "{x2}: {n} rinda, vidēji {x}",
+   "{x2}: {n} rindas, vidēji {x}"
+  ],
+  [
+   "{x2}: {n} строка, в среднем {x}",
+   "{x2}: {n} строки, в среднем {x}",
+   "{x2}: {n} строк, в среднем {x}"
+  ]
+ ],
+ "Largest: {x}": [
+  "Lielākais: {x}",
+  "Самый большой: {x}"
+ ],
+ "Smallest: {x}": [
+  "Mazākais: {x}",
+  "Самый маленький: {x}"
+ ],
+ "Sorted: {t}": [
+  "Sakārtots: {t}",
+  "Отсортировано: {t}"
+ ],
+ "{x}: {t} = {x2}": [
+  "{x}: {t} = {x2}",
+  "{x}: {t} = {x2}"
+ ],
+ "Taken out: {x}": [
+  "Izņemts: {x}",
+  "Убрано: {x}"
+ ],
+ "Confirmed: {n}": [
+  "Apstiprināti: {n}",
+  "Подтверждено: {n}"
+ ],
+ "Buyer: {x}": [
+  "Pircējs: {x}",
+  "Покупатель: {x}"
+ ],
+ "Seller: {x}": [
+  "Pārdevējs: {x}",
+  "Продавец: {x}"
+ ],
+ "Added: {x}": [
+  "Pievienots: {x}",
+  "Добавлено: {x}"
+ ],
+ "Changed: {x}": [
+  "Mainīts: {x}",
+  "Изменено: {x}"
+ ],
+ "Due: {x}": [
+  "Apmaksāt līdz: {x}",
+  "Оплатить до: {x}"
+ ],
+ "Days to pay: {x}": [
+  "Dienas apmaksai: {x}",
+  "Дней на оплату: {x}"
+ ],
+ "Delivered on: {x}": [
+  "Piegādāts: {x}",
+  "Поставлено: {x}"
+ ],
+ "Reference: {x}": [
+  "Atsauce: {x}",
+  "Ссылка: {x}"
+ ],
+ "Note: {x}": [
+  "Piezīme: {x}",
+  "Примечание: {x}"
+ ],
+ "Language: {x}": [
+  "Valoda: {x}",
+  "Язык: {x}"
+ ],
+ "Number: {x}": [
+  "Numurs: {x}",
+  "Номер: {x}"
+ ],
+ "Date: {x}": [
+  "Datums: {x}",
+  "Дата: {x}"
+ ],
+ "Left out: {x}": [
+  "Izlaists: {x}",
+  "Пропущено: {x}"
+ ],
+ "Back in the summary: {x}": [
+  "Atkal kopsavilkumā: {x}",
+  "Снова в сводке: {x}"
+ ],
+ "In the calendar: {x}": [
+  "Kalendārā: {x}",
+  "В календаре: {x}"
+ ],
+ "In the report: {x}": [
+  "Ziņojumā: {x}",
+  "В отчёте: {x}"
+ ],
+ "Marked as right: {x}": [
+  "Atzīmēts kā pareizs: {x}",
+  "Отмечено как верное: {x}"
+ ],
+ "New words: {x}": [
+  "Jaunie vārdi: {x}",
+  "Новые слова: {x}"
+ ],
+ "New name: {x}": [
+  "Jaunais nosaukums: {x}",
+  "Новое имя: {x}"
+ ],
+ "Reminder {n} days before": [
+  [
+   "Atgādinājums {n} dienu iepriekš",
+   "Atgādinājums {n} dienas iepriekš"
+  ],
+  [
+   "Напоминание за {n} день",
+   "Напоминание за {n} дня",
+   "Напоминание за {n} дней"
+  ]
+ ],
+ "Written: {x}": [
+  "Uzrakstīts: {x}",
+  "Написано: {x}"
+ ],
+ "Written anew: {x}": [
+  "Pārrakstīts: {x}",
+  "Написано заново: {x}"
+ ],
+ "Hidden: {x}": [
+  "Paslēpts: {x}",
+  "Скрыто: {x}"
+ ],
+ "Stays visible: {x}": [
+  "Paliek redzams: {x}",
+  "Остаётся видимым: {x}"
+ ],
+ "Black bars instead of labels": [
+  "Melnas joslas apzīmējumu vietā",
+  "Чёрные полосы вместо меток"
+ ],
+ "Labels like [Person 1] instead of black bars": [
+  "Apzīmējumi kā [Persona 1] melno joslu vietā",
+  "Метки вида [Лицо 1] вместо чёрных полос"
+ ],
+ "Left as it was: {x}": [
+  "Atstāts, kā bija: {x}",
+  "Оставлено как было: {x}"
+ ],
+ "Changed again: {x}": [
+  "Atkal mainīts: {x}",
+  "Снова изменено: {x}"
+ ],
+ "{x} → {x2}: {n} ×": [
+  "{x} → {x2}: {n} ×",
+  "{x} → {x2}: {n} ×"
+ ],
+ "Letters only for: {x}": [
+  "Vēstules tikai: {x}",
+  "Письма только для: {x}"
+ ],
+ "No letter for: {x}": [
+  "Bez vēstules: {x}",
+  "Без письма: {x}"
+ ],
+ "A letter again for: {x}": [
+  "Atkal ar vēstuli: {x}",
+  "Снова с письмом: {x}"
+ ],
+ "The draft is written anew": [
+  "Melnraksts uzrakstīts no jauna",
+  "Черновик написан заново"
+ ],
+ "Subject: {x}": [
+  "Temats: {x}",
+  "Тема: {x}"
+ ],
+ "Compared by: {x}": [
+  "Salīdzināts pēc: {x}",
+  "Сравнение по: {x}"
+ ],
+ "Amounts from: {x}": [
+  "Summas no: {x}",
+  "Суммы из: {x}"
+ ],
+ "The names have other parts now": [
+  "Nosaukumos tagad ir citas daļas",
+  "В именах теперь другие части"
+ ],
+ "No folders": [
+  "Bez mapēm",
+  "Без папок"
+ ],
+ "Folders: {t}": [
+  "Mapes: {t}",
+  "Папки: {t}"
+ ],
+ "Keeps the old name: {x}": [
+  "Paliek vecais nosaukums: {x}",
+  "Остаётся старое имя: {x}"
+ ],
+ "This report is now read as {n}": [
+  "Šis pārskats tagad tiek lasīts kā {n}. gada",
+  "Этот отчёт теперь читается как за {n} год"
+ ],
+ "Pages taken out: {x}": [
+  "Izņemtās lapas: {x}",
+  "Убранные страницы: {x}"
+ ],
+ "Pages doubled: {x}": [
+  "Dubultotās lapas: {x}",
+  "Удвоенные страницы: {x}"
+ ],
+ "Pages turned: {x}": [
+  "Pagrieztās lapas: {x}",
+  "Повёрнутые страницы: {x}"
+ ],
+ "Only these pages are left: {x}": [
+  "Palika tikai šīs lapas: {x}",
+  "Остались только эти страницы: {x}"
+ ],
+ "Pages moved: {x}": [
+  "Pārvietotās lapas: {x}",
+  "Перемещённые страницы: {x}"
+ ],
+ "Split after every {n} pages": [
+  "Sadalīts ik pēc {n} lapām",
+  "Разделено через каждые {n} стр."
+ ],
+ "One file again": [
+  "Atkal viens fails",
+  "Снова один файл"
+ ],
+ "Split after page {x}": [
+  "Sadalīts pēc {x}. lapas",
+  "Разделено после страницы {x}"
+ ],
+ "Page numbers are on": [
+  "Lappušu numuri ir ieslēgti",
+  "Номера страниц включены"
+ ],
+ "Page numbers are off": [
+  "Lappušu numuri ir izslēgti",
+  "Номера страниц выключены"
+ ],
+ "{x}: paid with {x2}": [
+  "{x}: apmaksāts ar {x2}",
+  "{x}: оплачено: {x2}"
+ ],
+ "No payment any more: {x}": [
+  "Vairs nav maksājuma: {x}",
+  "Больше нет платежа: {x}"
+ ],
+ "The file does not say this.": [
+  "Failā par to nekas nav teikts.",
+  "В файле об этом не сказано."
+ ],
+ "1 place for you to write": [
+  "1 vieta, kas jāuzraksta jums",
+  "1 место нужно написать Вам"
+ ],
+ "Not needed": [
+  "Nav vajadzīgs",
+  "Не нужен"
+ ],
+ "Helps, but it works without": [
+  "Palīdz, bet darbojas arī bez tā",
+  "Помогает, но работает и без него"
+ ],
+ "Needed to translate, helps to correct": [
+  "Vajadzīgs tulkošanai, palīdz labot",
+  "Нужен для перевода, помогает исправлять"
+ ],
+ "Needed": [
+  "Vajadzīgs",
+  "Нужен"
+ ],
+ "Goes in": [
+  "Ko dod",
+  "Что нужно"
+ ],
+ "Comes out": [
+  "Ko saņem",
+  "Что получится"
+ ],
+ "Not from these files": [
+  "No šiem failiem nevar",
+  "Из этих файлов нельзя"
+ ],
+ "Picks the main points of a report and puts them on slides. Every statement needs a sentence of the report behind it. What has none is thrown away.": [
+  "Izvēlas pārskata galveno un ieliek slaidos. Katram apgalvojumam jābūt teikumam pārskatā. Kam tāda nav, to izmet.",
+  "Выбирает главное из отчёта и помещает на слайды. За каждым утверждением должно стоять предложение из отчёта. Что без него, выбрасывается."
+ ],
+ "Word, PDF, Excel, text or a scan": [
+  "Word, PDF, Excel, teksts vai skenējums",
+  "Word, PDF, Excel, текст или скан"
+ ],
+ "PowerPoint, with charts you can change": [
+  "PowerPoint ar maināmām diagrammām",
+  "PowerPoint с диаграммами, которые можно менять"
+ ],
+ "Puts everything from a file on one sheet that looks like the original. Amounts become real numbers, and totals become formulas.": [
+  "Saliek visu no faila vienā lapā, kas izskatās kā oriģināls. Summas kļūst par īstiem skaitļiem, un kopsummas par formulām.",
+  "Помещает всё из файла на один лист, похожий на оригинал. Суммы становятся настоящими числами, а итоги формулами."
+ ],
+ "Word, PDF, PowerPoint or a scan": [
+  "Word, PDF, PowerPoint vai skenējums",
+  "Word, PDF, PowerPoint или скан"
+ ],
+ "Saves a file as a PDF that looks the same, or in another style.": [
+  "Saglabā failu kā PDF, kas izskatās tāpat vai ir citā stilā.",
+  "Сохраняет файл как PDF, такой же с виду или в другом стиле."
+ ],
+ "Word, Excel, PowerPoint, text or photos": [
+  "Word, Excel, PowerPoint, teksts vai fotoattēli",
+  "Word, Excel, PowerPoint, текст или фото"
+ ],
+ "Takes the content of one file and puts it into the design of another, for example of your company.": [
+  "Paņem viena faila saturu un ieliek to cita faila dizainā, piemēram, jūsu uzņēmuma.",
+  "Берёт содержание одного файла и помещает его в дизайн другого, например Вашей компании."
+ ],
+ "Your file, and an example in PowerPoint or Word": [
+  "Jūsu fails un paraugs PowerPoint vai Word formātā",
+  "Ваш файл и образец в PowerPoint или Word"
+ ],
+ "PowerPoint or Word": [
+  "PowerPoint vai Word",
+  "PowerPoint или Word"
+ ],
+ "Joins several PDFs and photos, takes pages out, turns them or changes their order. It can also split a long PDF.": [
+  "Apvieno vairākus PDF un fotoattēlus, izņem lapas, pagriež tās vai maina secību. Var arī sadalīt garu PDF.",
+  "Объединяет несколько PDF и фото, убирает страницы, поворачивает их или меняет порядок. Может и разделить длинный PDF."
+ ],
+ "Up to 30 PDFs and photos": [
+  "Līdz 30 PDF un fotoattēliem",
+  "До 30 PDF и фото"
+ ],
+ "One PDF, or several": [
+  "Viens PDF vai vairāki",
+  "Один PDF или несколько"
+ ],
+ "Looks into every file and gives it a name that says what it is. For example, scan0042.pdf becomes 2026-03-12 Harbour Tools 242 EUR.pdf. Your own files stay as they are.": [
+  "Ieskatās katrā failā un dod tam nosaukumu, kas pasaka, kas tas ir. Piemēram, scan0042.pdf kļūst par 2026-03-12 Harbour Tools 242 EUR.pdf. Jūsu faili paliek, kā ir.",
+  "Смотрит в каждый файл и даёт имя, из которого ясно, что это. Например, scan0042.pdf становится 2026-03-12 Harbour Tools 242 EUR.pdf. Ваши файлы остаются как есть."
+ ],
+ "Up to 30 files of any kind": [
+  "Līdz 30 jebkādiem failiem",
+  "До 30 любых файлов"
+ ],
+ "Copies with new names, in folders if you like": [
+  "Kopijas ar jauniem nosaukumiem, ja vēlaties, mapēs",
+  "Копии с новыми именами, при желании в папках"
+ ],
+ "Adds up every total, compares the balance sheet with the notes, and finds wrong years, dates and page numbers. You can correct a number right there.": [
+  "Pārrēķina katru kopsummu, salīdzina bilanci ar pielikumu un atrod nepareizus gadus, datumus un lappušu numurus. Skaitli var izlabot turpat.",
+  "Пересчитывает каждый итог, сверяет баланс с примечаниями и находит неверные годы, даты и номера страниц. Число можно исправить прямо там."
+ ],
+ "Word, PDF, Excel or a scan": [
+  "Word, PDF, Excel vai skenējums",
+  "Word, PDF, Excel или скан"
+ ],
+ "Word, with a comment at each mistake": [
+  "Word ar komentāru pie katras kļūdas",
+  "Word с примечанием у каждой ошибки"
+ ],
+ "Shows two files side by side and marks every number and sentence that changed. With reports of two years it also checks the amounts of last year.": [
+  "Parāda divus failus blakus un iezīmē katru mainīto skaitli un teikumu. Divu gadu pārskatiem pārbauda arī iepriekšējā gada summas.",
+  "Показывает два файла рядом и отмечает каждое изменённое число и предложение. В отчётах за два года проверяет и суммы прошлого года."
+ ],
+ "Two files: this year and last year, or a draft and the final one": [
+  "Divi faili: šis un iepriekšējais gads vai melnraksts un gala versija",
+  "Два файла: этот и прошлый год или черновик и готовый"
+ ],
+ "Excel, with all differences": [
+  "Excel ar visām atšķirībām",
+  "Excel со всеми различиями"
+ ],
+ "Answers questions about your files. Each answer comes with the sentence it is from, marked on the page. When the files do not say it, Klade tells you so.": [
+  "Atbild uz jautājumiem par jūsu failiem. Katrai atbildei ir teikums, no kura tā ņemta, iezīmēts lapā. Ja failos tā nav, Klade to pasaka.",
+  "Отвечает на вопросы о Ваших файлах. К каждому ответу есть предложение, из которого он взят, отмеченное на странице. Если в файлах этого нет, Klade так и скажет."
+ ],
+ "One file or several": [
+  "Viens fails vai vairāki",
+  "Один файл или несколько"
+ ],
+ "Answers on the screen, also as Word": [
+  "Atbildes ekrānā, arī kā Word",
+  "Ответы на экране, также в Word"
+ ],
+ "Finds payment days, ends of contracts and other deadlines, and puts them into a calendar with reminders.": [
+  "Atrod maksājumu dienas, līgumu beigas un citus termiņus un ieliek tos kalendārā ar atgādinājumiem.",
+  "Находит дни оплаты, окончания договоров и другие сроки и заносит их в календарь с напоминаниями."
+ ],
+ "Contracts, letters or decisions": [
+  "Līgumi, vēstules vai lēmumi",
+  "Договоры, письма или решения"
+ ],
+ "A calendar file, and Excel": [
+  "Kalendāra fails un Excel",
+  "Файл календаря и Excel"
+ ],
+ "Compares two lists row by row, for example your ledger and the statement of a supplier. Shows what is only in one of them, and where the amounts differ.": [
+  "Salīdzina divus sarakstus rindu pa rindai, piemēram, jūsu uzskaiti un piegādātāja aktu. Parāda, kas ir tikai vienā no tiem un kur atšķiras summas.",
+  "Сравнивает два списка строка за строкой, например Ваш учёт и акт поставщика. Показывает, что есть только в одном из них и где расходятся суммы."
+ ],
+ "Two lists in Excel, CSV, Word or PDF": [
+  "Divi saraksti Excel, CSV, Word vai PDF formātā",
+  "Два списка в Excel, CSV, Word или PDF"
+ ],
+ "Calculates what each line did to the profit, looks for the reasons in the report, and drafts the management report. What only you can know stays a yellow gap.": [
+  "Aprēķina, kā katra rinda ietekmēja peļņu, meklē iemeslus pārskatā un sagatavo vadības ziņojuma melnrakstu. Ko zināt tikai jūs, tas paliek iezīmēts dzeltenā krāsā.",
+  "Считает, как каждая строка повлияла на прибыль, ищет причины в отчёте и готовит черновик отчёта руководства. Что знаете только Вы, остаётся жёлтым пробелом."
+ ],
+ "An annual report, or a table with two years": [
+  "Gada pārskats vai tabula ar diviem gadiem",
+  "Годовой отчёт или таблица за два года"
+ ],
+ "A draft in Word, and Excel": [
+  "Melnraksts Word formātā un Excel",
+  "Черновик в Word и Excel"
+ ],
+ "Explains each clause in plain words and points at what can cost money: penalties, long notice, a renewal that comes by itself. It also says what the contract leaves open.": [
+  "Izskaidro katru punktu vienkāršos vārdos un norāda, kas var maksāt naudu: līgumsodi, garš uzteikums, automātiska pagarināšana. Pasaka arī, par ko līgumā nekas nav teikts.",
+  "Объясняет каждый пункт простыми словами и показывает, что может стоить денег: штрафы, долгий срок уведомления, автоматическое продление. Говорит и о том, чего в договоре нет."
+ ],
+ "A contract with its annexes: Word, PDF or photos": [
+  "Līgums ar pielikumiem: Word, PDF vai fotoattēli",
+  "Договор с приложениями: Word, PDF или фото"
+ ],
+ "A summary in Word": [
+  "Kopsavilkums Word formātā",
+  "Сводка в Word"
+ ],
+ "Say what you need: a letter, a plan, a recipe. Klade writes a finished file, and you change it by asking.": [
+  "Pasakiet, ko vajag: vēstuli, plānu, recepti. Klade uzraksta gatavu failu, un jūs to maināt, vienkārši palūdzot.",
+  "Скажите, что нужно: письмо, план, рецепт. Klade напишет готовый файл, а менять его можно просьбами."
+ ],
+ "Your wish, and a file if you like": [
+  "Jūsu vēlme un, ja vēlaties, fails",
+  "Ваше пожелание и, если хотите, файл"
+ ],
+ "Word, PDF, Excel or slides": [
+  "Word, PDF, Excel vai slaidi",
+  "Word, PDF, Excel или слайды"
+ ],
+ "Corrects spelling, commas and grammar, or translates into another language. The layout stays, and you can take back every change.": [
+  "Labo pareizrakstību, komatus un gramatiku vai tulko citā valodā. Izkārtojums paliek, un katru labojumu var atsaukt.",
+  "Исправляет орфографию, запятые и грамматику или переводит на другой язык. Оформление остаётся, и каждое изменение можно отменить."
+ ],
+ "A Word file, or pasted text": [
+  "Word fails vai ielīmēts teksts",
+  "Файл Word или вставленный текст"
+ ],
+ "Word, with the changes marked or without": [
+  "Word ar iezīmētiem labojumiem vai bez tiem",
+  "Word с отмеченными изменениями или без них"
+ ],
+ "Write one letter with places like [Name] and add a table. Every row of the table gets its own finished letter.": [
+  "Uzrakstiet vienu vēstuli ar vietām kā [Vārds] un pievienojiet tabulu. Katrai tabulas rindai ir sava gatava vēstule.",
+  "Напишите одно письмо с местами вида [Имя] и добавьте таблицу. Для каждой строки таблицы будет своё готовое письмо."
+ ],
+ "A Word letter, and a table in Excel or CSV": [
+  "Word vēstule un tabula Excel vai CSV formātā",
+  "Письмо Word и таблица в Excel или CSV"
+ ],
+ "All letters in one file, and each on its own": [
+  "Visas vēstules vienā failā un katra atsevišķi",
+  "Все письма в одном файле и каждое отдельно"
+ ],
+ "Makes the report of next year out of this one. The years change, the amounts move into last year’s column, and the new column is empty.": [
+  "No šī gada pārskata izveido nākamā gada pārskatu. Gadi nomainās, summas pāriet iepriekšējā gada kolonnā, un jaunā kolonna ir tukša.",
+  "Делает из этого отчёта отчёт следующего года. Годы меняются, суммы переходят в столбец прошлого года, а новый столбец пуст."
+ ],
+ "This year’s report in Word, and new amounts in Excel if you have them": [
+  "Šī gada pārskats Word formātā un, ja ir, jaunās summas Excel",
+  "Отчёт этого года в Word и, если есть, новые суммы в Excel"
+ ],
+ "Fills in an empty form from your other files and shows where each answer is from. Signatures stay empty.": [
+  "Aizpilda tukšu veidlapu no jūsu citiem failiem un parāda, no kurienes ir katra atbilde. Paraksti paliek tukši.",
+  "Заполняет пустую форму из Ваших других файлов и показывает, откуда каждый ответ. Подписи остаются пустыми."
+ ],
+ "An empty Word form, and files with the answers": [
+  "Tukša Word veidlapa un faili ar atbildēm",
+  "Пустая форма Word и файлы с ответами"
+ ],
+ "The same form, filled in": [
+  "Tā pati veidlapa, aizpildīta",
+  "Та же форма, заполненная"
+ ],
+ "Sums up an e-mail, shows what is asked of you, and drafts an answer. Klade itself sends nothing.": [
+  "Īsi izstāsta e-pasta saturu, parāda, ko no jums lūdz, un sagatavo atbildes melnrakstu. Pati Klade neko nesūta.",
+  "Кратко излагает письмо, показывает, о чём Вас просят, и готовит черновик ответа. Сама Klade ничего не отправляет."
+ ],
+ "An e-mail as .msg or .eml, or its text": [
+  "E-pasts kā .msg vai .eml vai tā teksts",
+  "Письмо как .msg или .eml или его текст"
+ ],
+ "A draft for your mail program": [
+  "Melnraksts jūsu pasta programmai",
+  "Черновик для Вашей почтовой программы"
+ ],
+ "Fill in the buyer and the rows. Klade adds the VAT, counts the invoice numbers on, and remembers buyers and prices.": [
+  "Ierakstiet pircēju un rindas. Klade pieskaita PVN, turpina rēķinu numurus un atceras pircējus un cenas.",
+  "Впишите покупателя и строки. Klade добавит НДС, продолжит нумерацию счетов и запомнит покупателей и цены."
+ ],
+ "Nothing, you fill in a form": [
+  "Nekas, jūs aizpildāt veidlapu",
+  "Ничего, Вы заполняете форму"
+ ],
+ "PDF, Word and an e-invoice in XML": [
+  "PDF, Word un e-rēķins XML formātā",
+  "PDF, Word и электронный счёт в XML"
+ ],
+ "Reads supplier, number, dates, net, VAT and total from every invoice, and checks that they add up.": [
+  "Nolasa no katra rēķina piegādātāju, numuru, datumus, summu bez PVN, PVN un kopsummu un pārbauda, vai tie saskan.",
+  "Читает из каждого счёта поставщика, номер, даты, сумму без НДС, НДС и итог и проверяет, сходятся ли они."
+ ],
+ "Up to 30 invoices: PDF, scans, photos, Word or XML": [
+  "Līdz 30 rēķiniem: PDF, skenējumi, fotoattēli, Word vai XML",
+  "До 30 счетов: PDF, сканы, фото, Word или XML"
+ ],
+ "One Excel table, with sums by supplier": [
+  "Viena Excel tabula ar summām pa piegādātājiem",
+  "Одна таблица Excel с суммами по поставщикам"
+ ],
+ "Reads shop, date, VAT and total from photos of receipts, and gives each one a category.": [
+  "Nolasa no čeku fotoattēliem veikalu, datumu, PVN un summu un katram piešķir kategoriju.",
+  "Читает с фото чеков магазин, дату, НДС и сумму и даёт каждому категорию."
+ ],
+ "Up to 30 photos, scans or PDFs": [
+  "Līdz 30 fotoattēliem, skenējumiem vai PDF",
+  "До 30 фото, сканов или PDF"
+ ],
+ "One Excel table, with sums by category": [
+  "Viena Excel tabula ar summām pa kategorijām",
+  "Одна таблица Excel с суммами по категориям"
+ ],
+ "Gives every payment a category, like fuel or groceries, and shows what each month cost. Klade remembers what you change.": [
+  "Katram maksājumam piešķir kategoriju, piemēram, degviela vai pārtika, un parāda, cik maksāja katrs mēnesis. Klade atceras jūsu izmaiņas.",
+  "Даёт каждому платежу категорию, например топливо или продукты, и показывает расходы за каждый месяц. Klade запоминает Ваши изменения."
+ ],
+ "A bank statement as Excel, CSV, XML or PDF": [
+  "Konta izraksts kā Excel, CSV, XML vai PDF",
+  "Банковская выписка в Excel, CSV, XML или PDF"
+ ],
+ "Excel, with sums by category and month": [
+  "Excel ar summām pa kategorijām un mēnešiem",
+  "Excel с суммами по категориям и месяцам"
+ ],
+ "Finds the payment for each invoice, and shows what is paid, paid in part, open or overdue.": [
+  "Katram rēķinam atrod maksājumu un parāda, kas ir apmaksāts, apmaksāts daļēji, neapmaksāts vai kavēts.",
+  "Находит платёж для каждого счёта и показывает, что оплачено, оплачено частично, не оплачено или просрочено."
+ ],
+ "Invoices or one list of them, and the bank statement": [
+  "Rēķini vai to saraksts un konta izraksts",
+  "Счета или их список и банковская выписка"
+ ],
+ "Proposes debit and credit for every invoice and payment, from the usual accounts in Latvia or from your own list. You confirm, and Klade remembers.": [
+  "Katram rēķinam un maksājumam iesaka debetu un kredītu no Latvijā ierastajiem kontiem vai jūsu kontu plāna. Jūs apstiprināt, un Klade atceras.",
+  "Предлагает дебет и кредит для каждого счёта и платежа из обычных для Латвии счетов или Вашего плана. Вы подтверждаете, а Klade запоминает."
+ ],
+ "Invoices, the bank statement, or both": [
+  "Rēķini, konta izraksts vai abi",
+  "Счета, банковская выписка или всё вместе"
+ ],
+ "Excel, and CSV for an accounting program": [
+  "Excel un CSV grāmatvedības programmai",
+  "Excel и CSV для бухгалтерской программы"
+ ],
+ "Replaces names, codes, accounts, phones and addresses, before you share a file or give it to an AI. You see everything that was found.": [
+  "Aizstāj vārdus, kodus, kontus, tālruņus un adreses, pirms kādam sūtāt failu vai dodat to MI. Jūs redzat visu, kas atrasts.",
+  "Заменяет имена, коды, счета, телефоны и адреса, прежде чем Вы отправите файл или дадите его ИИ. Вы видите всё, что найдено."
+ ],
+ "Word, PDF or text": [
+  "Word, PDF vai teksts",
+  "Word, PDF или текст"
+ ],
+ "A copy without private data": [
+  "Kopija bez personas datiem",
+  "Копия без личных данных"
+ ],
+ "Puts the real names back into a file Klade has hidden them in, also after an AI has changed the text.": [
+  "Ieliek atpakaļ īstos vārdus failā, kurā Klade tos paslēpusi, arī tad, ja MI tekstu ir mainījis.",
+  "Возвращает настоящие имена в файл, где Klade их скрыла, даже если ИИ изменил текст."
+ ],
+ "The hidden file, or the answer of an AI": [
+  "Fails ar paslēptajiem vārdiem vai MI atbilde",
+  "Файл со скрытыми именами или ответ ИИ"
+ ],
+ "The same text with the real names": [
+  "Tas pats teksts ar īstajiem vārdiem",
+  "Тот же текст с настоящими именами"
+ ],
  "A total does not add up": [
   "Summa nesakrīt",
   "Сумма не сходится"

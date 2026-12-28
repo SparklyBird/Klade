@@ -72,6 +72,8 @@ def recognise(path: Path, ext: str) -> dict:
         return {"kind": "scan", "year": None}
     if ext in (".pptx", ".potx"):
         return {"kind": "slides", "year": None}
+    if ext in (".eml", ".msg"):
+        return {"kind": "mail", "year": None}
     try:
         text = _words(path, ext)
     except (OSError, KeyError, ValueError, RuntimeError, zipfile.BadZipFile):

@@ -23,7 +23,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from . import __version__, attach, config, helpers, kinds, ocr, recent, styles
+from . import __version__, attach, config, helpers, jobs, kinds, ocr, recent, styles
+from . import plan as plans
 from .convert import looks as sheet_looks
 from .convert.suit import EXTS as CONVERT_EXTS
 from .helpers import bank, kept
@@ -33,7 +34,7 @@ from .llm.local import find_projector, resolve_model_path
 from .models import DESIGN, Formats, JobOptions, ProviderConfig, SheetOptions
 from .render import designs, measure
 from .render.pptx_builder import read_kinds
-from .util import UserError, normalize_ooxml, safe_zip_check
+from .util import UserError, normalize_ooxml, redact, safe_zip_check
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 HOME = config.HOME
@@ -70,7 +71,7 @@ async def local_only(request: Request, call_next):
 
 # ---- uploads and model check ----------------------------------------------------------------------
 _MAGIC = {".pdf": b"%PDF", ".pptx": b"PK\x03\x04", ".docx": b"PK\x03\x04", ".potx": b"PK\x03\x04",
-          ".dotx": b"PK\x03\x04", ".xlsx": b"PK\x03\x04", ".xlsm": b"PK\x03\x04"}
+          ".dotx": b"PK\x03\x04", ".xlsx": b"PK\x03\x04", ".xlsm": b"PK\x03\x04", ".msg": b"\xd0\xcf\x11\xe0"}
 
 
 async def save_upload(up: UploadFile, dest_base: Path, allowed: set) -> Path:
@@ -94,7 +95,7 @@ async def save_upload(up: UploadFile, dest_base: Path, allowed: set) -> Path:
 MOST_FILES = 30
 TABLES = {".xlsx", ".xlsm", ".csv"}
 HELPER_EXTS = {"letters": {".docx"} | TABLES, "next": {".docx"} | TABLES, "proof": {".docx"}, "bank": CONVERT_EXTS | bank.EXTS, "invoices": CONVERT_EXTS | bank.EXTS, "paid": CONVERT_EXTS | bank.EXTS,
-               "hide": {".docx", ".pdf", ".txt", ".md"}, "back": {".docx", ".txt", ".md"}, "pages": {".pdf"}, "dates": CONVERT_EXTS, "match": CONVERT_EXTS}
+               "hide": {".docx", ".pdf", ".txt", ".md"}, "back": {".docx", ".txt", ".md"}, "pages": {".pdf"}, "dates": CONVERT_EXTS, "match": CONVERT_EXTS, "receipts": CONVERT_EXTS, "accounts": CONVERT_EXTS | bank.EXTS, "explain": CONVERT_EXTS, "contract": CONVERT_EXTS, "form": config.SOURCE_EXTS, "names": config.SOURCE_EXTS | CONVERT_EXTS | bank.EXTS | {".eml", ".msg"}, "mail": {".eml", ".msg"}}
 
 
 def _name_of(up: UploadFile) -> str:
@@ -112,12 +113,12 @@ def _options(text: str) -> dict:
 
 
 async def create_job(source: Optional[UploadFile], text: Optional[str], style: Optional[UploadFile],
-                     data: Optional[UploadFile], options: str, cfg: ProviderConfig, style_key: str = "", others: tuple = ()) -> dict:
+                     data: Optional[UploadFile], options: str, cfg: ProviderConfig, style_key: str = "", others: tuple = (), before: Optional[Job] = None) -> dict:
     try:
         opts = JobOptions(**_options(options))
     except (ValueError, ValidationError, TypeError) as e:
         raise HTTPException(422, f"Invalid options: {str(e)[:200]}")
-    has_source = source is not None and bool(source.filename)
+    has_source = source is not None and bool(source.filename) or before is not None
     if opts.mode == "write" and not opts.helper.request.strip():
         raise HTTPException(422, "Say what the file should be about.")
     if helpers.needs_model(opts.mode, opts.helper) and not (cfg.model_path.strip() if cfg.mode == "local" else cfg.api_key or cfg.base_url):
@@ -131,13 +132,19 @@ async def create_job(source: Optional[UploadFile], text: Optional[str], style: O
         raise HTTPException(422, "Two files are needed to compare them.")
     if len(others) >= MOST_FILES:
         raise HTTPException(422, f"At most {MOST_FILES} files at once.")
-    if others and not (opts.joined or opts.mode in ("compare", "summarize", "ask", "invoices", "bank", "letters", "paid", "next", "pages", "dates", "match")):
+    if others and not (opts.joined or opts.mode in ("compare", "summarize", "ask", "invoices", "bank", "letters", "paid", "next", "pages", "dates", "match", "receipts", "accounts", "explain", "contract", "form", "names")):
         raise HTTPException(422, "Send one file after the other.")
     allowed = CONVERT_EXTS if opts.mode in ("convert", "check", "compare") else HELPER_EXTS.get(opts.mode, config.SOURCE_EXTS)
-    allowed = allowed | (config.PICTURES if opts.mode not in ("letters", "proof", "next", "back", "match") else set())
+    allowed = allowed | (config.PICTURES if opts.mode not in ("letters", "proof", "next", "back", "match", "mail") else set())
     job = Job(id=new_job_id(), workdir=manager.new_workdir(), opts=opts, cfg=cfg, style_key=style_key)
     try:
-        if has_source:
+        if before is not None:
+            made = before.result
+            job.source_ext, job.source_name = made["path"].suffix.lower(), made["filename"]
+            if job.source_ext not in allowed:
+                raise HTTPException(415, f"Unsupported file type '{job.source_ext}'. Allowed: {', '.join(sorted(allowed))}")
+            job.source_path = Path(shutil.copyfile(made["path"], job.workdir / f"source{job.source_ext}"))
+        elif has_source:
             job.source_path = await save_upload(source, job.workdir / "source", allowed)
             job.source_ext, job.source_name = job.source_path.suffix.lower(), _name_of(source)
             for i, o in enumerate(others, 2):
@@ -323,12 +330,18 @@ def _provider() -> ProviderConfig:
 @app.post("/api/jobs")
 async def post_job(source: Optional[UploadFile] = File(None), text: Optional[str] = Form(None),
                    style: Optional[UploadFile] = File(None), data: Optional[UploadFile] = File(None),
-                   options: str = Form("{}"), style_key: str = Form("", max_length=300), others: list[UploadFile] = File([])):
+                   options: str = Form("{}"), style_key: str = Form("", max_length=300), others: list[UploadFile] = File([]), follow: str = Form("", max_length=64)):
+    """follow: a finished job whose result is the source of this one"""
     cfg = _provider()
     mode = _options(options).get("mode", "summarize")
     if mode == "summarize" and cfg.mode == "api" and not cfg.api_key and not cfg.base_url:
         raise HTTPException(400, "Open Settings and enter an API key (or switch to a local model).")
-    return await create_job(source, text, style, data, options, cfg, style_key, tuple(others))
+    before = None
+    if follow:
+        before = manager.get(follow)
+        if not before or before.status != "done" or not before.result:
+            raise HTTPException(404, "Result not ready")
+    return await create_job(source, text, style, data, options, cfg, style_key, tuple(others), before)
 
 
 @app.get("/api/jobs/{job_id}")
@@ -349,11 +362,11 @@ def job_style(job_id: str):
 
 
 @app.get("/api/jobs/{job_id}/download")
-def job_download(job_id: str, format: Literal["", "pdf", "comments", "clean", "zip", "xlsx", "text", "word", "xml"] = ""):
+def job_download(job_id: str, format: Literal["", "pdf", "comments", "clean", "zip", "xlsx", "text", "word", "xml", "csv", "eml"] = ""):
     job = manager.get(job_id)
     if not job or job.status != "done" or not job.result or format == "comments" and job.marked is None:
         raise HTTPException(404, "Result not ready")
-    if format in ("clean", "zip", "xlsx", "text", "word", "xml"):
+    if format in ("clean", "zip", "xlsx", "text", "word", "xml", "csv", "eml"):
         if format not in job.extra:
             raise HTTPException(404, "Result not ready")
         path, name = job.extra[format]
@@ -448,10 +461,10 @@ def job_sheets(job_id: str):
     return job.sheets
 
 
-def _finished(job_id: str) -> Job:
-    """A job whose slides can be changed now."""
+def _finished(job_id: str, slides=False) -> Job:
+    """A job whose slides, workbook or PDF can be changed now. slides: only a presentation."""
     job = manager.get(job_id)
-    if not job or job.status != "done" or (job.plan is None and job.suit is None):
+    if not job or job.status != "done" or job.plan is None and (slides or job.suit is None):
         raise HTTPException(404, "Result not ready")
     if job.chatting:
         raise HTTPException(409, "Klade is still working on your last request.")
@@ -517,7 +530,7 @@ async def job_edit(job_id: str, body: Annotated[Union[TextEdit, RemoveEdit, Move
 @app.get("/api/jobs/{job_id}/visuals")
 def job_visuals(job_id: str):
     """Everything that can stand beside the text: from the report and from attached files."""
-    return manager.visuals(_finished(job_id))
+    return manager.visuals(_finished(job_id, slides=True))
 
 
 @app.get("/api/jobs/{job_id}/visuals/{name}/picture")
@@ -532,7 +545,7 @@ def job_visual_picture(job_id: str, name: str):
 @app.post("/api/jobs/{job_id}/present")
 def job_present(job_id: str):
     """Asks for sharp pictures of all slides. Call again until they are ready."""
-    return {"ready": manager.enlarge(_finished(job_id))}
+    return {"ready": manager.enlarge(_finished(job_id, slides=True))}
 
 
 class OfferBody(BaseModel):
@@ -543,7 +556,7 @@ class OfferBody(BaseModel):
 @app.post("/api/jobs/{job_id}/versions")
 def job_offer(job_id: str, body: OfferBody):
     """Asks for other versions of one slide. They are drawn one after the other."""
-    job = _finished(job_id)
+    job = _finished(job_id, slides=True)
     if body.slide > len(job.layout):
         raise HTTPException(404, "No such slide")
     try:
@@ -617,10 +630,50 @@ async def recognise(file: UploadFile = File(...)):
     """What was dropped on the first page: {"kind", "year"}. Nothing of it is kept."""
     folder = Path(tempfile.mkdtemp(prefix="klade_"))
     try:
-        path = await save_upload(file, folder / "file", CONVERT_EXTS | config.SOURCE_EXTS | config.PICTURES | bank.EXTS | TABLES)
+        path = await save_upload(file, folder / "file", CONVERT_EXTS | config.SOURCE_EXTS | config.PICTURES | bank.EXTS | TABLES | HELPER_EXTS["mail"])
         return await run_in_threadpool(kinds.recognise, path, path.suffix.lower())
     finally:
         shutil.rmtree(folder, ignore_errors=True)
+
+
+# ---- one sentence becomes jobs --------------------------------------------------------------------
+class PlanFile(BaseModel):
+    name: str = Field("", max_length=300)
+    kind: str = Field("", max_length=20)
+
+
+class PlanBody(BaseModel):
+    text: str = Field(max_length=4000)
+    files: list[PlanFile] = Field([], max_length=MOST_FILES)
+
+
+_planning = threading.Event()                                   # set = stop thinking
+
+
+@app.post("/api/plan")
+def make_plan(body: PlanBody):
+    """What Klade would do, step by step. Nothing is started here."""
+    if not body.text.strip():
+        raise HTTPException(422, "Write what you want to do.")
+    cfg = _provider()
+    _planning.clear()
+
+    def model():
+        if not (cfg.model_path.strip() if cfg.mode == "local" else cfg.api_key or cfg.base_url):
+            return None
+        llm = jobs.build_llm(cfg)
+        llm.should_stop = _planning.is_set
+        return llm
+    try:                                                        # in line with the other jobs, two models would not fit
+        return manager.pool.submit(plans.plan, body.text, [f.model_dump() for f in body.files], model).result()
+    except (UserError, LLMError) as e:
+        raise HTTPException(400, "Stopped" if _planning.is_set() else redact(str(e), [cfg.api_key]))
+
+
+@app.delete("/api/plan")
+def stop_plan():
+    _planning.set()
+    return {"stopped": True}
 
 
 # ---- helpers: questions, invoices, statements, letters, languages, new files ------------------------
@@ -644,12 +697,12 @@ async def job_helper(job_id: str, body: HelperBody):
     job = manager.get(job_id)
     if not job or job.status != "done" or job.state is None:
         raise HTTPException(404, "Result not ready")
-    if job.helping and job.helping["status"] == "working":
+    if job.chatting or job.helping and job.helping["status"] == "working":
         raise HTTPException(409, "Klade is still working on your last request.")
     action = body.model_dump(exclude_none=True)
     if (job.opts.mode, body.do) not in helpers.SLOW:
         return await _helped(manager.act, job, action)
-    if not body.text.strip():
+    if not body.text.strip() and job.opts.mode in ("ask", "write"):
         raise HTTPException(422, "Write what to change." if job.opts.mode == "write" else "Write a question.")
     await run_in_threadpool(manager.wish, job, action, _provider())
     return manager.public(job)
@@ -785,15 +838,15 @@ class SaveAllBody(BaseModel):
 @app.post("/api/save-all")
 def save_all(body: SaveAllBody):
     """All results into one new folder in Documents/Klade, which is opened."""
-    jobs = [j for j in map(manager.get, body.ids) if j and j.status == "done" and j.result]
-    if not jobs:
+    done = [j for j in map(manager.get, body.ids) if j and j.status == "done" and j.result]
+    if not done:
         raise HTTPException(404, "Result not ready")
     try:
-        folder = manager.save_all(jobs)
+        folder = manager.save_all(done)
         show(folder, False)
     except OSError as e:
         raise HTTPException(500, f"Could not save the files: {e.strerror or e}")
-    return {"path": str(folder), "files": len(jobs)}
+    return {"path": str(folder), "files": len(done)}
 
 
 # ---- last files -------------------------------------------------------------------------------------
@@ -842,6 +895,9 @@ class ChatBody(BaseModel):
 @app.post("/api/jobs/{job_id}/chat")
 def job_chat(job_id: str, body: ChatBody):
     """A change in plain words. The answer comes with the job's status."""
+    job = manager.get(job_id)
+    if job and job.status == "done" and (job.state is not None or job.audit is not None):
+        return _talked(job, body.text.strip())
     job = _finished(job_id)
     if not body.text.strip():
         raise HTTPException(422, "Write what to change.")
@@ -856,6 +912,18 @@ def job_chat(job_id: str, body: ChatBody):
     except UserError as e:
         raise HTTPException(400, str(e))
     manager.ask(job, text, slide, body.part, _provider(), _unique([*files, *named]))
+    return manager.public(job)
+
+
+def _talked(job: Job, text: str) -> dict:
+    """The chat beside a helper, a check or a comparison."""
+    if not helpers.talks(job.opts.mode):
+        raise HTTPException(400, "There is no chat for this job.")
+    if job.chatting or job.helping and job.helping["status"] == "working":
+        raise HTTPException(409, "Klade is still working on your last request.")
+    if not text:
+        raise HTTPException(422, "Write what to change.")
+    manager.talk(job, text, _provider())
     return manager.public(job)
 
 

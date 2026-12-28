@@ -7,7 +7,62 @@ from docx import Document as Docx
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Pt, RGBColor
 
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
+import samples  # noqa: E402
+
 FOLDER = Path(__file__).resolve().parent.parent / "examples"
+RECEIPTS = ["""NORTHPORT MARKET LTD
+Pier Street 2, Northport
+VAT No. LV40009999974
+------------------------------
+Coffee 500 g              7,99 B
+Bread                     1,89 A
+Milk 1 L                  1,29 A
+Apples 1,2 kg             2,38 A
+------------------------------
+TOTAL EUR                13,55
+CARD                     13,55
+VAT  %     Net   VAT   Gross
+A  12,00   4,96  0,60   5,56
+B  21,00   6,60  1,39   7,99
+RECEIPT NO. 004521
+14.10.2025 18:42""", """HARBOUR FUEL LTD
+Reg. No. 40009999958
+Diesel
+41,20 l x 1,549 EUR/l    63,82
+TOTAL EUR                63,82
+VAT 21%   52,74   11,08
+CARD ************1234    63,82
+Receipt No. 7781-22
+2025-10-15 07:55""", """Cafe "Lighthouse"
+Harbour Street 9, Northport
+Soup of the day   1 x 4,50   4,50
+Fish and chips    2 x 8,90  17,80
+Lemonade          2 x 1,60   3,20
+Total:                      25,50
+incl. VAT 12%                2,73
+Cash                        30,00
+Change                       4,50
+17.10.2025 13:20
+Receipt No. A-118"""]
+MAIL = """From: Tom Fisher <tom@fisher.example>
+To: office@blueharbour.example
+Subject: Berth for next summer
+Date: Mon, 20 Oct 2025 09:15:00 +0300
+Message-ID: <berth-1@fisher.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+we would like to rent the same berth from 1 May to 30 September 2026. Last summer it was 160.00 euro a month.
+Is the price still the same? And can you please confirm the berth until 31 October?
+
+The lamp on pier 2 has not worked since September, maybe you know already.
+
+Kind regards
+Tom Fisher
+"""
 
 
 def money(value) -> str:
@@ -91,6 +146,11 @@ def main():
     (FOLDER / "Customers.csv").write_text("Customer;Invoice;Amount;Due date;Pay by\nMorning Sailors Club;BH-201;1 850,00;30.09.2025;31.10.2025\nTom Fisher;BH-204;160,00;04.10.2025;31.10.2025\nEvening Tours Ltd;BH-209;2 475,50;12.10.2025;07.11.2025\n", "utf-8")
     File("Letter with typing mistakes").add("Dear guests,", "our office recieve many questions about the new pier. It was opend in May and has 24 berths.", "Teh harbour is open evry day from April to October. Please book your berth at least two days bevore you arrive.",
                                             "In July we recommend to come in the morning, because in the afternoon it is ofen full.").save("Letter with typing mistakes.docx")
+    samples.receipts(FOLDER / "Receipts.pdf", RECEIPTS)
+    (FOLDER / "E-mail from a customer.eml").write_bytes(MAIL.encode())
+    form = File("Application for support")
+    form.add("Company name: ______________________", "Registration number: ______________________", "The company asks for ____________ euro for ____________________________.", [["Address", ""], ["E-mail", ""], ["Phone", ""], ["Employees", ""]], "\u2610 The company has no tax debts", "Date: ______________", "Signature: ______________________")
+    form.save("Application form.docx")
     print(*sorted(p.name for p in FOLDER.iterdir()), sep="\n")
 
 

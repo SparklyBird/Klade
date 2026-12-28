@@ -7,7 +7,8 @@ from PIL import Image, ImageOps
 from .. import pdf
 from ..ocr import PICTURES
 from ..util import UserError, file_name
-from .base import Desk, Made
+from .base import WORD, Desk, Made
+from .talk import Do, Talk, numbered, rows_of
 
 MOST = 2000
 
@@ -132,3 +133,62 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
         at = to - sum(i < to for i in some)
         return {**state, "pages": [*rest[:at], *moved, *rest[at:]]}
     raise UserError("This is not possible here.")
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+def talk(desk: Desk, state: dict) -> Talk:
+    def text(n) -> str:
+        if "page words" not in desk.cache:
+            with pdf.open(_source(desk)) as doc:
+                desk.cache["page words"] = [" ".join(p.text().split())[:110] for p in doc]
+        return desk.cache["page words"][n - 1] if 0 < n <= len(desk.cache["page words"]) else ""
+
+    def some(does, says):
+        def run(state, a):
+            hits = rows_of(told, a)
+            return act(desk, state, {"do": does, "some": hits}), f"{says}: {_ranges(hits)}"
+        return run
+
+    def turn(state, a):
+        hits = rows_of(told, a)
+        for _ in range({"right": 1, "upside down": 2, "left": 3}.get(a.get("to"), 1)):
+            state = act(desk, state, {"do": "turn", "some": hits})
+        return state, f"Pages turned: {_ranges(hits)}"
+
+    def keep(state, a):
+        hits = rows_of(told, a)
+        rest = [i for i in range(len(state["pages"])) if i not in hits]
+        return act(desk, state, {"do": "drop", "some": rest}) if rest else state, f"Only these pages are left: {_ranges(hits)}"
+
+    def move(state, a):
+        hits, last = rows_of(told, a), len(state["pages"])
+        to = a.get("after") if isinstance(a.get("after"), int) else 0
+        return act(desk, state, {"do": "move", "some": hits, "row": min(max(0, to), last)}), f"Pages moved: {_ranges(hits)}"
+
+    def split(state, a):
+        n = a.get("every")
+        if isinstance(n, int) and n > 0:
+            return act(desk, state, {"do": "each", "column": n}), f"Split after every {n} pages"
+        cuts = [i + 1 for i in numbered(str(a.get("after", "")), len(state["pages"]))]
+        if not cuts:
+            return act(desk, state, {"do": "whole"}), "One file again"
+        return {**state, "cuts": sorted({c for c in cuts if 0 < c < len(state["pages"])})}, f"Split after page {', '.join(map(str, cuts))}"
+
+    def numbers(state, a):
+        return {**state, "numbers": a.get("on") == "yes"}, "Page numbers are on" if a.get("on") == "yes" else "Page numbers are off"
+    told = Talk("The pages of one or more PDF files. Each row of the list is a page with its first words.", [f"{desk.files[x['file']][2]} | {text(x['p'])}{' | turned' if x['turn'] else ''}" for x in state["pages"]],
+                [Do("drop", "takes pages out", {"rows": WORD}, some("drop", "Pages taken out"), '"rows":"3-5"'), Do("keep", "keeps only these pages", {"rows": WORD}, keep, '"rows":"1-2"'), Do("turn", "turns pages", {"rows": WORD, "to": {"enum": ["right", "left", "upside down"]}}, turn, '"rows":"2","to":"right"'),
+                 Do("move", 'puts pages behind the page "after", 0 is the beginning', {"rows": WORD, "after": {"type": "integer"}}, move, '"rows":"4","after":0'), Do("copy", "doubles pages", {"rows": WORD}, some("copy", "Pages doubled"), '"rows":"1"'),
+                 Do("split", 'makes several files: "every" 2 pages, or "after" pages "3, 7". every 0 and after "" is one file again', {"every": {"type": "integer"}, "after": WORD}, split, '"every":0,"after":"3"'),
+                 Do("numbers", "page numbers", {"on": {"enum": ["yes", "no"]}}, numbers, '"on":"yes"')], file=False, key="pages")
+    return told
+
+
+def _ranges(hits: list) -> str:
+    """1, 2, 3, 7 -> 1-3, 7"""
+    out = []
+    for i in sorted(hits):
+        if out and out[-1][1] == i:
+            out[-1][1] = i + 1
+        else:
+            out.append([i + 1, i + 1])
+    return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in out)

@@ -15,7 +15,8 @@ from ..convert.values import read as read_number
 from ..check.notes import Pages
 from ..convert.values import shown as show_number
 from ..util import UserError, file_name
-from .base import Desk, Made, line
+from .base import WORD, Desk, Made, line
+from .talk import Do, Talk, rows_of
 from .language import Doc, _changes, shown
 
 GAP = "____"
@@ -380,3 +381,26 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
     if a["do"] == "text" and str(a.get("text", "")).strip():
         return {**state, "own": {**state["own"], str(n): " ".join(a["text"].split())[:5000]}, "off": [i for i in state["off"] if i != n]}
     raise UserError("This is not possible here.")
+
+# ── the chat ─────────────────────────────────────────────────────────────────────────────────────
+def talk(desk: Desk, state: dict) -> Talk:
+    texts = (desk.cache.get("view") or {}).get("texts", [])
+
+    def switch(off):
+        def run(state, a):
+            hits = {texts[i]["n"] for i in rows_of(told, a)}
+            return {**state, "off": sorted(set(state["off"]) | hits if off else set(state["off"]) - hits)}, f"{'Left as it was' if off else 'Changed again'}: {len(hits)}"
+        return run
+
+    def year(state, a):
+        return act(desk, state, {"do": "year", "n": a.get("year")}), f"This report is now read as {a.get('year')}"
+
+    def words(state, a):
+        hits = rows_of(told, a)
+        if len(hits) != 1 or texts[hits[0]]["tabs"]:
+            raise UserError("Say which one row is meant.")
+        return act(desk, state, {"do": "text", "n": texts[hits[0]]["n"], "text": str(a.get("text", ""))}), f"New words: {line(a.get('text'), 80)}"
+    told = Talk(f"The report of {state['year']}, turned into the one of {state['year'] + 1}. Each row of the list is a sentence with a year, as it stands in the new report.", [f"{t['new']}{' | LEFT AS IT WAS' if t['off'] else ''}" for t in texts],
+                [Do("off", "leaves sentences as they were", {"rows": WORD}, switch(True), '"rows":"3"'), Do("on", "moves the years of these sentences again", {"rows": WORD}, switch(False), '"rows":"3"'), Do("text", "writes one sentence anew", {"rows": WORD, "text": WORD}, words, '"rows":"3","text":"..."'),
+                 Do("year", "says which year the report of the user is from", {"year": {"type": "integer"}}, year, f'"year":{state["year"]}')])
+    return told
