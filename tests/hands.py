@@ -294,6 +294,8 @@ class Hands:
         self.go("excel", "Door sensor.pdf")
         self.page.wait_for_selector(".book", timeout=90_000)
         self.until(lambda s: s["status"] == "done", "a workbook from a circuit diagram")
+        self.must(self.page.locator(".book-tabs button").first.inner_text().strip() == "Notes", "the first sheet of a circuit diagram is called Notes")
+        self.must(not any("1000" in x for x in self.page.locator(".chat button").all_inner_texts()), "no amounts in the wishes for a circuit diagram")
         self.see("excel, notes of a circuit diagram")
         self.big()
         self.write(".chat textarea", "make a chart for each ic with its pin connections")

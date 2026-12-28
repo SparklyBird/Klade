@@ -7,7 +7,7 @@ import { Alert, Check, Clip, Close, Page, Undo } from './Icons.jsx'
 
 const LOOK_EXAMPLES = ['Make it dark green', 'Mark amounts above 1000 in red', 'Lines around every cell, header on the left', 'Font Arial 10, no stripes']
 const ADD_EXAMPLES = ['A chart from the first table', 'A table of all people and what they do'] // a workbook can get new sheets
-const PLAN_EXAMPLES = ['The pins of the connectors too', 'The pins of all parts'] // a circuit diagram
+const PLAN_EXAMPLES = ['The pins of the connectors too', 'The pins of all parts'] // a circuit diagram, which has no amounts
 const EXAMPLES = ['Make all titles dark red', 'Shorten the text on slide 4', 'Move slide 3 to the end']
 
 /** What people can say beside the other jobs. */
@@ -249,7 +249,8 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
   }
 
   const wishes = office || text.trim() ? [] : wishesFor(files, opened, convert)
-  const examples = office ? OFFICE[office] || [] : convert ? [...(!book ? [] : job.suit.plan ? PLAN_EXAMPLES : ADD_EXAMPLES), ...LOOK_EXAMPLES] : [...EXAMPLES, ...(ideas.length ? ideas.slice(0, 2).map((t) => `Add a slide about "${t}"`) : ['Add a slide about '])]
+  const plan = !!(job && job.suit && job.suit.plan) // while a file is read there is no job.suit yet
+  const examples = office ? OFFICE[office] || [] : convert ? [...(!book ? [] : plan ? PLAN_EXAMPLES : ADD_EXAMPLES), ...LOOK_EXAMPLES.filter((x) => !plan || !x.includes('amounts'))] : [...EXAMPLES, ...(ideas.length ? ideas.slice(0, 2).map((t) => `Add a slide about "${t}"`) : ['Add a slide about '])]
 
   return (
     <aside

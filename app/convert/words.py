@@ -34,15 +34,16 @@ class Words:
     charts: str = "Charts"
     parts: str = "Parts"
     value: str = "Value or type"
+    notes: str = "Notes"
 
 
 ENGLISH = Words()
 LATVIAN = Words("Pārskats", "Lapa", "Sadaļa", "Lappuse", "Rindas", "Kolonnas", "Summas", "Sakrīt", "Nav", "Jāpārbauda: {n}", "Lūdzu, pārbaudiet", "Teksts", "Dokuments",
                 "Rindu summa ir {right}. Dokumentā norādīts {said}.", "Reizinājums ir {right}. Dokumentā norādīts {said}.",
-                "Mikroshēmu izvadi", "Izvadi", "Izvadu saraksts", "Detaļa", "Tips", "Izvads", "Nosaukums", "Līnija", "Savienots ar", "nav savienots", "zīmējumā nav skaidrs", "Diagrammas", "Detaļas", "Vērtība vai tips")
+                "Mikroshēmu izvadi", "Izvadi", "Izvadu saraksts", "Detaļa", "Tips", "Izvads", "Nosaukums", "Līnija", "Savienots ar", "nav savienots", "zīmējumā nav skaidrs", "Diagrammas", "Detaļas", "Vērtība vai tips", "Piezīmes")
 RUSSIAN = Words("Обзор", "Лист", "Раздел", "Страница", "Строки", "Столбцы", "Итоги", "Сходятся", "Нет", "Проверить: {n}", "Проверьте, пожалуйста", "Текст", "Документ",
                 "Сумма строк: {right}. В документе указано {said}.", "Произведение: {right}. В документе указано {said}.",
-                "Выводы микросхем", "Выводы", "Список выводов", "Деталь", "Тип", "Вывод", "Название", "Линия", "Соединён с", "не подключён", "по чертежу не ясно", "Диаграммы", "Детали", "Номинал или тип")
+                "Выводы микросхем", "Выводы", "Список выводов", "Деталь", "Тип", "Вывод", "Название", "Линия", "Соединён с", "не подключён", "по чертежу не ясно", "Диаграммы", "Детали", "Номинал или тип", "Заметки")
 RESERVED = {"history", *(w.lower() for own in (ENGLISH, LATVIAN, RUSSIAN) for w in (own.overview, own.text))}        # names of sheets
 
 

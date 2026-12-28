@@ -89,7 +89,10 @@ def problems(read: Read) -> list:
 
 
 def choices_of(suit: Suit, read: Read) -> sheets.Choices:
-    return sheets.Choices(suit.layout, suit.live, suit.names, suit.columns, list(suit.marks), read.words, read.brackets)
+    names, plan = suit.names, read.content.plan
+    if plan and plan.leaves and {p.page for p in read.content.pieces} <= {x.number for x in plan.leaves}:
+        names = {"": read.words.notes, **names}                 # beside "Parts" and "IC pins" the name of the file says nothing
+    return sheets.Choices(suit.layout, suit.live, names, suit.columns, list(suit.marks), read.words, read.brackets)
 
 
 def make(read: Read, suit: Suit, source: Optional[Path], out: Path) -> dict:

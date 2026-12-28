@@ -148,7 +148,8 @@ def test_a_drawing_as_workbook_has_all_of_it_at_once(drawing, tmp_path):
     read = Read.of(pieces.read(drawing, ".pdf", tmp_path, None))
     suit = Suit(extras=extra.at_once(read.content.plan))
     names = [s["name"] for s in make(read, suit, drawing, tmp_path / "o.xlsx")["sheets"]]
-    assert names[1:] == ["Parts", "IC pins", "Pin list"]
+    assert names == ["Notes", "Parts", "IC pins", "Pin list"]
+    assert make(read, Suit(names={"": "Door"}), drawing, tmp_path / "o2.xlsx")["sheets"][0]["name"] == "Door"         # another name from the chat
     book = load_workbook(tmp_path / "o.xlsx")
     first = [c for r in book[names[0]].iter_rows(values_only=True) for c in r if c]
     assert first[:3] == ["Door sensor | controller", "Rev: 1.2, Date: 2025-03-14, Sheet: 1/2, Drawn By: A. Miller", "Door and controller"] and not any("GND" in str(x) or "10k" in str(x) for x in first)
