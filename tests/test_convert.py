@@ -76,7 +76,7 @@ def test_numbers_are_shown_like_in_the_document():
     assert values.shown(-1234.5, 2, "EUR", marks=f"{NB},") == f"−1{NB}234,50{NB}EUR"
     assert values.shown(-1234.5, 1, marks=",.", negative="brackets") == "(1,234.5)"
     assert values.shown(0.09, 2, marks=",.", signed=True) == "+0.09"
-    assert values.decimal_comma(["1 234,50", "12,5"]) and values.decimal_comma(["102.80", "0.50"]) is False and values.decimal_comma(["12.10", "5"]) is None
+    assert values.decimal_comma(["1 234,50", "12,5"]) and values.decimal_comma(["91.30", "0.45"]) is False and values.decimal_comma(["12.10", "5"]) is None
 
 
 # ── tables ───────────────────────────────────────────────────────────────────────────────────────

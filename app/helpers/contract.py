@@ -7,6 +7,7 @@ from pathlib import Path
 from docx import Document as Docx
 from docx.shared import Pt, RGBColor
 
+from .. import kinds
 from ..llm.base import LLMError
 from ..summarize.verify import numbers_in
 from ..util import UserError, file_name
@@ -164,6 +165,7 @@ def _simply(llm, rows: list, language: str, say, stopped):
 # ── the helper ───────────────────────────────────────────────────────────────────────────────────
 def read(desk: Desk) -> dict:
     f = _files(desk)
+    kinds.refuse(f.doc.plain_text(), "contract")
     desk.say(0.3, "Looking for the clauses")
     rows, llm = _found(f), desk.model()
     if not rows:

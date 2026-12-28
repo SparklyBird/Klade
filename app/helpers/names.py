@@ -6,7 +6,7 @@ import unicodedata
 import zipfile
 from pathlib import Path
 
-from .. import config, kinds, pdf
+from .. import config, kinds, pdf, spelling
 from ..llm.base import LLMError
 from ..readers import read_document
 from ..summarize.verify import numbers_in
@@ -40,7 +40,7 @@ def _text(desk: Desk, path: Path, ext: str, name: str) -> str:
     return read_document(path, ext, folder).plain_text()
 
 
-_BEFORE = re.compile(r"(?<!\w)(?:SIA|AS|A/S|IK|ZS|UAB|AB|OÜ|ООО|ОАО|АО|ИП|ЗАО)\s*(?:[\"“„«‚'](?P<said>[^\"”“»'\n]{2,60})[\"”“»']|(?P<bare>[A-ZĀ-ŽА-ЯЁ][\w&.-]*(?:\s[A-ZĀ-ŽА-ЯЁ][\w&.-]*){0,3}))")
+_BEFORE = re.compile(r"(?<!\w)(?:SIA|AS|A/S|IK|ZS|UAB|AB|OÜ|ООО|ОАО|АО|ИП|ЗАО)\s*(?:[\"“„«‚'](?P<said>[^\"”“»'\n]{2,60})[\"”“»']|(?P<bare>[A-ZĀ-ŽА-ЯЁ][\w&.-]*(?:[ \u00a0](?!(?:Vienot|Reģ|Reg|Pārskat|Gada|Juridisk|Adres|PVN|Nr|Рег|ИНН|Адрес)[\w.]*)[A-ZĀ-ŽА-ЯЁ][\w&.-]*){0,3}))")
 _AFTER = re.compile(r"(?<!\w)((?:[A-ZĀ-Ž][\w&'.-]*\s){1,4})(?:Ltd|LLC|GmbH|Inc|Plc|PLC|Oy|B\.?V|S\.?A)(?!\w)")
 
 
@@ -72,6 +72,12 @@ def _written(text: str, days: list) -> str:
     signed = [d for at, d in days if re.search(r"signed|dated|\bdate\b|noslēgt|parakstīt|sastādīt|datums|дата|подписан|заключ|\bот\s*$", near(at), re.I)]
     free = [d for at, d in days if at < 700 and not re.search(r"until|\bby\b|ends?\b|\bdue|līdz|beidz|termiņ|\bдо\b|срок", near(at), re.I)]
     return (signed or free)[0].isoformat() if signed or free else ""
+
+
+def _tongue(text: str) -> str:
+    """The language of a file, or nothing when it has too few sentences to be sure, like a receipt"""
+    lang = spelling.language(text)
+    return lang if len({w.lower() for w in re.findall(r"[^\W\d_]+", text)} & set(spelling._COMMON.get(lang, ()))) >= 3 else ""
 
 
 def _known(kind: str, text: str, path: Path, ext: str) -> dict:
@@ -131,7 +137,7 @@ def read(desk: Desk) -> dict:
         if desk.stopped():
             break
         desk.say(i / len(desk.files), f"Reading {name}")
-        row = {"file": i, "own": "", "off": False, "same": None, "kind": "", "date": "", "who": "", "what": "", "number": "", "amount": None, "currency": ""}
+        row = {"file": i, "own": "", "off": False, "same": None, "kind": "", "date": "", "who": "", "what": "", "number": "", "amount": None, "currency": "", "lang": ""}
         same = prints.setdefault(hashlib.sha1(path.read_bytes()).hexdigest(), i)
         row["same"] = same if same != i else None
         try:
@@ -142,10 +148,10 @@ def read(desk: Desk) -> dict:
                 m = letter_box.opened(path, ext)
                 row.update(kind="mail", date=m["date"][:10], who=_short(m["from"]), what=line(re.sub(r"^(?:(?:re|fw|fwd|atb|pārsūtīt)\s*:\s*)+", "", m["subject"], flags=re.I), 60))
             elif len(text.strip()) > 20:
-                row.update(_known(_kind_of(text), text, path, ext))
+                row.update(_known(_kind_of(text), text, path, ext), lang=_tongue(text[:20_000]))
                 if row["kind"] == "receipt" and ext == ".pdf" and len(some := [receipts.by_rules(t) for _, t in receipts._parts(desk, path, ext, name)]) > 1:
                     shops, sums = {_short(r["shop"] or "") for r in some}, [r["total"] for r in some]
-                    row.update(date=min((r["date"] for r in some if r["date"]), default=""), who=shops.pop() if len(shops) == 1 else "", what=NAMES[desk.lang]["folders"]["receipt"], number="", amount=round(sum(sums), 2) if None not in sums else None)
+                    row.update(date=min((r["date"] for r in some if r["date"]), default=""), who=shops.pop() if len(shops) == 1 else "", what=NAMES.get(row["lang"] or desk.lang, NAMES[desk.lang])["folders"]["receipt"], number="", amount=round(sum(sums), 2) if None not in sums else None)
                 if ext in (".xlsx", ".xlsm", ".csv") and (row["kind"] in ("contract", "letter") or row["kind"] == "invoice" and row["amount"] is None):                 # a table: what stands in its rows is not what it is about
                     row.update(kind="letter", date="", who="", what="", number="")
                 if llm is not None and (row["kind"] in ("letter", "contract") or not row["who"]):
@@ -168,7 +174,7 @@ def name_of(row: dict, parts: list, old: str, lang: str) -> str:
     """The new name without its ending"""
     if row["own"]:
         return row["own"]
-    say, out = NAMES[lang], []
+    say, out = NAMES.get(row.get("lang")) or NAMES[lang], []           # a Latvian report is a "Gada pārskats" in every window
     for p in PARTS:
         if p not in parts:
             continue

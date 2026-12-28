@@ -56,7 +56,7 @@ def _digits(rows: list) -> list:
 
 
 def _spaced(text: str) -> str:
-    """"1199 517" was "1 199 517". Narrow gaps get lost in a scan."""
+    """"1234 567" was "1 234 567". Narrow gaps get lost in a scan."""
     return re.sub(r"(?<![\d.,])\d{4,}(?: \d{3})+(?![\d])", lambda m: f"{int(m[0].replace(' ', '')):,}".replace(",", " "), text)
 
 

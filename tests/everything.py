@@ -424,6 +424,15 @@ def model(r: Report, desk: Desk, folder: Path):
             r.expect(len(blocks) >= 3 and not strange and len(odd) <= 1 and not short and not wrong, f"new file: {request}", {"blocks": len(blocks), "not in the file": strange, "not in the dictionary": odd, "start": str(blocks[:3])[:500]}, t, soft=True)
             desk.save(s, folder)
 
+    def concerns(t):
+        for request, tongue in (("What are the main concerns?", "en"), ("Kādi ir galvenie riski un kāpēc?", "lv")):
+            t = time.time()
+            s = desk.run("write", "Gada pārskats 2025.docx", request=request, output="docx", task="long")
+            h = s["helper"]
+            heads, whole = [b["text"] for b in h["blocks"] if b["kind"] == "heading"], " ".join(re.findall(r"[^\W\d_]{3,}", json.dumps(h["blocks"], ensure_ascii=False)))
+            r.expect(len(heads) == len(set(heads)) >= 2 and spelling.language(whole) == tongue and not any(h["turned"] or []) and not any(h["strange"]), f"a detailed answer from a report: {request}", {"headings": heads, "not in the file": h["strange"], "turned around": h["turned"], "text": [b.get("text") or b.get("items") or b.get("rows") for b in h["blocks"]]}, t, soft=True)
+            desk.save(s, folder)
+
     def hide_(t):
         s = desk.run("hide", "Contract.docx")
         found = [o["text"] for o in s["helper"]["items"]]
@@ -514,7 +523,7 @@ def model(r: Report, desk: Desk, folder: Path):
             s, e = desk.chat(s, text)
             r.expect(right(s, e), f"chat about invoices: {text}", {k: e.get(k) for k in ("done", "failed", "answer", "error")}, t, soft=True)
 
-    for name, do in (("slides", slides), ("annual report", annual), ("questions", ask), ("invoices", invoices_), ("bank", bank_), ("proofreading", proof), ("translation", translate), ("new files", write), ("private data", hide_), ("dates", dates_), ("workbook chat", looks),
+    for name, do in (("slides", slides), ("annual report", annual), ("questions", ask), ("invoices", invoices_), ("bank", bank_), ("proofreading", proof), ("translation", translate), ("new files", write), ("a question to a report", concerns), ("private data", hide_), ("dates", dates_), ("workbook chat", looks),
                      ("receipts", receipts_), ("accounts", accounts_), ("management report", explain_), ("contract", contract_), ("form", form_), ("file names", names_), ("e-mail", mail_), ("just say it", plan_), ("chat in jobs", talks)):
         step(name, do)
     said.close()

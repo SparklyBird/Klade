@@ -57,3 +57,11 @@ def test_letters_need_the_model(client, monkeypatch):
     assert run(client, "names", [("a.docx", letter)])["helper"]["rows"][0]["name"] == "2025-02-03 Riga clinic Letter about the knee.docx"
     with_model(monkeypatch, lambda system, user: {"who": "Somebody Else Ltd", "what": "Bill of 999 EUR", "date": "01.01.1999"})
     assert "Somebody" not in (name := run(client, "names", [("a.docx", letter)])["helper"]["rows"][0]["name"]) and "999" not in name
+
+
+def test_a_latvian_file_keeps_its_language_and_its_company(client):
+    text = ["SIA Zilā Laiva", "Vienotais reģ. numurs 40009999991", "2025. gada pārskats", "Bilance un peļņas vai zaudējumu aprēķins ir sagatavoti eiro, un tie ir salīdzināmi ar iepriekšējo gadu.", "Neto apgrozījums pieauga, bet pašu kapitāls ir tāds pats kā gadu iepriekš. Pamatlīdzekļi ir novērtēti iegādes vērtībā."]
+    s = run(client, "names", [("Pārskats.docx", word(*text))], window="en")
+    assert s["helper"]["rows"][0]["name"] == "2025 Zilā Laiva Gada pārskats.docx", s["helper"]["rows"]
+    s = run(client, "names", [("Pārskats.docx", word("SIA Zilā Laiva Vienotais reģ. Nr. 40009999991", *text[2:]))], window="ru")
+    assert s["helper"]["rows"][0]["name"] == "2025 Zilā Laiva Gada pārskats.docx", s["helper"]["rows"]

@@ -15,7 +15,7 @@ from docx.oxml.ns import qn
 from fastapi.testclient import TestClient
 
 from app import config, jobs, pdf as pdfs, server
-from app.helpers import bank, hide, invoices, language, letters
+from app.helpers import bank, hide, invoices, language, letters, write
 from app.llm.base import LLM
 from app.server import app
 from prints import Print
@@ -459,6 +459,9 @@ def test_a_new_file_and_a_change(client, monkeypatch):
     assert s["helper"]["blocks"][1]["rows"][1][1] == "375" and s["result"]["filename"] == "Apple pie.pptx" and len(script.calls) == calls
 
 
+WORDS = ("Boats", "Yachts", "Sailors", "Harbours")
+
+
 def test_a_long_file_is_written_in_parts(client, monkeypatch):
     def reply(system, user):
         if system.startswith("You plan"):
@@ -467,13 +470,54 @@ def test_a_long_file_is_written_in_parts(client, monkeypatch):
             own = json.loads(re.search(r"THIS PART\n(.*)", user)[1])["blocks"]
             return {"blocks": [] if own[0]["text"] == "Part 2" else own}
         name = re.search(r"without its heading: (Part \d)", user)[1]
-        return {"blocks": [{"kind": "heading", "text": name}, {"kind": "text", "text": f"All about {name}. " + "Boats sail. " * 250}]}
+        return {"blocks": [{"kind": "heading", "text": name}, {"kind": "text", "text": f"All about {name}. " + f"{WORDS[int(name[-1])]} sail. " * 250}]}
     script = with_model(monkeypatch, reply)
     s = run(client, "write", request="Everything about boats", task="long", output="pdf")
     assert len(script.calls) == 5 and [b["text"] for b in s["helper"]["blocks"] if b["kind"] == "heading"] == ["Part 0", "Part 1", "Part 2", "Part 3"]
     assert got(client, s)[:4] == b"%PDF"
     s = act(client, s, do="change", text="Without part 2")
     assert [b["text"] for b in s["helper"]["blocks"] if b["kind"] == "heading"] == ["Part 0", "Part 1", "Part 3"]
+
+
+def test_no_part_comes_twice(client, monkeypatch):
+    """A small model wrote the whole file again in every part"""
+    heads = ["Turnover and profit", "Assets", "Costs"]
+    texts = {"Turnover and profit": "The company reached a turnover of 900 EUR, which is a third more than the year before.", "Assets": "At the end of the year all assets together came to 500 EUR.", "Costs": "The largest part of the costs were the boats, they took 700 EUR."}
+
+    def reply(system, user):
+        if system.startswith("You plan"):
+            return {"title": "Main numbers", "subtitle": "", "parts": [{"heading": h, "about": "x"} for h in heads]}
+        name = re.search(r"without its heading: (.+?)\. x", user)[1]
+        whole = [b for h in heads for b in ({"kind": "heading", "text": h}, {"kind": "text", "text": texts[h]})]
+        return {"blocks": [{"kind": "text", "text": texts[name]}, *whole] if name != "Assets" else [{"kind": "text", "text": texts["Turnover and profit"].replace("which is", "that is")}, {"kind": "text", "text": texts["Assets"]}]}
+    with_model(monkeypatch, reply)
+    blocks = run(client, "write", request="What are the main numbers?", task="long", output="docx")["helper"]["blocks"]
+    assert [(b["kind"], b["text"]) for b in blocks] == [x for h in heads for x in (("heading", h), ("text", texts[h]))]
+    assert write._once([{"kind": "heading", "text": "A"}, {"kind": "list", "items": ["Milk", "Eggs"]}, {"kind": "heading", "text": "B"}, {"kind": "list", "items": ["Milk", "Eggs"]}]).__len__() == 4          # short things may come again
+
+
+@pytest.mark.parametrize("wish, language", [("What are the main concerns?", "English"), ("Kādas ir galvenās problēmas?", "Latvian"), ("Какие главные проблемы?", "Russian"), ("Write a letter to the tenant in Latvian", "Latvian"), ("Uzraksti vēstuli angliski", "English"), ("Напиши письмо на латышском", "Latvian"), ("Pizza", "")])
+def test_a_new_file_speaks_the_language_of_the_wish(client, monkeypatch, wish, language):
+    script = with_model(monkeypatch, lambda system, user: {"title": "x", "subtitle": "", "blocks": [{"kind": "text", "text": "Something useful."}]})
+    run(client, "write", [("Līgums.docx", word("LĪGUMS", "Nomas maksa ir 450 eiro mēnesī.", "Līgums ir spēkā līdz 31.01.2028."))], request=wish, output="docx")
+    assert (f"Write everything in {language}." in script.calls[0]) if language else ("Write everything in" not in script.calls[0])
+
+
+def test_percents_are_compared_too(client, monkeypatch):
+    """17.5 % is right although nobody wrote it, 44.10 % is wrong although the number is there"""
+    table = [["", "2025", "2024"], ["Neto apgrozījums", "2 820", "2 400"], ["Laivu noslodzes rādītājs", "91.30", "47.20"], ["Izmaiņas", "+44.10", ""], ["Procentu likme, %", "5.25", "4.75"]]
+    said = ["Neto apgrozījums bija par 17.5 % lielāks.", "Noslodzes rādītājs uzrādīja 44.10 % pieaugumu.", "Likme ir 5.25 %.", "Apgrozījums bija 2 820 EUR.", "Apgrozījums bija 2 825 EUR."]
+    with_model(monkeypatch, lambda system, user: {"title": "Rādītāji", "subtitle": "", "blocks": [{"kind": "text", "text": t} for t in said]})
+    s = run(client, "write", [("Skaitļi.docx", word("Rādītāji", table=table))], request="Īss kopsavilkums par rādītājiem", output="docx")
+    assert s["helper"]["strange"] == [[], ["44.10 %"], [], [], ["2 825"]]
+
+
+def test_a_new_file_that_turns_a_report_around(client, monkeypatch):
+    table = [["", "Piezīme", "2025 EUR", "2024 EUR"], ["Neto apgrozījums", "1", "900", "700"], ["Pārdotās produkcijas pašizmaksa", "2", "(800)", "(620)"], ["Pārskata gada peļņa", "", "100", "80"]]
+    said = ["Peļņa pieauga, jo samazinājās pašizmaksa.", "Apgrozījums palielinājās līdz 900 EUR."]
+    with_model(monkeypatch, lambda system, user: {"title": "Rādītāji", "subtitle": "", "blocks": [{"kind": "text", "text": t} for t in said]})
+    s = run(client, "write", [("Pārskats.docx", word("# Peļņas vai zaudējumu aprēķins par 2025. gadu", "EUR", table=table))], request="Īss kopsavilkums par rādītājiem", output="docx")
+    assert s["helper"]["turned"] == [["Peļņa pieauga, jo samazinājās pašizmaksa."], []]
 
 
 def test_the_end_of_a_long_file_is_not_lost(client, monkeypatch):

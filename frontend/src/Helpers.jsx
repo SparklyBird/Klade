@@ -940,7 +940,7 @@ function Language({ job, view, send, busy }) {
 /* ---- a new file ------------------------------------------------------------------------------------------ */
 const typed = (b) => (b.kind === 'table' ? b.rows.map((r) => r.join(' | ')).join('\n') : b.items ? b.items.join('\n') : b.text)
 
-function Part({ b, n, busy, send, strange = [], odd = [] }) {
+function Part({ b, n, busy, send, strange = [], turned = [], odd = [] }) {
   const [draft, setDraft] = useState(null)
   if (draft !== null)
     return (
@@ -990,6 +990,11 @@ function Part({ b, n, busy, send, strange = [], odd = [] }) {
               </tbody>
             </table>
           </div>
+        )}
+        {turned.length > 0 && (
+          <p className="part-strange">
+            The numbers of your file say the opposite: <span translate="no">{turned.join(' ')}</span>
+          </p>
         )}
         {strange.length > 0 && (
           <p className="part-strange">
@@ -1066,7 +1071,7 @@ function Write({ job, view, send, busy }) {
         <div className="parts">
           <Part key={`${job.version}-title`} b={{ kind: 'title', text: view.title }} busy={busy} send={(a) => a.do === 'text' && send({ do: 'title', text: a.text })} />
           {blocks.map((b, i) => (
-            <Part key={`${job.version}-${i}`} b={b} n={i} busy={busy} send={send} strange={view.strange ? view.strange[i] : []} odd={view.odd ? view.odd[i] : []} />
+            <Part key={`${job.version}-${i}`} b={b} n={i} busy={busy} send={send} strange={view.strange ? view.strange[i] : []} turned={(view.turned && view.turned[i]) || []} odd={view.odd ? view.odd[i] : []} />
           ))}
         </div>
       </div>

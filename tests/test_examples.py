@@ -97,7 +97,7 @@ def test_the_numbers_explained(client):  # noqa: F811
     h = run(client, "explain", files("Annual report 2025.docx"))["helper"]
     text = "\n".join(p["text"] for p in h["parts"]).replace("\u00a0", " ")
     quote = next(x for x in README.split("\n") if x.startswith("> In 2025 turnover"))[2:]
-    assert quote in text and "[What the company plans for next year]" in text and h["result"]["shown"].replace("\u00a0", " ") == "9 500 EUR"
+    assert quote in text and "[What the board proposes to do with the profit of 31,900 EUR]" in text and "The board expects turnover to grow by 5% to 7% in 2026." in text and h["result"]["shown"].replace("\u00a0", " ") == "9,500 EUR"
     assert sum(b["effect"] for b in h["bridge"]) == 9500
 
 

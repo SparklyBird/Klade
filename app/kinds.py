@@ -25,7 +25,9 @@ BAR = re.compile("\u2588{4,}")                # what hide.py puts there instead 
 _YEAR = re.compile(r"(?<![\d.])(20\d\d)(?!\d)")
 WRONG = {("report", "invoice"): "This looks like an annual report, not like an invoice.", ("report", "statement"): "This looks like an annual report, not like a bank statement.",
          ("contract", "invoice"): "This looks like a contract, not like an invoice.", ("contract", "statement"): "This looks like a contract, not like a bank statement.",
-         ("statement", "invoice"): "This looks like a bank statement, not like an invoice."}
+         ("statement", "invoice"): "This looks like a bank statement, not like an invoice.",
+         ("report", "contract"): "This looks like an annual report, not like a contract. For a report there are Check for mistakes and Explain the numbers.", ("invoice", "contract"): "This looks like an invoice, not like a contract.", ("statement", "contract"): "This looks like a bank statement, not like a contract.",
+         ("report", "form"): "This looks like an annual report, not like an empty form. Add the empty form as a Word file, and the files with the answers.", ("invoice", "form"): "This looks like an invoice, not like an empty form. Add the empty form as a Word file, and the files with the answers."}
 
 
 def of_text(text: str) -> str:

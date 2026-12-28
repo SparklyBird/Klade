@@ -24,6 +24,7 @@ from ..summarize.verify import _years, held, pool_of
 from ..util import UserError, file_name
 from .ask import _files, _start
 from .base import WORD, Desk, Made, line, many, obj
+from .sober import Truth, sentences
 
 KINDS, MOST_BLOCKS, MOST_ROWS = ("heading", "text", "list", "steps", "table"), 160, 80
 _AMOUNT = re.compile(r"[-+\u2212–~≈]?\s?\d[\d\s\u00a0.,/–-]*\s?(?:%|€|EUR|USD|\$)?")
@@ -44,7 +45,8 @@ Rules:
 - Reply with ONE JSON object only."""
 
 FROM_FILE = """
-- You also get a SOURCE. Every fact, name, date and number comes from it, copied exactly. What is not in it, leave out. Do not calculate."""
+- You also get a SOURCE. Every fact, name, date and number comes from it, copied exactly. What is not in it, leave out. Do not calculate.
+- Do what the WISH says. A question gets an answer with its reasons from the SOURCE, no summary of all that stands there. The SOURCE may be in another language than the wish."""
 
 FORMS = {"docx": "a text document", "pdf": "a text document", "xlsx": "an Excel workbook: put everything that fits into tables, amounts and units in columns of their own, little text",
          "pptx": "slides: every heading is one slide with 3 to 6 short points below it, or one table. No long paragraphs"}
@@ -52,7 +54,8 @@ LENGTHS = {"short": "Short: only what matters, at most one page.", "normal": "",
 
 OUTLINE = """You plan a longer file for the user from a wish.
 Rules:
-- "title" and 4 to 9 parts in a good order. For each one a short heading and in one sentence what stands in it. Nothing twice.
+- "title" and 3 to 8 parts in a good order. For each one a short heading and in one sentence what stands in it. Nothing twice.
+- Every part serves the wish. When the wish is a question, the first part answers it and the others give the reasons, one each. No summary of the source.
 - Write in the language of the wish, unless it names another one.
 - Reply with ONE JSON object only."""
 
@@ -61,15 +64,48 @@ CHANGE = """
 You already wrote the file. The user now wants a change. Do exactly that and copy everything else word for word. When amounts depend on each other, change all of them."""
 
 
-def _blocks_schema(most: int) -> dict:
+def _blocks_schema(most: int, headings=True) -> dict:
     cells = many(WORD, 12, 1)
-    kinds = [obj(kind={"const": "heading"}, text=WORD), obj(kind={"const": "text"}, text=WORD), obj(kind={"const": "list"}, items=many(WORD, 40, 1)), obj(kind={"const": "steps"}, items=many(WORD, 40, 1)), obj(kind={"const": "table"}, rows=many(cells, MOST_ROWS, 2))]
+    kinds = [*([obj(kind={"const": "heading"}, text=WORD)] if headings else []), obj(kind={"const": "text"}, text=WORD), obj(kind={"const": "list"}, items=many(WORD, 40, 1)), obj(kind={"const": "steps"}, items=many(WORD, 40, 1)), obj(kind={"const": "table"}, rows=many(cells, MOST_ROWS, 2))]
     return many({"oneOf": kinds}, most, 1)
 
 
 _SHAPE = "JSON shape: {\"title\":\"...\",\"subtitle\":\"\",\"blocks\":[{\"kind\":\"heading\",\"text\":\"...\"},{\"kind\":\"text\",\"text\":\"...\"},{\"kind\":\"list\",\"items\":[\"...\"]},{\"kind\":\"steps\",\"items\":[\"...\"]},{\"kind\":\"table\",\"rows\":[[\"...\",\"...\"],[\"...\",\"...\"]]}]}"
 
-_PART = _SHAPE.replace('"title":"...","subtitle":"",', "")
+_PART = _SHAPE.replace('"title":"...","subtitle":"",', "").replace('{"kind":"heading","text":"..."},', "")
+_IN = re.compile(r"\b(?:in|into)\s+(latvian|english|russian)\b|\b(latviski|latviešu valod|angliski|angļu valod|krieviski|krievu valod)|(?:по-|на )(латышск|английск|русск)", re.I)
+
+
+def _tongue(wish: str) -> str:
+    """The language of the new file: the one the wish names, or the one it is written in"""
+    if m := _IN.search(wish):
+        said = next(g for g in m.groups() if g).lower()
+        return "Latvian" if said.startswith(("latv", "латыш")) else "English" if said.startswith(("engl", "angl", "англ")) else "Russian"
+    lang = spelling.language(wish) if len(wish.split()) > 1 else ""
+    return next((k.capitalize() for k, v in spelling.NAMES.items() if v == lang), "")
+
+
+def _once(blocks: list) -> list:
+    """Every part one time. A small model that writes part after part likes to begin with the whole file again."""
+    plain = lambda b: " ".join(re.findall(r"\w+", " ".join(_texts(b)).lower()))
+    out, said = [], []
+    for b in blocks:
+        text = plain(b)
+        if b["kind"] != "heading" and len(text) > 40:
+            words = text.split()
+            pairs = set(zip(words, words[1:]))
+            if any(len(pairs & old) > 0.8 * min(len(pairs), len(old)) and 0.6 < len(old) / max(1, len(pairs)) < 1.7 for old in said):
+                continue
+            said.append(pairs)
+        out.append(b)
+    heads, kept = set(), []
+    for i, b in enumerate(out):
+        if b["kind"] == "heading":
+            if i + 1 == len(out) or out[i + 1]["kind"] == "heading" or plain(b) in heads:       # nothing is left below it, or its text goes on under the first one
+                continue
+            heads.add(plain(b))
+        kept.append(b)
+    return kept
 
 
 def _plain(text, limit: int = 4000) -> str:
@@ -122,20 +158,72 @@ def _facts(desk: Desk, llm, wish: str) -> str:
     return f"SOURCE\n{whole}\n\n"
 
 
-def _strange(blocks: list, whole: str) -> list:
-    """For every block the numbers that do not stand in the file."""
-    known, out = pool_of(whole) | _years(whole), []
+_PERCENT = re.compile(r"%|procent|percent|процент", re.I)
+_NUMBER = r"\d+(?:[ \u00a0\u202f]\d{3}(?!\d))*(?:[.,]\d+)*"
+
+
+def _value(text: str):
+    """1 240,50 or 1,240.50 as a number"""
+    text = re.sub(r"[ \u00a0\u202f]", "", text)
+    text = re.sub(r"[.,](?=\d{3}(?:\D|$))", "", text) if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?", text) else text
+    try:
+        return float(text.replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _percents(doc) -> tuple:
+    """(numbers that are percents in the file, growth in percent that its tables give)"""
+    said, grown = set(), set()
+    for b in doc.blocks:
+        rows = [" | ".join(c for c in r if c) for r in b.rows or []]
+        head = any(_PERCENT.search(r) for r in rows[:2])
+        for text in [*(b.text or "").split("\n"), *rows]:
+            said |= {_value(m) for m in (re.findall(_NUMBER, text) if _PERCENT.search(text) or head and b.rows else [])}
+        for r in b.rows or []:
+            some = [v for c in r if (m := re.fullmatch(rf"[-+(−–\s]*({_NUMBER})[)\s]*(?:€|EUR)?", c or "")) and (v := _value(m[1]))]
+            grown |= {round(abs(100 * (x / y - 1)), k) for x, y in zip(some, some[1:]) for k in (0, 1, 2)} | {round(abs(100 * (y / x - 1)), k) for x, y in zip(some, some[1:]) for k in (0, 1, 2)}
+    return said, grown
+
+
+def _strange(blocks: list, doc) -> list:
+    """For every block the numbers that do not stand in the file. A percent has to be one there too, or what its tables give as growth."""
+    whole = doc.plain_text()
+    known, out, (said, grown) = pool_of(whole) | _years(whole), [], _percents(doc)
     for b in blocks:
-        text = " | ".join([b.get("text", ""), *b.get("items", []), *(c for r in b.get("rows", []) for c in r)])
-        found = [" ".join(m.split()).rstrip(".,") for m in re.findall(r"(?<![\w.,])\d+(?:[ \u00a0\u202f]\d{3}(?!\d))*(?:[.,]\d+)*", text)]
-        out.append([x for x in dict.fromkeys(found) if len(re.sub(r"\D", "", x)) > 2 and not held(x, known)][:8])
+        text, odd = " | ".join([b.get("text", ""), *b.get("items", []), *(c for r in b.get("rows", []) for c in r)]), []
+        for m in re.finditer(rf"(?<![\w.,])({_NUMBER})(\s?%)?", text):
+            number, percent = " ".join(m[1].split()).rstrip(".,"), bool(m[2])
+            if percent and _value(number) in grown:
+                continue
+            if percent and _value(number) not in said and len(re.sub(r"\D", "", number)) > 1:
+                odd.append(f"{number} %")
+            elif len(re.sub(r"\D", "", number)) > 2 and not held(number, known):
+                odd.append(number)
+        out.append(list(dict.fromkeys(odd))[:8])
     return out
+
+
+def _turned(desk: Desk, blocks: list) -> list:
+    """For every block the sentences that say of an annual report that something fell that rose, or the other way round"""
+    from . import explain                                       # it uses this file too
+    if len(desk.files) != 1 or desk.files[0][1] in (".txt", ".md"):
+        return []
+    try:
+        n, facts, bridge, _ = explain._read(desk)
+    except UserError:
+        return []
+    if not n.year:
+        return []
+    truth = Truth(facts, bridge)
+    return [[s for t in _texts(b) for s in sentences(t) if truth.check(s)[1]] for b in blocks]
 
 
 def _draft(desk: Desk, llm, wish: str) -> dict:
     o, facts = desk.options, _facts(desk, llm, wish)
+    language = o.language or _tongue(wish)
     system = SYSTEM.replace("- Be careful with facts. What you do not know for sure, leave out.", "- Be careful with facts.") + FROM_FILE if facts else SYSTEM
-    more = "\n".join(x for x in (f"The file will be {FORMS[o.output]}.", LENGTHS.get(o.task, ""), f"Write in {o.language}." if o.language else "") if x)
+    more = "\n".join(x for x in (f"The file will be {FORMS[o.output]}.", LENGTHS.get(o.task, ""), f"Write everything in {language}." if language else "") if x)
     if o.task != "long":
         desk.say(0.1, "Writing")
         user = f"{facts}WISH: {wish}\n\n{more}\n\n{_SHAPE}"
@@ -149,11 +237,14 @@ def _draft(desk: Desk, llm, wish: str) -> dict:
             break
         desk.say(0.1 + 0.85 * i / len(parts), f"Writing part {i + 1} of {len(parts)}")
         user = f"{_facts(desk, llm, f'{wish} {head} {about}')}WISH: {wish}\n\n{more}\n\nTHE WHOLE FILE\n{listed}\n\nWrite only this part now, without its heading: {head}. {about}\n\n{_PART}"
-        got = tidy(llm.complete_json(system, user, min(3000, _room(llm, len(system) + len(user))), obj(blocks=_blocks_schema(16))).get("blocks"))
+        got = tidy(llm.complete_json(system, user, min(3000, _room(llm, len(system) + len(user))), obj(blocks=_blocks_schema(12, headings=False))).get("blocks"))
         while got and got[0]["kind"] == "heading":
             got.pop(0)
+        others = {h.lower() for h, _ in parts}                  # a model without a fixed form can still go on with the next part
+        end = next((k for k, b in enumerate(got) if b["kind"] == "heading" and b["text"].lower() in others), len(got))
+        got = got[:end]
         blocks += [{"kind": "heading", "text": head}, *got] if got else []
-    return {"title": plan.get("title"), "subtitle": plan.get("subtitle"), "blocks": blocks}
+    return {"title": plan.get("title"), "subtitle": plan.get("subtitle"), "blocks": _once(blocks)}
 
 
 def _state(data: dict, old: dict) -> dict:
@@ -393,8 +484,9 @@ def build(desk: Desk, state: dict) -> Made:
     view = {**{k: state[k] for k in ("title", "subtitle", "blocks", "output", "wish", "wishes")}, "source": desk.files[0][2] if desk.files else ""}
     lang, right = _own(state)
     if desk.files:
-        whole = _files(desk).doc.plain_text()
-        view["strange"], right = _strange(state["blocks"], whole), right | {w.lower() for w in re.findall(r"[^\W\d_]+", whole)}
+        doc = _files(desk).doc
+        whole = doc.plain_text()
+        view["strange"], view["turned"], right = _strange(state["blocks"], doc), _turned(desk, state["blocks"]), right | {w.lower() for w in re.findall(r"[^\W\d_]+", whole)}
     view["odd"] = [list(dict.fromkeys(w for t in _texts(b) for w in spelling.unknown(t, lang, right)))[:12] if lang else [] for b in state["blocks"]]
     if sum(map(len, view["odd"])) > 2:
         warnings.append("Some words are not in the dictionary. Small models make words up in languages they know little. They are named beside the text.")

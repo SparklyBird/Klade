@@ -52,3 +52,10 @@ def test_something_else(client):
     r = send(client, "contract", [("a.docx", word("The weather was fine.", "Boats went out."))])
     s = wait(client, r.json()["id"])
     assert s["status"] == "error" and "does not look like a contract" in s["error"]
+
+
+def test_a_report_is_no_contract(client):
+    text = ["# SIA Zilā Laiva", "2025. gada pārskats", "# Bilance", "# Peļņas vai zaudējumu aprēķins", "Neto apgrozījums pieauga. Pašu kapitāls ir 5 000 EUR. Pamatlīdzekļi ir uzskaitīti iegādes vērtībā.", "Aizņēmums saņemts bez ķīlas. Līgums ir spēkā līdz 31.12.2026."]
+    s = wait(client, send(client, "contract", [("Pārskats.docx", word(*text))]).json()["id"])
+    assert s["status"] == "error"
+    assert s["error"].startswith("This looks like an annual report, not like a contract.")

@@ -12,6 +12,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
 
+from .. import kinds
 from ..chat import passages
 from ..check.notes import Pages
 from ..llm.base import LLMError
@@ -28,6 +29,8 @@ MOST = 150
 _LINE = re.compile(r"_{2,}|\.{6,}|…{3,}|(?<=[\s:])-{6,}")
 _DAY = re.compile(r"(?:20_{1,3}|20\d\d|_{4})\.?\s?(?:gada|g\.)\s*[„\"“«]?_{1,}[\"”“»]?\.?\s*_{2,}|[„\"“«]?_{2,}[\"”“»]?\.?\s*_{3,}\s*20(?:_{1,3}|\d\d)")
 _SIGN = re.compile(r"parakst|signature|signed|подпис|z\. ?v\.|\bstamp\b|zīmog|печать|м\. ?п\.", re.I)
+_BY = re.compile(r"^\W*(?:\w+ )?(?:valdes (?:loce|priekš)|direktor|grāmatved|prokūrist|board member|director|accountant|manager|chair|директор|бухгалтер|член правления|председатель)", re.I)          # who signs stands beside or below the line
+_AMOUNT = re.compile(r"[-+(−–]?\s?\d[\d\s\u00a0.,–-]*\)?\s?(?:%|€|EUR)?")
 _BOX = re.compile(r"[☐□❑❏]")
 _MONTHS = {"lv": "janvārī februārī martā aprīlī maijā jūnijā jūlijā augustā septembrī oktobrī novembrī decembrī".split(), "ru": "января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split()}
 _OWN = (("name", r"^(?:uzņēmum\w*|sabiedrīb\w*|firm\w*|company|organi[sz]ation|компани\w+|организаци\w+)(?: \w+)?(?: nosaukum\w*| name)?$|^nosaukums$|(?:pretendent|iesniedzēj|klient)\w* nosaukum|company name|название (?:компании|организации)"), ("vat", r"\bpvn\b|\bvat\b|\bндс\b"), ("reg", r"re[gģ]\w*\.? ?(?:nr|num|kods|no)|registration|vienotais reģ|рег\w*\.? ?(?:№|номер)"),
@@ -117,7 +120,9 @@ def places(doc) -> list:
                     label = line(f"{before[-40:]} … {re.split(_LINE, after)[0][:40]}", 100)         # "I, … , ask for"
                 if out and not label and m.re is not _DAY and out[-1]["at"][0] == "p" and not before.strip() and not re.search(r"\w", text[:m.start()]):          # a second line for the same answer
                     continue
-            if _SIGN.search(f"{label} {after[:30]}") and m.re is not _FIELD:
+            if m.re is not _FIELD and (_SIGN.search(f"{label} {after[:30]}") or _BY.search(after) or not re.search(r"[^\W\d_]", text) and any(_BY.search(x) for x in [x for x in texts[i + 1:i + 5] if x.strip()][:2])):
+                continue
+            if m.re is _LINE and label and not re.search(r"[^\W\d_]", label):
                 continue
             if not label:
                 blank += m.re is not _DAY
@@ -135,10 +140,12 @@ def places(doc) -> list:
         rows = [[c for c in r.iter(qn("w:tc")) if _table_of(c) is table] for r in table.iter(qn("w:tr")) if _table_of(r) is table]
         words = [[" ".join(_text(p) for p in c.iter(qn("w:p"))).strip() for c in r] for r in rows]
         full = [r for r in words if r and all(r)]
+        named = [r for r in words if len(r) > 1 and r[0]]
+        closed = sum(bool(_AMOUNT.fullmatch(c)) for r in words for c in r[1:]) > 2 or len(named) > 2 and sum(not any(r[1:]) for r in named) < 0.34 * len(named) and not any(all(r) for r in words[:1])     # amounts, or filled in long ago: that is no form
         for y, r in enumerate(rows):
             for x, c in enumerate(r):
                 n += 1
-                if words[y][x] or c.find(f".//{qn('w:drawing')}") is not None:
+                if closed or words[y][x] or c.find(f".//{qn('w:drawing')}") is not None:
                     continue
                 left = words[y][x - 1] if x else ""
                 top = words[y - 1][x] if y and x < len(words[y - 1]) else ""
@@ -148,7 +155,7 @@ def places(doc) -> list:
                     label = _tidy(top)
                 else:
                     continue
-                if label and not _SIGN.search(label):
+                if re.search(r"[^\W\d_]", label) and not _SIGN.search(label):
                     out.append({"at": ["c", n, 0], "label": label, "kind": "text", "heading": ""})
     return out[:MOST]
 
@@ -301,10 +308,17 @@ def _sources(desk: Desk, form: Path) -> Files:
 def _form(desk: Desk) -> tuple:
     """(path, name): of several Word files the one with the most places"""
     if "form" not in desk.cache:
-        found = []
+        found, other = [], ""
         for path, ext, name in desk.files:
             if ext == ".docx":
-                found.append((len(places(_opened(path, desk.folder))), path, name))
+                doc = _opened(path, desk.folder)
+                text = "\n".join(_text(p) for p in _lines(doc))
+                if (kinds.of_text(text), "form") in kinds.WRONG:
+                    other = text                                # an annual report has empty cells too
+                    continue
+                found.append((len(places(doc)), path, name))
+        if other and not found:
+            kinds.refuse(other, "form")
         best = max(found, key=lambda x: x[0], default=(0, None, ""))
         if not best[0]:
             raise UserError("Klade found no place to fill in. Places are lines like ______, names in braces like {Name}, or empty cells beside a label." if found else "Add the form as a Word file.")
@@ -386,7 +400,8 @@ def build(desk: Desk, state: dict) -> Made:
                     break
         view.append({**{k: x[k] for k in ("label", "kind", "value", "by", "place", "heading")}, "n": i, "leaf": leaf, "box": box})
     left = sum(not x["value"] and x["kind"] != "tick" for x in state["fields"])
-    return Made({"fields": view, "left": left, "filled": sum(bool(x["value"]) and x["kind"] != "tick" for x in state["fields"]), "sources": state["sources"], "ai": state["ai"], "form": name}, out, f"{file_name(Path(name).stem, 'form')} - {'filled in' if desk.lang == 'en' else 'aizpildīts' if desk.lang == 'lv' else 'заполнено'}.docx", "docx", pdf=pdf)
+    return Made({"fields": view, "left": left, "filled": sum(bool(x["value"]) and x["kind"] != "tick" for x in state["fields"]), "sources": state["sources"], "ai": state["ai"], "form": name}, out, f"{file_name(Path(name).stem, 'form')} - {'filled in' if desk.lang == 'en' else 'aizpildīts' if desk.lang == 'lv' else 'заполнено'}.docx", "docx", pdf=pdf,
+                warnings=[] if state["sources"] else ["Only the form was added, so there was nowhere to look for the answers. Add the other files too, or fill the places in here."])
 
 
 def act(desk: Desk, state: dict, a: dict) -> dict:

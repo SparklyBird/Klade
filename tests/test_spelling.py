@@ -249,7 +249,7 @@ def test_thousands_may_be_written_another_way():
     for text, fits in (("1,240 boats came in 2025.", True), ("The pier cost 310000 euros.", True), ("The pier cost 310.000 euros.", True), ("1,204 boats came in 2025.", False), ("The pier cost 31 000 euros.", False)):
         assert check_point(index, text, line, True) is fits and index.numbers_known(text) is fits, text
     said = [{"kind": "text", "text": "Fee 1450.00 euro until 7th March 2027, 1 455.00 later."}]
-    assert write._strange(said, "The fee is 1 450.00 euro. It ends on 07.03.2027.") == [["1 455.00"]]
+    assert write._strange(said, Document("t", [Block("paragraph", "The fee is 1 450.00 euro. It ends on 07.03.2027.")])) == [["1 455.00"]]
 
 
 def test_a_title_from_our_own_examples_is_not_used():

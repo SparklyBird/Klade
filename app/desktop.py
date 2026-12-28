@@ -3,6 +3,7 @@ no tabs or address bar. Closing it stops Klade. Without either browser the page 
 
     python -m app.desktop
 """
+import hashlib
 import json
 import math
 import os
@@ -68,8 +69,17 @@ def smaller_page(profile: Path, factor: float = 0.9):
         pass
 
 
+def newest(url: str) -> str:
+    """Another address after every update, so that a page the browser has kept from before is never shown."""
+    try:
+        return f"{url}/?v={hashlib.sha1((Path(__file__).parent / 'static' / 'index.html').read_bytes()).hexdigest()[:10]}"
+    except OSError:
+        return url
+
+
 def open_window(url: str):
     """Returns the window's process, or None when a normal browser tab was opened instead."""
+    url = newest(url)
     exe = find_browser()
     if exe and not os.getenv("KLADE_BROWSER_TAB"):
         smaller_page(config.HOME / "window")

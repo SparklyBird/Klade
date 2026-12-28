@@ -63,15 +63,15 @@ Type the right number and press **Correct in the Word file**. You get a copy wit
 
 ### Why the profit changed
 
-Drop `Annual report 2025.docx` and choose **Explain the numbers**. Klade calculates what every line did to the result. The model only looks for the reasons in your report, and a sentence with a number of its own is thrown away.
+Drop `Annual report 2025.docx` and choose **Explain the numbers**. Klade calculates what every line did to the result. The model puts it into words and looks for the reasons in your report. A sentence with a number of its own is thrown away, and so is one that says a cost fell when it grew.
 
 ![What raised and lowered the profit](docs/explain.png)
 
 Below it stands a draft of the management report:
 
-> In 2025 turnover came to 286 400 EUR, 13.7% more than in 2024 (251 800 EUR). The gross profit was 115 200 EUR (95 500 EUR in 2024), and the gross margin 40.2% (37.9% in 2024).
+> In 2025 turnover came to 286,400 EUR, 13.7% more than in 2024 (251,800 EUR). The gross profit was 115,200 EUR (95,500 EUR in 2024), and the gross margin 40.2% (37.9% in 2024).
 
-What only you can know stays a yellow gap: `[What the company plans for next year]`. The draft comes in Latvian, Russian or English, like the report.
+The business, the risks and the plans are taken from the report when they stand in it. What only you can know stays a yellow gap: `[What the board proposes to do with the profit of 31,900 EUR]`. The draft comes in Latvian, Russian or English, like the report.
 
 ### Word becomes Excel
 

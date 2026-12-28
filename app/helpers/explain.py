@@ -19,7 +19,9 @@ from ..util import UserError, file_name
 from . import write
 from .ask import _files, _look_up, answer
 from .base import WORD, Col, Desk, Made, line, obj, table_sheet
+from .own_words import own_words
 from .reporting import PARTS, SAY
+from .sober import Truth, sentences, sober
 from .talk import Do, Talk, found, named
 
 _CURRENT = re.compile(r"apgrozāmie līdzekļi kopā|(?:total )?current assets(?: total)?$|оборотн\w+ (?:активы|средства)[^|]{0,12}(?:итого|всего)?|umlaufvermögen", re.I)
@@ -29,16 +31,14 @@ _DEBTS = re.compile(r"^kreditori kopā$|^(?:total )?(?:liabilities|creditors)(?:
 _LOANS = re.compile(r"aizņēmum|\bloans?\b|borrowings|займ|кредиты банк|darlehen", re.I)
 _DEBTORS = re.compile(r"pircēju un pasūtītāju parādi|trade (?:debtors|receivables)|покупател\w+[^|]{0,20}(?:долг|задолж)|(?:долг|задолж)\w+ покупател", re.I)
 _COST = re.compile(r"izmaks|izdevum|nodok|maksājum|nolietoj|\bcosts?\b|expens|\btax\b|depreciation|расход|затрат|себестоим|налог|aufwand|steuer", re.I)
-_UP = re.compile(r"pieaug|palielin|\baug|kāp(?:a|j)|lielāk|augstāk|vairāk|increas|\bgrew|growth|\brose\b|higher|more than|improv|вырос|увелич|рост|выше|больше", re.I)
-_DOWN = re.compile(r"samazin|krit|sarūk|saruk|mazāk|zemāk|decreas|\bfell\b|\bdrop|lower|less than|declin|reduc|сниз|уменьш|упал|сократ|ниже|меньше", re.I)
 _MOST = 8                                           # lines of a table without statements
 
 WHY = """You explain to the owner of a small company, in plain words, why the result changed.
 Rules:
 - You get NUMBERS that a program calculated, and passages of the report. Every number you write must be one of these, copied exactly. Never calculate.
-- "text": 3 to 5 short sentences: first what happened to the profit, then the two or three things that did most, then what that means. No headings, no lists.
+- "text": 2 to 4 short sentences: first what happened to the profit, then the two or three things that did most. No headings, no lists, no praise and no general remarks.
 - "quotes": up to 3 sentences of the PASSAGES, copied word for word, that give a reason for a change. Empty when the report gives none.
-- A plus means it raised the result, a minus that it lowered it.
+- Whether an amount grew or fell stands beside it. Costs that grew lower the result.
 - Reply with ONE JSON object only."""
 
 FLOW = """You edit a part of a management report.
@@ -60,7 +60,7 @@ class Numbers:
 
     def __init__(self, read: Read):
         self.check = check = Check(read)
-        self.marks, self.lang = read.marks if read.marks and read.marks[0].isspace() else "\u00a0" + (read.marks[1:] or ","), "lv" if read.words is LATVIAN else "ru" if read.words is RUSSIAN else "en"
+        self.marks, self.lang = read.marks if len(read.marks or "") == 2 and (read.marks[0].isspace() or read.marks[0] in ",.'’") else "\u00a0" + ((read.marks or "")[1:] or ","), "lv" if read.words is LATVIAN else "ru" if read.words is RUSSIAN else "en"
         tables = check.statements or [t for t in read.tables if sum(y is not None for y in check.years[id(t)]) >= 2]
         self.profit = next((t for t in tables if t.body and any(finance._SALES.search(t.label(r)) for r in range(min(3, len(t.body)))) and self.columns(t)), None)
         self.sides = [t for find in (check.ASSETS, check.FUNDS) for t in [next((t for t in tables if self.columns(t) and any(find.search(t.label(r)) for r in range(len(t.body)))), None)] if t is not None]
@@ -251,31 +251,15 @@ def _told(n: Numbers, facts: list, bridge: list) -> str:
         change += f" ({'+' if x['now'] >= x['before'] else '-'}{n.percent(100 * (x['now'] / x['before'] - 1))})" if x["kind"] == "money" and x["before"] > 0 < x["now"] else ""
         lines.append(f"{x['name']}: {n.year or 'now'} {minus(x['now'])}, {n.last or 'before'} {minus(x['before'])}{change}")
     if bridge:
-        lines.append("WHAT CHANGED THE RESULT")
-        lines += [f"{x['name']}: {'+' if x['effect'] > 0 else '-'}{n.money(x['effect'])}" for x in bridge[:8]]
+        lines.append("WHAT CHANGED THE RESULT")                # in words: a minus beside the costs was read as "they fell"
+        lines += [f"{x['name']}: this amount {'grew' if abs(x['now']) > abs(x['before']) else 'fell'} from {n.money(x['before'])} to {n.money(x['now'])}, that {'raised' if x['effect'] > 0 else 'lowered'} the result by {n.money(x['effect'])}" for x in bridge[:8]]
     return "\n".join(lines)
 
 
-def sober(text: str, known: str, facts: list, bridge: list, n: Numbers) -> list:
-    """The sentences that only say what is known: their numbers are there, and nothing rose that fell."""
-    pool, out = pool_of(known) | _years(known), []
-    for s in re.split(r"(?<=[.!?])\s+(?=[^\W\d_])", " ".join(text.split())):
-        numbers = [x.strip(" .,") for x in re.findall(r"\d[\d \u00a0\u202f.,]*", s)]
-        if not all(held(x, pool) for x in numbers if x):
-            continue
-        up, down = bool(_UP.search(s)), bool(_DOWN.search(s))
-        if up != down:
-            low, wrong = s.lower().replace("\u00a0", " "), False
-            for x in facts:
-                stem = lambda t: re.sub(r"\W+$", "", t.lower())[:max(6, len(t) - 3)]
-                about = any(k and stem(k) in low for k in (x["row"], x["name"]))
-                others = sum(stem(y["name"]) in low or bool(y["row"]) and stem(y["row"]) in low for y in facts)
-                if about and others == 1 and x["now"] != x["before"] and x["now"] >= 0 <= x["before"] and (x["now"] > x["before"]) != up:
-                    wrong = True
-            if wrong:
-                continue
-        out.append(s)
-    return out
+def _neat(text: str, n: Numbers, facts: list, bridge: list) -> str:
+    """The amounts written like in the report: 12,345 becomes 12 345 beside a table that has it so"""
+    known = {str(abs(int(v))): n.money(v, False) for x in [*facts, *bridge] if x.get("kind", "money") == "money" for v in (x["now"], x["before"], x.get("effect", x["now"] - x["before"])) if float(v).is_integer() and abs(v) >= 1000}
+    return re.sub(r"(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f.,]\d{3})+(?![\d]|[.,]\d)|(?<![\d.,])\d{4,}(?![\d]|[.,]\d)", lambda m: known.get(re.sub(r"\D", "", m[0]), m[0]), text)
 
 
 # ── the helper ───────────────────────────────────────────────────────────────────────────────────
@@ -304,9 +288,25 @@ def _why(desk: Desk, llm, n: Numbers, facts: list, bridge: list) -> dict:
     text = _look_up(f, llm, f"Why did these change: {names}", names)
     language = {"lv": "Latvian", "ru": "Russian"}.get(desk.lang, "English")
     data = llm.complete_json(WHY, f"NUMBERS\n{_told(n, facts, bridge)}\n\nPASSAGES\n{text}\n\nWrite in {language}.\n\nJSON shape: {{\"text\":\"...\",\"quotes\":[\"...\"]}}", 700, obj(text=WORD, quotes={"type": "array", "items": WORD, "maxItems": 3}))
-    said = sober(str(data.get("text", "")), _known(n, facts, bridge), facts, bridge, n)
+    all_, known = sentences(str(data.get("text", ""))), _known(n, facts, bridge)
+    said, true = (sober(" ".join(all_), known, facts, bridge, strict) for strict in (True, False))
     quotes = [q for q in (line(q, 500) for q in data.get("quotes", []) if isinstance(q, str)) if len(q.split()) > 3 and f.material.index.quote_found(q)]
-    return {"text": " ".join(said)[:2000], "places": [f.place(q) for q in dict.fromkeys(quotes)], "cut": len(said) < len(re.findall(r"[.!?](?:\s|$)", str(data.get("text", ""))))}
+    return {"text": _neat(" ".join(said)[:2000], n, facts, bridge), "places": [f.place(q) for q in dict.fromkeys(quotes)], "cut": len(true) < len(all_)}
+
+
+def _because(n: Numbers, bridge: list, net, lang: str) -> str:
+    """Why the result changed, in the language of the window and without a model"""
+    if not net or not bridge or not round(net["now"] - net["before"], 2):
+        return ""
+    w, least, up = SAY[lang], 0.05 * abs(bridge[0]["effect"]), net["now"] >= net["before"]
+    some = lambda sign: ", ".join(f"{x['name'][:1].lower()}{x['name'][1:]} ({n.money(x['effect'])})" for x in [x for x in bridge if sign * x["effect"] >= least][:3])
+    order = [("better", 1), ("worse", -1)] if up else [("worse", -1), ("better", 1)]
+    return " ".join([w["because"].format(way=w["up" if up else "down"], d=n.money(net["now"] - net["before"])), *(w[k].format(x=said) for k, sign in order if (said := some(sign)))])
+
+
+def _from_report(p: dict, own: list, places: list, says: dict):
+    text = " ".join(x for x in (*dict.fromkeys(own), says.get(p["id"], "")) if x)
+    p.update(text=text, made=text, by="report", places=places)
 
 
 def read(desk: Desk) -> dict:
@@ -323,24 +323,26 @@ def read(desk: Desk) -> dict:
         text = " ".join(x for x in (says.get(k, ""), gap) if x)
         if text:
             parts.append({"id": k, "title": name, "text": text, "made": text, "by": "gap" if not says.get(k) else "klade", "places": [], "off": False})
-    state = {"parts": parts, "why": {"text": "", "places": [], "cut": False}, "ai": False}
+    f = _files(desk)
+    said = own_words(f.doc)
+    for p in parts:                                             # what the report says itself needs not be written again
+        if own := said.get(p["id"]):
+            _from_report(p, own, [f.place(x) for x in own], says)
+    state = {"parts": parts, "why": {"text": _because(n, bridge, net, desk.lang), "by": "klade", "places": [f.place(x) for x in said.get("why", [])], "cut": False}, "ai": False}
     llm = desk.model()
     if llm is None:
         return state
-    f = _files(desk)
     desk.say(0.5, "Looking for the reasons")
     try:
-        state["why"] = _why(desk, llm, n, facts, bridge)
-        for i, p in enumerate(parts):                           # what the report says itself needs not be written again
-            if p["id"] in QUESTIONS and not desk.stopped():
+        why = _why(desk, llm, n, facts, bridge)
+        state["why"] = {**why, "text": why["text"] or state["why"]["text"], "by": "ai" if why["text"] else "klade", "places": why["places"] or state["why"]["places"]}
+        for i, p in enumerate(parts):                           # the rules did not find it, but it can be there in other words
+            if p["id"] in QUESTIONS and p["by"] != "report" and not desk.stopped():
                 desk.say(0.6 + 0.05 * i, "Looking for the reasons")
                 got = answer(f, llm, QUESTIONS[p["id"]], [])
                 own = [x["quote"] for x in got["places"] if len(x["quote"].split()) > 4 and "|" not in x["quote"]]
                 if own:
-                    text = " ".join(dict.fromkeys(own))
-                    keep = says.get(p["id"], "")
-                    p.update(text=" ".join(x for x in (text, keep) if x), by="report", places=got["places"])
-                    p["made"] = p["text"]
+                    _from_report(p, own, got["places"], says)
     except LLMError as e:
         if desk.stopped():
             raise
@@ -391,7 +393,7 @@ def build(desk: Desk, state: dict) -> Made:
     net = next((x for x in facts if x["key"] == "net"), None)
     view = {"heads": heads, "unit": n.unit, "facts": rows, "bridge": steps, "result": net and {"now": net["now"], "before": net["before"], "shown": n.money(net["now"] - net["before"])}, "why": state["why"], "parts": [{**p, "n": i, "gaps": re.findall(r"\[[^\[\]]{3,}\]", p["text"])} for i, p in enumerate(state["parts"])],
             "gaps": sum(len(re.findall(r"\[[^\[\]]{3,}\]", p["text"])) for p in used), "ai": state["ai"], "pages": f.pdf is not None, "leaves": len(f.pages.sizes) if f.pages else 0}
-    warnings = ["The AI wrote a sentence with a number that is not in the report, so it is left out."] if state["why"].get("cut") else []
+    warnings = ["The AI wrote a sentence that does not fit the numbers, so it is left out."] if state["why"].get("cut") else []
     if out is None:
         return Made(view, book, f"{stem} - {own['sheet'].lower()}.xlsx", "xlsx", pdf=f.pdf, warnings=warnings)
     return Made(view, out, f"{w['title']} {n.year}.docx", "docx", pdf=f.pdf, extra={"xlsx": (book, f"{stem} - {own['sheet'].lower()}.xlsx")}, warnings=warnings)
@@ -415,6 +417,9 @@ def _flow(desk: Desk, text: str, wish: str) -> str:
     digits = lambda t: sorted(re.findall(r"\d+", re.sub(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))", "", t)))
     if not new or set(digits(new)) - set(digits(text)) - set(digits(wish)):
         raise UserError("The AI changed a number in this text, so nothing was changed.")
+    truth = Truth(*_read(desk)[1:3])
+    if any(truth.check(x)[1] for x in sentences(new)) and not any(truth.check(x)[1] for x in sentences(text)):
+        raise UserError("The AI turned a change around in this text, so nothing was changed.")
     for gap in re.findall(r"\[[^\[\]]{3,}\]", text):            # what is still to be written stays visible
         if gap not in new:
             new += f" {gap}"
@@ -467,9 +472,9 @@ def talk(desk: Desk, state: dict) -> Talk:
         return {**state, "parts": [{**x, "off": a.get("to") == "out"} if k == i else x for k, x in enumerate(state["parts"])]}, f"{'Left out' if a.get('to') == 'out' else 'In the report'}: {p['title']}"
 
     def says(state, a):
-        good = sober(str(a.get("text", "")), known, facts, bridge, n)
+        good = sober(str(a.get("text", "")), known, facts, bridge)
         if not good:
-            raise UserError("The AI answered with a number that is not in the report, so the answer is left out.")
+            raise UserError("The answer of the AI does not fit the numbers, so it is left out.")
         says.answer = {"answer": " ".join(good), "places": []}
         return state, ""
     says.answer = None

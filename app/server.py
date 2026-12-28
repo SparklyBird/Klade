@@ -1073,8 +1073,17 @@ def job_delete(job_id: str):
     return {"deleted": manager.delete(job_id)}
 
 
+class Page(StaticFiles):
+    """The window. Without a word about it the browser keeps the page for hours and shows the old Klade after an update, or nothing at all."""
+
+    async def get_response(self, path: str, scope):
+        r = await super().get_response(path, scope)
+        r.headers["Cache-Control"] = "public, max-age=31536000, immutable" if Path(path).parent.name == "assets" and r.status_code in (200, 304) else "no-cache"         # files there have a new name after every change
+        return r
+
+
 if STATIC.is_dir():
-    app.mount("/", StaticFiles(directory=STATIC, html=True), name="ui")
+    app.mount("/", Page(directory=STATIC, html=True), name="ui")
 
 
 def main():

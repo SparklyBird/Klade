@@ -6945,10 +6945,6 @@
   "Pasakiet, kura viena rinda domāta.",
   "Скажите, какая одна строка имеется в виду."
  ],
- "The AI wrote a sentence with a number that is not in the report, so it is left out.": [
-  "MI uzrakstīja teikumu ar skaitli, kura pārskatā nav, tāpēc tas ir izlaists.",
-  "ИИ написал предложение с числом, которого нет в отчёте, поэтому оно убрано."
- ],
  "Reading the statements": [
   "Lasa pārskatus",
   "Читаю отчёты"
@@ -6968,10 +6964,6 @@
  "Say which part of the report is meant.": [
   "Pasakiet, kura ziņojuma daļa domāta.",
   "Скажите, какая часть отчёта имеется в виду."
- ],
- "The AI answered with a number that is not in the report, so the answer is left out.": [
-  "MI atbildē bija skaitlis, kura pārskatā nav, tāpēc atbilde ir izlaista.",
-  "В ответе ИИ было число, которого нет в отчёте, поэтому ответ убран."
  ],
  "The AI answered with a number that is not in the e-mail, so the answer is left out.": [
   "MI atbildē bija skaitlis, kura e-pastā nav, tāpēc atbilde ir izlaista.",
@@ -7773,6 +7765,46 @@
  "The same text with the real names": [
   "Tas pats teksts ar īstajiem vārdiem",
   "Тот же текст с настоящими именами"
+ ],
+ "The numbers of your file say the opposite:": [
+  "Jūsu faila skaitļi rāda pretējo:",
+  "Числа Вашего файла говорят обратное:"
+ ],
+ "The AI wrote a sentence that does not fit the numbers, so it is left out.": [
+  "MI uzrakstīja teikumu, kas neatbilst skaitļiem, tāpēc tas ir izlaists.",
+  "ИИ написал предложение, которое не соответствует цифрам, поэтому оно убрано."
+ ],
+ "The answer of the AI does not fit the numbers, so it is left out.": [
+  "MI atbilde neatbilst skaitļiem, tāpēc tā ir izlaista.",
+  "Ответ ИИ не соответствует цифрам, поэтому он убран."
+ ],
+ "The AI turned a change around in this text, so nothing was changed.": [
+  "MI šajā tekstā apgrieza izmaiņas otrādi, tāpēc nekas netika mainīts.",
+  "ИИ перевернул изменение в этом тексте, поэтому ничего не изменено."
+ ],
+ "This looks like an annual report, not like a contract. For a report there are Check for mistakes and Explain the numbers.": [
+  "Tas izskatās pēc gada pārskata, nevis līguma. Pārskatam ir “Meklēt kļūdas” un “Izskaidrot skaitļus”.",
+  "Это похоже на годовой отчёт, а не на договор. Для отчёта есть «Найти ошибки» и «Объяснить цифры»."
+ ],
+ "This looks like an invoice, not like a contract.": [
+  "Tas izskatās pēc rēķina, nevis līguma.",
+  "Это похоже на счёт, а не на договор."
+ ],
+ "This looks like a bank statement, not like a contract.": [
+  "Tas izskatās pēc konta izraksta, nevis līguma.",
+  "Это похоже на банковскую выписку, а не на договор."
+ ],
+ "This looks like an annual report, not like an empty form. Add the empty form as a Word file, and the files with the answers.": [
+  "Tas izskatās pēc gada pārskata, nevis tukšas veidlapas. Pievienojiet tukšu veidlapu kā Word failu un failus ar atbildēm.",
+  "Это похоже на годовой отчёт, а не на пустую форму. Добавьте пустую форму в Word и файлы с ответами."
+ ],
+ "This looks like an invoice, not like an empty form. Add the empty form as a Word file, and the files with the answers.": [
+  "Tas izskatās pēc rēķina, nevis tukšas veidlapas. Pievienojiet tukšu veidlapu kā Word failu un failus ar atbildēm.",
+  "Это похоже на счёт, а не на пустую форму. Добавьте пустую форму в Word и файлы с ответами."
+ ],
+ "Only the form was added, so there was nowhere to look for the answers. Add the other files too, or fill the places in here.": [
+  "Pievienota tikai veidlapa, tāpēc atbildes nebija kur meklēt. Pievienojiet arī pārējos failus vai aizpildiet vietas šeit.",
+  "Добавлена только форма, поэтому искать ответы было негде. Добавьте и другие файлы или заполните места здесь."
  ],
  "A total does not add up": [
   "Summa nesakrīt",

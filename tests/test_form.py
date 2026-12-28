@@ -106,3 +106,24 @@ def test_fields_of_word(client):
 def test_what_is_no_form(client, files, why):
     s = wait(client, send(client, "form", files).json()["id"])
     assert s["status"] == "error" and why in s["error"]
+
+
+REPORT = ["# SIA Zilā Laiva", "2025. gada pārskats", "# Bilance", "# Peļņas vai zaudējumu aprēķins", "Neto apgrozījums pieauga. Pašu kapitāls ir 5 000 EUR. Pamatlīdzekļi ir uzskaitīti iegādes vērtībā.", "___________________________ ___________________________", "Anna Kalniņa Jānis Bērziņš", "Valdes loceklis Valdes loceklis", "Pārskatu sastādīja: ______________ grāmatvede Ilze Ozola"]
+
+
+def test_a_report_is_no_form(client):
+    table = [["Pamatlīdzekļi", "", ""], ["Sākotnējā vērtība", "", ""], ["31.12.2024", "1 200", "300"], ["Kopā", "", "1 500"]]
+    doc = Docx(io.BytesIO(word(*REPORT, table=table)))
+    assert form.places(doc) == []
+    s = wait(client, send(client, "form", [("Pārskats.docx", word(*REPORT, table=table))]).json()["id"])
+    assert s["status"] == "error"
+    assert s["error"].startswith("This looks like an annual report, not like an empty form.")
+    h = run(client, "form", [("Pārskats.docx", word(*REPORT, table=table)), ("Iesniegums.docx", empty_form())], window="lv")["helper"]
+    assert h["form"] == "Iesniegums.docx" and h["sources"] == ["Pārskats.docx"]
+
+
+def test_only_the_form(client):
+    s = run(client, "form", [("Iesniegums.docx", empty_form())], window="lv")
+    assert any(w.startswith("Only the form was added") for w in s["warnings"]) and s["helper"]["left"] == 9
+    s = run(client, "form", [("Iesniegums.docx", empty_form()), ("Par mums.docx", FACTS)], window="lv")
+    assert not any(w.startswith("Only the form was added") for w in s["warnings"])
