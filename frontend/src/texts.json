@@ -27,9 +27,9 @@
   "Pārnes dokumentu cita faila izskatā. MI netiek izmantots.",
   "Переносит документ в оформление другого файла. ИИ не используется."
  ],
- "Finds totals, amounts, years and page numbers that do not agree with each other. No AI is used.": [
-  "Atrod summas, gadus un lappušu numurus, kas savā starpā nesakrīt. MI netiek izmantots.",
-  "Находит суммы, годы и номера страниц, которые не сходятся между собой. ИИ не используется."
+ "Finds totals, amounts, years and page numbers that do not agree with each other. On request the AI reads the text for contradictions, too.": [
+  "Atrod summas, gadus un lappušu numurus, kas savā starpā nesakrīt. Ja vēlaties, MI izlasa arī tekstu un meklē pretrunas.",
+  "Находит суммы, годы и номера страниц, которые не сходятся между собой. По желанию ИИ прочитает и текст и поищет противоречия."
  ],
  "Finds what changed between two files, and whether last year’s amounts are the same in both. No AI is used.": [
   "Atrod, kas divos failos atšķiras un vai iepriekšējā gada summas abos ir vienādas. MI netiek izmantots.",
@@ -2238,9 +2238,9 @@
   "Meklēt kļūdas",
   "Найти ошибки"
  ],
- "Totals, balance sheet, notes, years and page numbers.": [
-  "Kopsummas, bilance, piezīmes, gadi un lappušu numuri.",
-  "Итоги, баланс, примечания, годы и номера страниц."
+ "Totals, notes, years, page numbers, and sentences that contradict each other.": [
+  "Kopsummas, piezīmes, gadi, lappušu numuri un teikumi, kas ir pretrunā.",
+  "Итоги, примечания, годы, номера страниц и предложения, противоречащие друг другу."
  ],
  "Every file on its own.": [
   "Katrs fails atsevišķi.",
@@ -8337,6 +8337,130 @@
   "Visu detaļu izvadi",
   "Выводы всех деталей"
  ],
+ "{n} sentence about a rise or a fall|{n} sentences about a rise or a fall": [
+  [
+   "{n} teikums par pieaugumu vai samazinājumu",
+   "{n} teikumi par pieaugumu vai samazinājumu"
+  ],
+  [
+   "{n} предложение о росте или снижении",
+   "{n} предложения о росте или снижении",
+   "{n} предложений о росте или снижении"
+  ]
+ ],
+ "{n} hint of the AI|{n} hints of the AI": [
+  [
+   "{n} MI norāde",
+   "{n} MI norādes"
+  ],
+  [
+   "{n} подсказка ИИ",
+   "{n} подсказки ИИ",
+   "{n} подсказок ИИ"
+  ]
+ ],
+ "Hints of the AI": [
+  "MI norādes",
+  "Подсказки ИИ"
+ ],
+ "Contradictions in the text": [
+  "Pretrunas tekstā",
+  "Противоречия в тексте"
+ ],
+ "Does the text contradict itself?": [
+  "Vai tekstā ir pretrunas?",
+  "Нет ли в тексте противоречий?"
+ ],
+ "Places that may contradict each other: {n}": [
+  "Vietas, kas varbūt ir pretrunā: {n}",
+  "Места, которые могут противоречить друг другу: {n}"
+ ],
+ "The AI found no sentences that contradict each other": [
+  "MI neatrada teikumus, kas ir pretrunā",
+  "ИИ не нашёл предложений, противоречащих друг другу"
+ ],
+ "The AI can read what the sentences say. It finds places that cannot both be true, like “The company has no loans” and “The bank loan is repaid every month”.": [
+  "MI var izlasīt, kas teikumos rakstīts. Tas atrod vietas, kas nevar būt patiesas abas, piemēram, “Uzņēmumam nav aizņēmumu” un “Bankas aizdevumu atmaksā katru mēnesi”.",
+  "ИИ может прочитать, о чём говорят предложения. Он находит места, которые не могут быть верны одновременно, например «У компании нет займов» и «Банковский кредит погашается каждый месяц»."
+ ],
+ "They stand below what is sure. The AI is wrong sometimes, so read both places.": [
+  "Tās ir zem drošajām kļūdām. MI dažkārt kļūdās, tāpēc izlasiet abas vietas.",
+  "Они стоят под тем, что точно. ИИ иногда ошибается, поэтому прочитайте оба места."
+ ],
+ "It can miss one, so read an important text yourself too.": [
+  "Tas var kādu nepamanīt, tāpēc svarīgu tekstu izlasiet arī paši.",
+  "Он может что-то пропустить, поэтому важный текст прочитайте и сами."
+ ],
+ "The text is sent to {t} for this.": [
+  "Šim nolūkam teksts tiek nosūtīts uz {t}.",
+  "Для этого текст отправляется в {t}."
+ ],
+ "Read it again": [
+  "Lasīt vēlreiz",
+  "Прочитать ещё раз"
+ ],
+ "Read the text": [
+  "Izlasīt tekstu",
+  "Прочитать текст"
+ ],
+ "Klade compares numbers with each other, and the AI has read the text. Neither of them can know whether a number is true.": [
+  "Klade savā starpā salīdzina skaitļus, un MI ir izlasījis tekstu. Neviens no tiem nevar zināt, vai skaitlis ir patiess.",
+  "Klade сравнивает числа между собой, а ИИ прочитал текст. Ни та, ни другой не могут знать, верно ли число."
+ ],
+ "Looking again at place {n} of {n2}": [
+  "Vēlreiz skatos {n}. vietu no {n2}",
+  "Ещё раз смотрю место {n} из {n2}"
+ ],
+ "Klade cannot know which of the two is right. Your own file stays as it is, the correction goes into a copy.": [
+  "Klade nevar zināt, kura no abām ir pareiza. Jūsu fails paliek nemainīts, labojums nonāk kopijā.",
+  "Klade не может знать, какое из двух верно. Ваш файл не меняется, исправление попадает в копию."
+ ],
+ "Do any sentences contradict each other?": [
+  "Vai kādi teikumi ir pretrunā?",
+  "Есть ли предложения, противоречащие друг другу?"
+ ],
+ "{n} note against the drawing|{n} notes against the drawing": [
+  [
+   "{n} piezīme pret shēmu",
+   "{n} piezīmes pret shēmu"
+  ],
+  [
+   "{n} примечание по схеме",
+   "{n} примечания по схеме",
+   "{n} примечаний по схеме"
+  ]
+ ],
+ "Do the other notes fit the drawing?": [
+  "Vai pārējās piezīmes atbilst shēmai?",
+  "Подходят ли остальные примечания к схеме?"
+ ],
+ "Klade has compared what stands in usual words, like “reset button”. The AI can read the other notes too and compare them with the lines.": [
+  "Klade salīdzināja to, kas rakstīts ierastiem vārdiem, piemēram, “reset button”. MI var izlasīt arī pārējās piezīmes un salīdzināt tās ar līnijām.",
+  "Klade сравнила то, что написано обычными словами, например «reset button». ИИ может прочитать и остальные примечания и сравнить их с линиями."
+ ],
+ "Comparing note {n} of {n2} with the drawing": [
+  "Salīdzina {n}. piezīmi no {n2} ar shēmu",
+  "Сравниваю примечание {n} из {n2} со схемой"
+ ],
+ "1 note does not seem to fit the drawing. “Check for mistakes” shows it.": [
+  "1 piezīme, šķiet, neatbilst shēmai. To parāda “Meklēt kļūdas”.",
+  "1 примечание, похоже, не подходит к схеме. Его покажет «Найти ошибки»."
+ ],
+ "{n} notes do not seem to fit the drawing. “Check for mistakes” shows them.": [
+  [
+   "{n} piezīme, šķiet, neatbilst shēmai. Tās parāda “Meklēt kļūdas”.",
+   "{n} piezīmes, šķiet, neatbilst shēmai. Tās parāda “Meklēt kļūdas”."
+  ],
+  [
+   "{n} примечание, похоже, не подходит к схеме. Их покажет «Найти ошибки».",
+   "{n} примечания, похоже, не подходят к схеме. Их покажет «Найти ошибки».",
+   "{n} примечаний, похоже, не подходят к схеме. Их покажет «Найти ошибки»."
+  ]
+ ],
+ "What is connected to U1?": [
+  "Kas ir savienots ar U1?",
+  "Что соединено с U1?"
+ ],
  "A total does not add up": [
   "Summa nesakrīt",
   "Сумма не сходится"
@@ -8417,6 +8541,22 @@
   "Tekstā ir {x1}. Tabulās ir {x2}, atšķiras vienā vietā.",
   "В тексте {x1}. В таблицах {x2}, отличие в одном месте."
  ],
+ "It did not rise": [
+  "Pieauguma nav",
+  "Роста нет"
+ ],
+ "The text says it rose. In the tables \"{x1}\" is {x2} for {x3} and {x4} for {x5}, so it fell.": [
+  "Tekstā rakstīts par pieaugumu. Tabulās \"{x1}\" {x3}. gadā ir {x2}, {x5}. gadā {x4}, tātad ir samazinājums.",
+  "В тексте говорится о росте. В таблицах \"{x1}\": {x2} за {x3} год и {x4} за {x5} год, то есть снижение."
+ ],
+ "It did not fall": [
+  "Samazinājuma nav",
+  "Снижения нет"
+ ],
+ "The text says it fell. In the tables \"{x1}\" is {x2} for {x3} and {x4} for {x5}, so it rose.": [
+  "Tekstā rakstīts par samazinājumu. Tabulās \"{x1}\" {x3}. gadā ir {x2}, {x5}. gadā {x4}, tātad ir pieaugums.",
+  "В тексте говорится о снижении. В таблицах \"{x1}\": {x2} за {x3} год и {x4} за {x5} год, то есть рост."
+ ],
  "Profit carried over": [
   "Iepriekšējo gadu peļņa",
   "Прибыль прошлых лет"
@@ -8460,6 +8600,54 @@
  "Something was not filled in": [
   "Kaut kas nav aizpildīts",
   "Что-то не заполнено"
+ ],
+ "Does the note mean another part?": [
+  "Vai piezīmē domāta cita detaļa?",
+  "Не о другой ли детали речь?"
+ ],
+ "The note says {x1}. In the drawing {x2} is connected to {x3}. {x1} is connected to {x4}.": [
+  "Piezīmē rakstīts {x1}. Shēmā {x2} ir savienots ar {x3}. {x1} ir savienots ar {x4}.",
+  "В примечании указано {x1}. На схеме {x2} соединяется с {x3}. {x1} соединяется с {x4}."
+ ],
+ "Does the note mean another pin?": [
+  "Vai piezīmē domāts cits izvads?",
+  "Не о другом ли выводе речь?"
+ ],
+ "{x1} is connected to {x2}. {x3} is connected to nothing else, like {x4}, and the note does not name it.": [
+  "{x1} ir savienots ar {x2}. {x3} nav savienots ne ar ko citu, tāpat kā {x4}, un piezīmē tā nav.",
+  "{x1} соединяется с {x2}. {x3} больше ни с чем не соединён, как и {x4}, а в примечании его нет."
+ ],
+ "This pin is in use": [
+  "Šis izvads ir aizņemts",
+  "Этот вывод занят"
+ ],
+ "{x1} is connected to {x2}. {x3} are connected to nothing else.": [
+  "{x1} ir savienots ar {x2}. {x3} nav savienoti ne ar ko citu.",
+  "{x1} соединяется с {x2}. {x3} больше ни с чем не соединены."
+ ],
+ "This part is not in the drawing": [
+  "Šādas detaļas shēmā nav",
+  "Такой детали на схеме нет"
+ ],
+ "The note names {x1}, but Klade found no {x1} in the drawing.": [
+  "Piezīmē minēts {x1}, bet Klade shēmā {x1} neatrada.",
+  "В примечании назван {x1}, но Klade не нашла {x1} на схеме."
+ ],
+ "The drawing has another value": [
+  "Shēmā ir cita vērtība",
+  "На схеме другое значение"
+ ],
+ "{x1} is {x2} in the note and {x3} in the drawing.": [
+  "{x1} piezīmē ir {x2}, shēmā {x3}.",
+  "{x1} в примечании {x2}, а на схеме {x3}."
+ ],
+ "Do these two places agree?": [
+  "Vai šīs divas vietas saskan?",
+  "Согласуются ли эти два места?"
+ ],
+ "The other place says: \"{x1}\"": [
+  "Otrā vietā rakstīts: \"{x1}\"",
+  "В другом месте сказано: \"{x1}\""
  ],
  "The contents give a wrong page": [
   "Saturā nepareiza lappuse",

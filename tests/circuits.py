@@ -287,6 +287,80 @@ def door_sensor(path, ports=False, **style):
     return path
 
 
+WRONG_NOTES = ("R3 sets the input current limit and R4 the charge current.", "SW1 is the reset button of the controller.", "Pins IO1, IO2, IO4 and IO5 are free for anything you like.", "R9 is only needed for long cables.", "R1 is 22k in the small version.", "J1 is made for a display.")
+RIGHT_NOTES = ("R1 sets the input current limit and R2 the charge current.", "SW2 is the reset button of the controller.", "Pins IO1, IO2 and IO5 are free for anything you like.", "R3 is only needed for long cables.", "R1 is 10k in the small version.", "J1 is made for a buzzer.")
+
+
+def remote(path, notes=WRONG_NOTES, **style):
+    """A charger, a controller and what is written about them"""
+    b = Board(path, **style)
+    b.corner("Lamp | charger and controller", Rev="1.0", Date="2025-05-02", Sheet="1/1", Drawn_By="A. Miller")
+
+    def net(at, name, way):
+        b.wire(at, (at[0] + 34 * way, at[1]))
+        b.label(at[0] + (6 if way > 0 else -30), at[1], name)
+
+    def hang(at, x, ref, value):
+        """A resistor from a pin to the ground"""
+        b.wire(at, (x, at[1]), (x, 240))
+        b.resistor(ref, value, x, 240, upright=True)
+        b.ground(x, 270)
+    b.text(60, 60, "Charger", size=20)
+    u1 = b.chip("U1", "CH250-QN", 130, 160, 90, [("1", "VBUS"), ("2", "GND"), ("3", "STAT")], [("8", "SYS"), ("7", "ILIM"), ("6", "ICHG"), ("5", "NC")], step=14)
+    b.wire(u1["1"], (100, u1["1"][1]), (100, 130))
+    b.supply(100, 130, "VBUS")
+    b.wire(u1["2"], (100, u1["2"][1]), (100, 250))
+    b.ground(100, 250)
+    net(u1["3"], "CHARGING", -1)
+    b.wire(u1["8"], (250, u1["8"][1]), (250, 130))
+    b.supply(250, 130, "+3V3")
+    hang(u1["7"], 330, "R1", "10k")
+    hang(u1["6"], 270, "R2", "1k5")
+    b.cross(*u1["5"])
+    b.line((400, 40), (400, 330), color=INK)
+    b.text(430, 60, "Controller", size=20)
+    u2 = b.chip("U2", "MC32-S3", 540, 160, 90, [("1", "3V3"), ("2", "GND"), ("3", "RST"), ("4", "IO1"), ("5", "IO2")], [("12", "IO3"), ("11", "IO4"), ("10", "IO5"), ("9", "IO6"), ("8", "IO0")], step=16)
+    b.wire(u2["1"], (510, u2["1"][1]), (510, 130))
+    b.supply(510, 130, "+3V3")
+    b.wire(u2["2"], (520, u2["2"][1]), (520, 150))
+    b.wire((520, 150), (520, 260))
+    b.ground(520, 260)
+    net(u2["3"], "RESET", -1)
+    net(u2["4"], "IO1", -1)
+    net(u2["5"], "IO2", -1)
+    net(u2["12"], "IO3", 1)
+    net(u2["11"], "BUZZ", 1)
+    net(u2["10"], "IO5", 1)
+    net(u2["9"], "SDA", 1)
+    net(u2["8"], "BOOT", 1)
+    b.supply(440, 300, "+3V3")
+    b.resistor("R3", "4k7", 440, 300, upright=True)
+    b.wire((440, 330), (440, 350), (474, 350))
+    b.label(446, 350, "SDA")
+    b.supply(560, 300, "+3V3")
+    b.resistor("R4", "10k", 560, 300, upright=True)
+    b.wire((560, 330), (560, 350), (620, 350))
+    b.dot(560, 350)
+    b.label(570, 350, "RESET")
+    b.switch("SW2", "TS-1101", 620, 350)
+    b.wire((680, 350), (680, 370))
+    b.ground(680, 370)
+    b.wire((586, 410), (620, 410))
+    b.label(592, 410, "BOOT")
+    b.switch("SW1", "TS-1101", 620, 410)
+    b.wire((680, 410), (680, 430))
+    b.ground(680, 430)
+    j1 = b.chip("J1", "Out-2P", 730, 176, 30, left=[("1", "1"), ("2", "2")], step=14)
+    b.wire(j1["1"], (690, j1["1"][1]))
+    b.label(692, j1["1"][1], "BUZZ")
+    b.wire(j1["2"], (712, j1["2"][1]), (712, 230))
+    b.ground(712, 230)
+    for i, x in enumerate(notes):
+        b.text(60, 330 + 28 * i, x, size=9)
+    b.save()
+    return path
+
+
 # part and pin -> (names of its line, what else is on it)
 DOOR_SENSOR = {
     ("U1", "1"): (["+3V3"], []), ("U1", "2"): ([], ["J1 1", "R1", "SW1"]), ("U1", "3"): ([], ["R2"]), ("U1", "4"): (["GND"], []), ("U1", "9"): (["GND"], []),

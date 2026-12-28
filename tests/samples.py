@@ -7,7 +7,8 @@ from pathlib import Path
 
 import annual_report
 import openpyxl
-from circuits import door_sensor
+import planted
+from circuits import door_sensor, remote
 from docx import Document as Docx
 from docx.shared import Pt
 from PIL import Image, ImageDraw
@@ -192,6 +193,8 @@ def make(folder: Path) -> dict:
     pdf(f("Report.pdf"), [["Annual Report 2025", *FACTS[:3]], ["Outlook", *FACTS[3:]]])
     pdf(f("Contract.pdf"), [["Service contract", *CONTRACT[:2]], [CONTRACT[2][:90], CONTRACT[3][:90]]])
     door_sensor(f("Door sensor.pdf"))
+    remote(f("Lamp.pdf"))
+    planted.write(f("Contradictions.docx"), "en")
     receipts(f("Receipts.pdf"), RECEIPTS[:2])
     receipts(f("Receipt.pdf"), RECEIPTS[2:])
     receipt(f("Receipt.jpg"), RECEIPTS[0])

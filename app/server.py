@@ -617,10 +617,29 @@ async def job_okay(job_id: str, body: OkayBody):
     return await _corrected(job_id, manager.okay, body.key, body.off)
 
 
+class CloserBody(BaseModel):
+    window: Literal["en", "lv", "ru"] = "en"                # the reasons are written in it
+
+
+@app.post("/api/jobs/{job_id}/closer")
+def job_closer(job_id: str, body: CloserBody = CloserBody()):
+    """The model reads the text of a checked file and looks for sentences that contradict each other. The answer comes with the job's status."""
+    job = manager.get(job_id)
+    if not job or job.status != "done" or job.audit is None or job.opts.mode != "check":
+        raise HTTPException(404, "Result not ready")
+    if job.chatting or job.helping and job.helping["status"] == "working":
+        raise HTTPException(409, "Klade is still working on your last request.")
+    job.opts.helper = job.opts.helper.model_copy(update={"window": body.window})
+    manager.look_closer(job, _provider())
+    return manager.public(job)
+
+
 async def _corrected(job_id: str, work, *args):
     job = manager.get(job_id)
     if not job or job.status != "done" or job.audit is None or job.opts.mode != "check":
         raise HTTPException(404, "Result not ready")
+    if job.chatting or job.helping and job.helping["status"] == "working":
+        raise HTTPException(409, "Klade is still working on your last request.")
     await _worked(job, work, *args)
     return manager.public(job)
 

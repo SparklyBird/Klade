@@ -82,6 +82,8 @@ class Circuit:
     small: list = field(default_factory=list)   # [(name, value, page)] of all the others: R4, 10k
     loose: list = field(default_factory=list)   # those that have two ends, and one of them was not found
     leaves: list = field(default_factory=list)  # the pages that are a drawing and nothing else
+    spots: dict = field(default_factory=dict)   # name -> (page, [x, y, width, height] in percent), where the part is drawn
+    words: Counter = field(default_factory=Counter)             # every word on the pages, also those nobody understood
 
     def everything(self) -> list:
         """[(name, what it is, page)] of all parts, each once"""
@@ -271,6 +273,11 @@ class _Sheet:
         self._loose_boxes()
         self.map = _Map(self.lines)
         self.start(self.boxes)
+
+    def share(self, box) -> list:
+        """A box in percent of the page, as the window needs it"""
+        x0, y0, x1, y1 = self.page_box
+        return [round(100 * v, 2) for v in ((box[0] - 3 - x0) / (x1 - x0), (box[1] - 2 - y0) / (y1 - y0), (box[2] - box[0] + 6) / (x1 - x0), (box[3] - box[1] + 4) / (y1 - y0))]
 
     def start(self, boxes: list):
         self.boxes, self.taken, self.wires, self.wire_colors, self.wire_map = boxes, set(), [], set(), _Map([])
@@ -1030,7 +1037,7 @@ def clean(text: str) -> str:
 
 def read(path) -> Optional[Circuit]:
     """The circuit of a PDF file, or None when it is no circuit diagram."""
-    parts, nets, small, leaves, loose = [], [], [], [], []
+    parts, nets, small, leaves, loose, spots, words = [], [], [], [], [], {}, Counter()
     with pdfs.open(path) as doc:
         sheets = []
         for n, page in enumerate(doc, 1):
@@ -1062,6 +1069,9 @@ def read(path) -> Optional[Circuit]:
             small += s.values(some)
             loose += [t.text for t in s.texts if t.used == "ref" and re.match(r"(?:R|C|L|D|F|FB|SW|LED|S|JP)\d", t.text) and s.held[t.text] < 2]
             leaves += [x for x in [s.leaf()] if x]
+            words.update(w for t in s.texts for w in t.text.split())
+            for ref, box in [*((p.ref, p.box) for p in some), *((t.text, t.box) for t in s.texts if t.used == "ref")]:
+                spots.setdefault(ref, (s.number, s.share(box)))
     parts = [p for p in parts if p.ref]
     real = [p for p in parts if USUAL.match(p.ref) and REF.fullmatch(p.ref) and sum(q.number.isdigit() for q in p.pins) > 1]      # no table with "Q1", no chart
     if not real or sum(len(p.pins) for p in parts) < 4 or sum(bool(nets[q.net].names or nets[q.net].others or len(nets[q.net].pins) > 1) for p in real for q in p.pins) < 3:
@@ -1069,6 +1079,7 @@ def read(path) -> Optional[Circuit]:
     out = _joined(parts, nets)
     refs = {p.ref for p in parts}
     out.small, out.leaves = [x for x in small if x[0] not in refs or x[1]], leaves
+    out.spots, out.words = spots, words
     out.loose = [r for r, _, _ in out.everything() if r in loose and r not in refs]
     return out
 

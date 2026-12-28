@@ -30,7 +30,7 @@ const OFFICE = {
   form: ['Write the date of today', 'The contact person is '],
   names: ['Folders by month', 'Names without the amount', 'Keep the name of the first file'],
   mail: ['Write that we agree', 'Shorter and friendlier', 'Who has to do what?'],
-  check: ['The first one is right', 'What does the report say about loans?'],
+  check: ['The first one is right', 'Do any sentences contradict each other?', 'What does the report say about loans?'],
   compare: ['What changed most?', 'What does the new file say about loans?'],
 }
 
@@ -250,7 +250,7 @@ export default function Chat({ job, ready, shown, onOpenSettings, opened, partNa
 
   const wishes = office || text.trim() ? [] : wishesFor(files, opened, convert)
   const plan = !!(job && job.suit && job.suit.plan) // while a file is read there is no job.suit yet
-  const examples = office ? OFFICE[office] || [] : convert ? [...(!book ? [] : plan ? PLAN_EXAMPLES : ADD_EXAMPLES), ...LOOK_EXAMPLES.filter((x) => !plan || !x.includes('amounts'))] : [...EXAMPLES, ...(ideas.length ? ideas.slice(0, 2).map((t) => `Add a slide about "${t}"`) : ['Add a slide about '])]
+  const examples = office === 'check' && job && job.audit && job.audit.plan ? ['The first one is right', 'What is connected to U1?'] : office ? OFFICE[office] || [] : convert ? [...(!book ? [] : plan ? PLAN_EXAMPLES : ADD_EXAMPLES), ...LOOK_EXAMPLES.filter((x) => !plan || !x.includes('amounts'))] : [...EXAMPLES, ...(ideas.length ? ideas.slice(0, 2).map((t) => `Add a slide about "${t}"`) : ['Add a slide about '])]
 
   return (
     <aside

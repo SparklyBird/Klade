@@ -310,9 +310,9 @@ def test_key_numbers_without_a_column_for_notes(tmp_path):
     assert [s.title for s in finance.sections(read_document(tmp_path / "b.docx", ".docx", tmp_path))] == [keys.title, profit.title, balance.title]
 
 
-def test_the_example_report_has_five_mistakes(tmp_path):
+def test_the_example_report_has_six_mistakes(tmp_path):
     from pathlib import Path
     folder = Path(__file__).resolve().parent.parent / "examples"
     kinds = [f.kind for f in check(Read.of(pieces.read(folder / "Annual report 2025.docx", ".docx", tmp_path))).findings]
-    assert sorted(kinds) == ["date", "note", "spelling", "sum", "sum"]
+    assert sorted(kinds) == ["date", "fell", "note", "spelling", "sum", "sum"]
     assert not check(Read.of(pieces.read(folder / "Annual report 2025 - draft.docx", ".docx", tmp_path))).findings

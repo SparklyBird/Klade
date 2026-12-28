@@ -11,7 +11,7 @@ from docx.text.paragraph import Paragraph
 from .. import pdf as pdfs
 from ..convert.tables import contents_pages
 from ..util import UserError, normalize_ooxml
-from .rules import LOOK, WRONG, Checked, Finding
+from .rules import LOOK, MAYBE, WRONG, Checked, Finding
 
 
 def _words(text: str) -> list:
@@ -95,17 +95,21 @@ class Pages:
 
 def locate(findings: list, pages: Pages):
     for f in findings:
-        start = pages.find(f.place)[0] if f.place else -1
-        for text in (f.mark, f.quote):
-            i, n = pages.find(text, max(start, 0)) if text else (-1, 0)
-            if i < 0 and text:
-                i, n = pages.find(text)
-            if i >= 0:
-                f.page, f.box = pages.box(i, n)
-                break
-        else:
-            if start >= 0:
-                f.page, f.box = pages.box(start, len(_words(f.place)[:14]))
+        f.page, f.box = _where(pages, f.place, (f.mark, f.quote)) or (f.page, f.box)
+        if f.pair:
+            f.pair["page"], f.pair["box"] = _where(pages, f.pair["place"], (f.pair["mark"], f.pair["quote"])) or (f.pair["page"], f.pair["box"])
+
+
+def _where(pages: Pages, place: str, texts: tuple) -> Optional[tuple]:
+    """(page, box) of the first text that is found, best below its heading, otherwise of the heading"""
+    start = pages.find(place)[0] if place else -1
+    for text in texts:
+        i, n = pages.find(text, max(start, 0)) if text else (-1, 0)
+        if i < 0 and text:
+            i, n = pages.find(text)
+        if i >= 0:
+            return pages.box(i, n)
+    return pages.box(start, len(_words(place)[:14])) if start >= 0 else None
 
 
 def contents(read, pages: Pages, say: dict) -> tuple:
@@ -150,12 +154,13 @@ def commented(source: Path, workdir: Path, findings: list, say: dict, out: Path,
     """The Word file with a comment at every finding, and at every correction made in the window: [{"src", "before", "after"}]."""
     doc = Docx(str(normalize_ooxml(source, workdir)))
     lines, last = list(doc.element.body.iter(qn("w:p"))), None
-    for f in findings:
-        spots = [f.src, *range(f.src + 1, f.src + 4), *range(f.src - 1, max(f.src - 4, -1), -1)] if f.src >= 0 else range(min(len(lines), 5))
+    # a finding about two places stands at both of them, each time with the words of the other one
+    for src, title, detail in [x for f in findings for x in ((f.src, f.title, f.detail), *([(f.pair["src"], f.title, say["clash"][1].format(x=f.quote))] if f.pair else []))]:
+        spots = [src, *range(src + 1, src + 4), *range(src - 1, max(src - 4, -1), -1)] if src >= 0 else range(min(len(lines), 5))
         runs = next((r for i in spots if 0 <= i < len(lines) and (r := Paragraph(lines[i], doc).runs)), last)
         if runs:
             last = last or runs
-            doc.add_comment(runs, text=f"{f.title}. {f.detail}", author="Klade", initials="KL")
+            doc.add_comment(runs, text=f"{title}{'' if title.endswith('?') else '.'} {detail}", author="Klade", initials="KL")
     for x in fixes:
         if 0 <= x["src"] < len(lines) and (runs := Paragraph(lines[x["src"]], doc).runs):
             doc.add_comment(runs, text=say["fixed"].format(before=x["before"], after=x["after"]), author="Klade", initials="KL")
@@ -169,7 +174,7 @@ def listing(name: str, checked: Checked, say: dict, out: Path):
     doc.add_heading(f"{say['found']}: {name}", 1)
     if not checked.findings:
         doc.add_paragraph(say["none"])
-    for level in (WRONG, LOOK):
+    for level in (WRONG, LOOK, MAYBE):
         some = [f for f in checked.findings if f.level == level]
         if some:
             doc.add_heading(f"{say[level]} ({len(some)})", 2)
@@ -177,6 +182,7 @@ def listing(name: str, checked: Checked, say: dict, out: Path):
             p = doc.add_paragraph()
             head = p.add_run(f.title)
             head.bold, head.font.color.rgb = True, RGBColor(0xB4, 0x23, 0x18) if level == WRONG else RGBColor(0x8A, 0x5A, 0x00)
+            p.add_run(f"\n\u201c{f.quote}\u201d" if f.pair else "").italic = True
             p.add_run(f"\n{f.detail}")
             where = ", ".join(x for x in (f.place, f"{f.page}" if f.page else "") if x)
             if where:

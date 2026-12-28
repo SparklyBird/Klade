@@ -68,6 +68,17 @@ def of_check(w, page):
     w.done(".check-list", 3000)
 
 
+def of_contradictions(w, page):
+    of_check(w, page)
+    page.locator(".closer button").click()
+    page.wait_for_selector(".clash", timeout=90_000)
+    page.wait_for_timeout(2500)                                 # the pages are drawn again
+    page.locator(".clash button").nth(1).click()
+    page.wait_for_timeout(1200)
+    page.locator(".check-maybe").evaluate("x => x.scrollIntoView({block: 'start'})")
+    page.wait_for_timeout(500)
+
+
 def of_excel(w, page):
     w.go("excel", "Annual report 2025.docx")
     w.done(".book", 1500)

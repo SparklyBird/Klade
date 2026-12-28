@@ -173,6 +173,19 @@ class Actor(LLM):
             return {"text": f"{name}: {number.strip()}.", "quotes": [x for x in part("PASSAGES").splitlines() if len(x.split()) > 6 and "|" not in x][:1]}
         if system.startswith("You edit a part") or system.startswith("You change one text"):
             return {"text": " ".join(re.split(r"(?<=[.!?])\s+", part("TEXT"))[:2])}
+        if system.startswith("You look for places of a document"):
+            some = numbered(user)
+            return {"pairs": [{"a": a, "b": b, "why": "They do not fit."} for i, (a, x) in enumerate(some) for b, y in some[i + 1:] if self.against(x, y) or "berth" in x and "berth" in y][:5]}
+        if system.startswith("You compare a note on a circuit"):
+            note = user.split("\nNOTE", 1)[1].split("\n")[1]
+            wrong = "display" in note and "BUZZ" in user
+            return {"note_says": note[:40], "drawing_says": "", "fits": "no" if wrong or "long cables" in note else "yes", "part": note.split()[0] if wrong or "long cables" in note else "", "why": "The line is called BUZZ." if wrong else ""}
+        if system.startswith("Somebody says that a note"):
+            return {"note_can_be_right": "no" if "BUZZ" in user.split("AGAINST IT", 1)[1] else "yes"}
+        if system.startswith("You check whether two places"):    # the second look keeps only what is one for sure
+            x, y = (re.search(rf"^PLACE {k}.*\n(.+)$", user, re.M)[1] for k in "AB")
+            clash = self.against(x, y)
+            return {"a_says": x[:40], "b_says": y[:40], "same_time": "yes", "both_true": "no" if clash else "yes", "why": "One says yes, the other says no." if clash else ""}
         if system.startswith("You explain clauses"):
             return {"items": [{"n": n, "plain": "In short: " + " ".join(t.split()[:9]), "unusual": "yes" if n == 1 else "no", "why": "rarely seen"} for n, t in numbered(part("CLAUSES"))]}
         if system.startswith("You look through a part of a contract"):
@@ -194,6 +207,15 @@ class Actor(LLM):
             blocks = [{"kind": "heading", "text": "Ingredients"}, {"kind": "table", "rows": [["Ingredient", "Amount"], ["Flour", "250 g"], ["Apples", "1.2 kg"], ["Flurbiton", "1 g"]]}, {"kind": "steps", "items": ["Make the dough.", "Chill it for 30 minutes.", "Bake for 45 minutes."]}, {"kind": "text", "text": "Serve it warm."}]
             return {"title": "Apple pie", "subtitle": "For 8 people", "blocks": blocks}
         return {}
+
+    @staticmethod
+    def against(x: str, y: str) -> bool:
+        x, y = x.lower(), y.lower()
+        loans = ["no loans" in t for t in (x, y)]
+        if any(loans) and not all(loans):
+            return "loan" in (y if loans[0] else x)
+        people = [re.findall(r"(\d+) (?:people|employees)", t) for t in (x, y)]
+        return all(people) and people[0] != people[1] and "2024" not in x + y
 
     # ── the chat beside a job ────────────────────────────────────────────────────────────────────
     def act(self, user: str) -> list:

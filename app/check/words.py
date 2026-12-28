@@ -12,6 +12,8 @@ EN = {
     "no_note": ("There is no such note", "The table refers to note {n}, but the report has no note {n}."),
     "year": ("The year does not match", "The text gives {x} for {a}. The tables have this amount for {b}."),
     "typo": ("Is this number right?", "The text says {x}. The tables have {y}, which differs in one place."),
+    "rose": ("It did not rise", "The text says it rose. In the tables \"{item}\" is {x} for {a} and {y} for {b}, so it fell."),
+    "fell": ("It did not fall", "The text says it fell. In the tables \"{item}\" is {x} for {a} and {y} for {b}, so it rose."),
     "carried": ("Profit carried over", "{year}: retained profit of earlier years is {x}. Retained profit and profit of the year before make {y}. Right only if {off} was paid out or changed in between."),
     "sheets": ("The number of pages does not fit", "From page {a} to page {b} there are {y} pages, not {x}."),
     "date": ("This date does not exist", "{x} is not in the calendar."),
@@ -19,11 +21,17 @@ EN = {
     "spelling": ("A typing mistake?", "\"{x}\" is not in the dictionary. Maybe this is meant: \"{y}\"."),
     "code": ("Two similar numbers", "{x} here, {y} elsewhere. They differ in one place."),
     "left": ("Something was not filled in", "\"{x}\""),
+    "other_part": ("Does the note mean another part?", "The note says {a}. In the drawing {b} is connected to {pin}. {a} is connected to {to}."),
+    "other_pin": ("Does the note mean another pin?", "{a} is connected to {to}. {c} is connected to nothing else, like {b}, and the note does not name it."),
+    "pin_busy": ("This pin is in use", "{a} is connected to {to}. {b} are connected to nothing else."),
+    "no_part": ("This part is not in the drawing", "The note names {x}, but Klade found no {x} in the drawing."),
+    "other_value": ("The drawing has another value", "{a} is {x} in the note and {y} in the drawing."),
+    "clash": ("Do these two places agree?", "The other place says: \"{x}\""),
     "contents": ("The contents give a wrong page", "\"{item}\" is on page {y}, the contents say {x}."),
     "last_year": ("Last year's amount differs", "{year}: last year's report says {x}, the new one {y}. Difference {off}."),
     "old_year": ("Still the old year?", "This sentence is the same as last year and still says {x}."),
     "row": "Row", "column": "Period", "what": "What", "numbers": "Numbers", "sentences": "Text", "off": "Difference",
-    "text": "text", "fixed": "Corrected. Before: {before}. Now: {after}.", "found": "Klade check", "none": "Nothing found.", "wrong": "Mistakes", "look": "Please look at these", "where": "Where", "checked": "What was checked"}
+    "text": "text", "fixed": "Corrected. Before: {before}. Now: {after}.", "found": "Klade check", "none": "Nothing found.", "wrong": "Mistakes", "look": "Please look at these", "maybe": "Hints of the AI: read both places", "where": "Where", "checked": "What was checked"}
 LV = {
     "sum": ("Summa nesakrīt", "Augstāk esošo rindu summa ir {right}. Pārskatā norādīts {said}. Starpība {off}."),
     "product": ("Reizinājums nesakrīt", "Reizinājums ir {right}. Pārskatā norādīts {said}."),
@@ -35,6 +43,8 @@ LV = {
     "no_note": ("Šādas piezīmes nav", "Tabulā ir atsauce uz {n}. piezīmi, bet pārskatā tādas nav."),
     "year": ("Nesakrīt gads", "Tekstā summa {x} norādīta par {a}. gadu. Tabulās šī summa ir par {b}. gadu."),
     "typo": ("Vai skaitlis ir pareizs?", "Tekstā ir {x}. Tabulās ir {y}, atšķiras vienā vietā."),
+    "rose": ("Pieauguma nav", "Tekstā rakstīts par pieaugumu. Tabulās \"{item}\" {a}. gadā ir {x}, {b}. gadā {y}, tātad ir samazinājums."),
+    "fell": ("Samazinājuma nav", "Tekstā rakstīts par samazinājumu. Tabulās \"{item}\" {a}. gadā ir {x}, {b}. gadā {y}, tātad ir pieaugums."),
     "carried": ("Iepriekšējo gadu peļņa", "{year}: iepriekšējo gadu nesadalītā peļņa ir {x}. Gadu iepriekš nesadalītā peļņa kopā ar pārskata gada peļņu ir {y}. Pareizi tikai tad, ja {off} ir izmaksāts vai mainīts."),
     "sheets": ("Nesakrīt lapu skaits", "No {a}. līdz {b}. lapai ir {y} lapas, nevis {x}."),
     "date": ("Šāda datuma nav", "Datums {x} kalendārā neeksistē."),
@@ -42,11 +52,17 @@ LV = {
     "spelling": ("Vai pārrakstīšanās?", "Vārda \"{x}\" nav vārdnīcā. Varbūt domāts \"{y}\"."),
     "code": ("Divi līdzīgi numuri", "Šeit {x}, citur {y}. Atšķiras vienā vietā."),
     "left": ("Kaut kas nav aizpildīts", "\"{x}\""),
+    "other_part": ("Vai piezīmē domāta cita detaļa?", "Piezīmē rakstīts {a}. Shēmā {b} ir savienots ar {pin}. {a} ir savienots ar {to}."),
+    "other_pin": ("Vai piezīmē domāts cits izvads?", "{a} ir savienots ar {to}. {c} nav savienots ne ar ko citu, tāpat kā {b}, un piezīmē tā nav."),
+    "pin_busy": ("Šis izvads ir aizņemts", "{a} ir savienots ar {to}. {b} nav savienoti ne ar ko citu."),
+    "no_part": ("Šādas detaļas shēmā nav", "Piezīmē minēts {x}, bet Klade shēmā {x} neatrada."),
+    "other_value": ("Shēmā ir cita vērtība", "{a} piezīmē ir {x}, shēmā {y}."),
+    "clash": ("Vai šīs divas vietas saskan?", "Otrā vietā rakstīts: \"{x}\""),
     "contents": ("Saturā nepareiza lappuse", "\"{item}\" ir {y}. lappusē, saturā norādīta {x}."),
     "last_year": ("Atšķiras iepriekšējā gada summa", "{year}: iepriekšējā gada pārskatā ir {x}, jaunajā {y}. Starpība {off}."),
     "old_year": ("Vai palicis vecais gads?", "Teikums ir tāds pats kā iepriekšējā gadā, un tajā joprojām ir {x}. gads."),
     "row": "Rinda", "column": "Periods", "what": "Kas", "numbers": "Skaitļi", "sentences": "Teksts", "off": "Starpība",
-    "text": "teksts", "fixed": "Labots. Bija: {before}. Tagad: {after}.", "found": "Klades pārbaude", "none": "Nekas nav atrasts.", "wrong": "Kļūdas", "look": "Lūdzu, apskatiet", "where": "Kur", "checked": "Kas tika pārbaudīts"}
+    "text": "teksts", "fixed": "Labots. Bija: {before}. Tagad: {after}.", "found": "Klades pārbaude", "none": "Nekas nav atrasts.", "wrong": "Kļūdas", "look": "Lūdzu, apskatiet", "maybe": "MI norādes: izlasiet abas vietas", "where": "Kur", "checked": "Kas tika pārbaudīts"}
 RU = {
     "sum": ("Сумма не сходится", "Сумма строк выше: {right}. В отчёте указано {said}. Разница {off}."),
     "product": ("Произведение не сходится", "Произведение: {right}. В отчёте указано {said}."),
@@ -58,6 +74,8 @@ RU = {
     "no_note": ("Такого примечания нет", "Таблица ссылается на примечание {n}, но в отчёте его нет."),
     "year": ("Не совпадает год", "В тексте сумма {x} указана за {a} год. В таблицах эта сумма за {b} год."),
     "typo": ("Верно ли число?", "В тексте {x}. В таблицах {y}, отличие в одном месте."),
+    "rose": ("Роста нет", "В тексте говорится о росте. В таблицах \"{item}\": {x} за {a} год и {y} за {b} год, то есть снижение."),
+    "fell": ("Снижения нет", "В тексте говорится о снижении. В таблицах \"{item}\": {x} за {a} год и {y} за {b} год, то есть рост."),
     "carried": ("Прибыль прошлых лет", "{year}: нераспределённая прибыль прошлых лет {x}. Годом раньше она вместе с прибылью года составляла {y}. Верно, только если {off} выплачено или изменено."),
     "sheets": ("Не совпадает число страниц", "Со страницы {a} по страницу {b} всего {y}, а не {x}."),
     "date": ("Такой даты нет", "Даты {x} нет в календаре."),
@@ -65,11 +83,17 @@ RU = {
     "spelling": ("Опечатка?", "Слова \"{x}\" нет в словаре. Возможно, имелось в виду \"{y}\"."),
     "code": ("Два похожих номера", "Здесь {x}, в другом месте {y}. Отличие в одном месте."),
     "left": ("Что-то не заполнено", "\"{x}\""),
+    "other_part": ("Не о другой ли детали речь?", "В примечании указано {a}. На схеме {b} соединяется с {pin}. {a} соединяется с {to}."),
+    "other_pin": ("Не о другом ли выводе речь?", "{a} соединяется с {to}. {c} больше ни с чем не соединён, как и {b}, а в примечании его нет."),
+    "pin_busy": ("Этот вывод занят", "{a} соединяется с {to}. {b} больше ни с чем не соединены."),
+    "no_part": ("Такой детали на схеме нет", "В примечании назван {x}, но Klade не нашла {x} на схеме."),
+    "other_value": ("На схеме другое значение", "{a} в примечании {x}, а на схеме {y}."),
+    "clash": ("Согласуются ли эти два места?", "В другом месте сказано: \"{x}\""),
     "contents": ("В содержании неверная страница", "\"{item}\" на странице {y}, в содержании указана {x}."),
     "last_year": ("Сумма прошлого года отличается", "{year}: в прошлогоднем отчёте {x}, в новом {y}. Разница {off}."),
     "old_year": ("Остался старый год?", "Предложение такое же, как в прошлом году, и в нём всё ещё {x} год."),
     "row": "Строка", "column": "Период", "what": "Что", "numbers": "Числа", "sentences": "Текст", "off": "Разница",
-    "text": "текст", "fixed": "Исправлено. Было: {before}. Стало: {after}.", "found": "Проверка Klade", "none": "Ничего не найдено.", "wrong": "Ошибки", "look": "Пожалуйста, посмотрите", "where": "Где", "checked": "Что проверено"}
+    "text": "текст", "fixed": "Исправлено. Было: {before}. Стало: {after}.", "found": "Проверка Klade", "none": "Ничего не найдено.", "wrong": "Ошибки", "look": "Пожалуйста, посмотрите", "maybe": "Подсказки ИИ: прочитайте оба места", "where": "Где", "checked": "Что проверено"}
 
 
 def of(words: Words) -> dict:

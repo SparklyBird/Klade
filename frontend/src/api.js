@@ -114,6 +114,7 @@ export const api = {
   unfix: (id) => request(`/jobs/${id}/unfix`, { method: 'POST' }),
   undo: (id) => request(`/jobs/${id}/undo`, { method: 'POST' }),
   chat: (id, body) => request(`/jobs/${id}/chat`, { method: 'POST', json: body }),
+  closer: (id, window) => request(`/jobs/${id}/closer`, { method: 'POST', json: { window } }),
   stopChat: (id) => request(`/jobs/${id}/chat`, { method: 'DELETE' }),
   readLook: (form) => request('/style', { method: 'POST', form }),
   changeLook: (id, form) => request(`/jobs/${id}/look`, { method: 'POST', form }),

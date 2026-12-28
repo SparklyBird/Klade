@@ -12,12 +12,13 @@ from typing import Optional
 
 from . import config, ocr, recent, styles
 from .attach import shelf, smaller
+from .check import clash
 from .check import compare as comparing
 from .check import edit
 from .check import words as wording_of
 from .check.notes import Pages, commented, listing, locate
 from .check.notes import contents as find_contents
-from .check.rules import check
+from .check.rules import Check, check
 from .chat import Editor, Material, Outcome, Refused, Version, ideas, log_line, quoted, unreadable
 from .convert import pieces
 from .content import Document
@@ -101,6 +102,7 @@ class Job:
     fixes: list = field(default_factory=list)     # corrections in the Word file: {"src", "label", "before", "after", "step"}
     drafts: list = field(default_factory=list)    # the Word files before each of them, for "Undo"
     okay: list = field(default_factory=list)      # findings that are right as they are, by their keys
+    doubts: Optional[list] = None   # pairs of places the model says contradict each other, None as long as it has not read the text
     marked: Optional[Path] = None   # the corrected file with comments
     state: Optional[dict] = None    # of a helper: everything it found and the user changed, as plain values
     states: list = field(default_factory=list)    # before each click, for "Undo"
@@ -211,7 +213,7 @@ class JobManager:
                          "formats": {k: {p: f.model_dump(exclude_defaults=True) for p, f in v.items()} for k, v in job.opts.formats.items()}},
                 "helper": {**job.view, "extra": {k: name for k, (_, name) in job.extra.items()}, "helping": helping, "options": job.opts.helper.model_dump()} if job.view is not None and status == "done" else None,
                 "suit": JobManager.suit_view(job), "undo": len(job.states) if job.state is not None else len(job.history), "redo": len(job.future), "chat": chat, "chatting": bool(chat) and chat[-1]["status"] == "working", "words": JobManager.words(job),
-                "audit": job.audit if status == "done" else None, "mode": job.opts.mode, "source": job.source_name, "others": [n for _, _, n in job.others], "need": job.need, "scan": job.scan, "ideas": job.ideas}
+                "audit": {**job.audit, "helping": helping} if job.audit is not None and status == "done" else None, "mode": job.opts.mode, "source": job.source_name, "others": [n for _, _, n in job.others], "need": job.need, "scan": job.scan, "ideas": job.ideas}
 
     @staticmethod
     def suit_view(job: Job) -> Optional[dict]:
@@ -302,13 +304,12 @@ class JobManager:
         if s is not None and s.example:
             files["example" + s.example.suffix] = s.example
         facts = {"options": job.opts.model_dump(mode="json"), "source_name": job.source_name, "text": job.pasted_text, "ext": job.source_ext, "others": others, "scan_note": job.scan_note, "scan": job.scan, "saved_style": job.saved_style,
-                 "fixes": job.fixes, "okay": job.okay, "suit": s and {**{k: getattr(s, k) for k in ("kind", "paper", "look", "example_key", "example_name", "changes", "layout", "live", "text", "names")}, "marks": list(s.marks), "extras": list(s.extras), "columns": [[t, c, v] for (t, c), v in s.columns.items()]},
+                 "fixes": job.fixes, "okay": job.okay, "doubts": job.doubts, "suit": s and {**{k: getattr(s, k) for k in ("kind", "paper", "look", "example_key", "example_name", "changes", "layout", "live", "text", "names")}, "marks": list(s.marks), "extras": list(s.extras), "columns": [[t, c, v] for (t, c), v in s.columns.items()]},
                  "chat": [{**e, "files": [{**f, "id": ""} for f in e.get("files", [])]} for e in job.chat if e["status"] != "working"]}
         if job.state is not None:
             facts["state"] = job.state
         if job.audit is not None:
-            wrong = sum(f["level"] == "wrong" for f in job.audit["findings"])
-            facts["found"] = [wrong, len(job.audit["findings"]) - wrong] if job.opts.mode == "check" or job.audit["years"] else [0, sum(job.audit["all"])]
+            facts["found"] = [sum(f["level"] == level for f in job.audit["findings"]) for level in ("wrong", "look")] if job.opts.mode == "check" or job.audit["years"] else [0, sum(job.audit["all"])]
         cover = job.slides[0] if job.slides else None
         if cover is None and job.sheets:
             try:
@@ -342,7 +343,7 @@ class JobManager:
             return next((p for n, p in here.items() if n.rsplit(".", 1)[0] == name), None)
         opts = JobOptions(**{k: v for k, v in d["options"].items() if k in JobOptions.model_fields})
         job = Job(job_id, workdir, opts, ProviderConfig(), source_path=find("source"), source_ext=d["ext"], source_name=d["source_name"], pasted_text=d["text"], scan=d["scan"], scan_note=d["scan_note"],
-                  others=[(here[name], ext, shown) for name, ext, shown in d["others"]], chat=d["chat"], saved_style=d["saved_style"], okay=d.get("okay") or [])
+                  others=[(here[name], ext, shown) for name, ext, shown in d["others"]], chat=d["chat"], saved_style=d["saved_style"], okay=d.get("okay") or [], doubts=d.get("doubts"))
         if d.get("state") is not None:
             job.state, job.cfg = d["state"], cfg or ProviderConfig()
         if d["fixes"] and find("before"):
@@ -440,13 +441,18 @@ class JobManager:
         checked, say = check(job.read), wording_of.of(job.read.words)
         self._progress(job, "rendering", 0.4, "Looking for the pages")
         pdf = self._pages_of(job, job.source_path, job.source_ext)
+        pages = None
         if pdf is not None:
             pages = Pages(pdf)
-            if job.source_ext != ".pdf" or pages.words:
+            if job.source_ext == ".pdf" and not pages.words:
+                pages = None
+            else:
                 more, n = find_contents(job.read, pages, say)
                 checked.findings = sorted([*checked.findings, *more], key=lambda f: f.level != "wrong")
                 checked.counts["contents"] = n
-                locate(checked.findings, pages)
+        checked.findings += clash.findings(Check(job.read), job.doubts or [])
+        if pages is not None:
+            locate(checked.findings, pages)
         fine, checked.findings = [f for f in checked.findings if f.key in job.okay], [f for f in checked.findings if f.key not in job.okay]
         name = Path(job.source_name).stem if job.source_path else job.read.content.title
         out = job.workdir / f"checked{len(job.drafts)}.docx"
@@ -457,8 +463,8 @@ class JobManager:
             commented(job.source_path, job.workdir, checked.findings, say, out, job.fixes)
         else:
             listing(name, checked, say, out)
-        job.audit = {"findings": [f.view() for f in checked.findings], "counts": {k: v for k, v in checked.counts.items() if v}, "comments": job.source_ext == ".docx" and bool(checked.findings), "pages": pdf is not None, "fixes": job.fixes, "okay": [f.view() for f in fine]}
-        job.version, job.stats = job.version + 1, {"ai_used": False}
+        job.audit = {"findings": [f.view() for f in checked.findings], "counts": {k: v for k, v in checked.counts.items() if v}, "comments": job.source_ext == ".docx" and bool(checked.findings), "pages": pdf is not None, "fixes": job.fixes, "okay": [f.view() for f in fine], "read": job.doubts is not None, "plan": bool(job.read.content.plan), "sentences": any(p.kind in ("text", "bullet") and p.text for p in job.read.content.pieces)}
+        job.version, job.stats = job.version + 1, {"ai_used": job.doubts is not None}
         job.result = {"filename": f"{file_name(name, 'result')} - checked.docx", "size": out.stat().st_size, "kind": "docx", "path": out}
         job.saved, job.marked = None, None
         if job.fixes:                                           # the clean file is what goes on, the comments are for whoever looks through it
@@ -496,6 +502,41 @@ class JobManager:
                 raise UserError("This place is not in the document any more.")
             job.okay = [k for k in job.okay if k != key] + ([] if off else [key])
             self.pool.submit(self._again, job).result()
+
+    def look_closer(self, job: Job, cfg: ProviderConfig):
+        """The model reads the text of a checked file and looks for sentences that contradict each other. Corrections go on meanwhile."""
+        entry = {"text": "", "status": "working", "message": "Waiting for the model", "error": "", "share": 0}
+
+        def work():
+            error = ""
+            try:
+                desk = self._desk(job)
+                job.doubts = self._doubts(job, desk)
+                with job.dressing:
+                    self._again(job)
+                entry["status"] = "done"
+            except Cancelled:
+                entry["status"] = "cancelled"
+            except (UserError, LLMError) as e:
+                error = redact(str(e), [cfg.api_key])
+                entry.update(status="cancelled" if job.stop.is_set() else "error", error="" if job.stop.is_set() else error)
+            except Exception as e:  # noqa: BLE001 - last resort, never leak internals to the UI
+                log.exception("reading of job %s failed", job.id)
+                entry.update(status="error", error=f"Unexpected error ({type(e).__name__}). The file is unchanged.")
+            finally:
+                self._let_go(job)
+        with job.dressing:
+            job.cfg, job.stop, job.desk = cfg, threading.Event(), None                 # a corrected file is another one
+            job.helping = entry
+            self.pool.submit(work)
+
+    @staticmethod
+    def _doubts(job: Job, desk: Desk) -> list:
+        known = tuple(f["quote"] for f in job.audit["findings"] if f["kind"] in ("year", "typo", "rose", "fell"))
+        found = clash.find(Check(job.read), desk.need_model(), {"lv": "Latvian", "ru": "Russian"}.get(desk.lang, "English"), desk.say, desk.stopped, known)
+        if desk.stopped():
+            raise Cancelled()
+        return found
 
     def unfix(self, job: Job):
         """Takes the last correction back."""
@@ -661,7 +702,7 @@ class JobManager:
         if job.chatting:
             job.chat[-1]["message"] = text
         elif job.helping and job.helping["status"] == "working":
-            job.helping["message"] = text
+            job.helping.update(message=text, share=round(share, 3))
         else:
             self._progress(job, "reading", 0.05 + 0.85 * share, text)
 
@@ -740,9 +781,9 @@ class JobManager:
                     else:
                         if job.audit is not None:
                             job.desk = None                     # a corrected file is another one
-                        desk, old = self._desk(job), job.state if job.state is not None else {"okay": list(job.okay)}
+                        desk, old = self._desk(job), job.state if job.state is not None else {"okay": list(job.okay), "doubts": job.doubts}
                         desk.need_model().on_reply = lambda asked, raw: replies.append(raw)
-                        talk_of = talking.of_audit(job.audit) if job.audit is not None else lambda state: HELPERS[job.opts.mode].talk(desk, state)
+                        talk_of = talking.of_audit(job.audit, None if job.opts.mode != "check" else lambda: self._doubts(job, desk)) if job.audit is not None else lambda state: HELPERS[job.opts.mode].talk(desk, state)
                         new, out = talking.run(desk, talk_of, old, text, job.chat[:-1])
                         if job.stop.is_set():
                             raise Cancelled()
@@ -751,7 +792,7 @@ class JobManager:
                             self._put(job, new)
                             job.states = [*job.states[-39:], old]
                         elif new != old:
-                            job.okay = new["okay"]
+                            job.okay, job.doubts = new["okay"], new["doubts"]
                             self._again(job)
                     entry.update(**out, status="done", version=job.version)
             except Cancelled:
@@ -825,6 +866,9 @@ class JobManager:
             job.warnings.append("This is a circuit diagram. Klade follows its lines and lists parts, pins and notes, other words stay in the drawing. Compare what matters with it.")
             if loose := job.read.content.plan.loose:
                 job.warnings.append(f"Only one end of these parts could be followed, so they may be missing beside a pin: {', '.join(loose[:12])}{' …' if len(loose) > 12 else ''}")
+            (seen := Check(job.read)).drawing()
+            if n := len({f.quote for f in seen.out}):
+                job.warnings.append("1 note does not seem to fit the drawing. “Check for mistakes” shows it." if n == 1 else f"{n} notes do not seem to fit the drawing. “Check for mistakes” shows them.")
         elif job.source_ext == ".pdf" and job.read.tables and not job.scan:
             job.warnings.append("A PDF holds no real tables, only lines and text in places. Compare the result with it. The Word file, if you have it, gives a better one.")
         kind = "pdf" if job.opts.output == "pdf" or is_book else "xlsx"

@@ -2,7 +2,8 @@
 hour and needs nobody. Only invented files are used, your own files and settings are not touched and nothing is sent anywhere.
 
     test-everything.bat                                   all of it
-    python tests/everything.py --only model,office        some parts: rules, window, office, model
+    test-everything.bat --only model,office               some parts: rules, window, office, model
+    test-everything.bat --only model --steps contradictions,contract      some steps of the model, a few minutes
 
 The report is test-report.zip. In it: report.txt, what the model wrote, and pictures of some pages."""
 import argparse
@@ -131,7 +132,7 @@ class Desk:
         end = time.time() + limit
         while time.time() < end:
             s = self.client.get(f"/api/jobs/{job_id}").json()
-            busy = ((s.get("helper") or {}).get("helping") or {}).get("status") == "working"
+            busy = any(((s.get(k) or {}).get("helping") or {}).get("status") == "working" for k in ("helper", "audit"))
             if s["status"] not in ("queued", "running") and not s.get("chatting") and not busy and s.get("preview") != "working":
                 return s
             time.sleep(0.1)
@@ -155,6 +156,16 @@ class Desk:
         if r.status_code != 200:
             raise RuntimeError(r.text[:400])
         return self.wait(s["id"])
+
+    def closer(self, s: dict, window="en") -> dict:
+        """The model reads the text of a checked file"""
+        r = self.client.post(f"/api/jobs/{s['id']}/closer", json={"window": window})
+        if r.status_code != 200:
+            raise RuntimeError(r.text[:400])
+        s = self.wait(s["id"])
+        if s["audit"]["helping"]["status"] != "done":
+            raise RuntimeError(s["audit"]["helping"]["error"])
+        return s
 
     def chat(self, s: dict, text: str, slide=None) -> tuple:
         r = self.client.post(f"/api/jobs/{s['id']}/chat", json={"text": text, "slide": slide, "part": "", "files": []})
@@ -301,7 +312,7 @@ def office(r: Report, desk: Desk, folder: Path):
 
 
 # ── the model ────────────────────────────────────────────────────────────────────────────────────
-def model(r: Report, desk: Desk, folder: Path):
+def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
     """What the real model makes of files whose right answers are known."""
     from app import jobs, server, spelling
     from app.llm import build_llm, local
@@ -466,6 +477,27 @@ def model(r: Report, desk: Desk, folder: Path):
             r.expect(e["done"] and len(names(s)) == len(before) + more, f"chat about a workbook: {text}", {**{k: e.get(k) for k in ("done", "failed", "error")}, "sheets": names(s)[len(before):]}, t, soft=True)
         desk.save(s, folder)
 
+    def clashes(t):
+        import circuits
+        import planted
+        for lang, name in (("en", "Contradictions.docx"), ("lv", "Pretrunas.docx"), ("ru", "Противоречия.docx")):
+            t = time.time()
+            desk.files[name] = planted.write(TEMP / name, lang)
+            s = desk.closer(desk.run("check", name), lang)
+            hints = [f for f in s["audit"]["findings"] if f["level"] == "maybe"]
+            found, other = planted.judged(lang, [(f["quote"], f["pair"]["quote"]) for f in hints])
+            r.expect(len(found) >= 4 and len(other) <= 1, f"sentences that contradict each other ({lang}): {len(found)} of {len(planted.REPORTS[lang][4])}, and {len(other)} that do not", {"found": found, "wrong": other, "why": [f["why"] for f in hints]}, t, soft=True)
+        t = time.time()
+        desk.files["Lamp.pdf"] = circuits.remote(TEMP / "Lamp.pdf")
+        s = desk.closer(desk.run("check", "Lamp.pdf"))
+        hints = [(f["quote"], f["pair"]["quote"], f["why"]) for f in s["audit"]["findings"] if f["level"] == "maybe"]
+        r.expect(any("display" in a for a, *_ in hints) and len(hints) < 3, "notes of a circuit diagram that do not fit", hints, t, soft=True)
+        t = time.time()
+        desk.files["Lamp right.pdf"] = circuits.remote(TEMP / "Lamp right.pdf", circuits.RIGHT_NOTES)
+        s = desk.closer(desk.run("check", "Lamp right.pdf"))
+        hints = [(f["quote"], f["pair"]["quote"], f["why"]) for f in s["audit"]["findings"] if f["level"] == "maybe"]
+        r.expect(not hints, "notes of a circuit diagram that do fit", hints, t, soft=True)
+
     def receipts_(t):
         h = desk.run("receipts", *(["Receipt.jpg"] if os.getenv("KLADE_TESSDATA") else []), "Receipts.pdf", "Receipt.pdf")["helper"]
         rows = [(x["date"], x["total"], x["category"]) for x in h["rows"]]
@@ -539,9 +571,10 @@ def model(r: Report, desk: Desk, folder: Path):
             s, e = desk.chat(s, text)
             r.expect(right(s, e), f"chat about invoices: {text}", {k: e.get(k) for k in ("done", "failed", "answer", "error")}, t, soft=True)
 
-    for name, do in (("slides", slides), ("annual report", annual), ("questions", ask), ("invoices", invoices_), ("bank", bank_), ("proofreading", proof), ("translation", translate), ("new files", write), ("a question to a report", concerns), ("private data", hide_), ("dates", dates_), ("workbook chat", looks), ("new sheets from the chat", adds),
+    for name, do in (("slides", slides), ("annual report", annual), ("questions", ask), ("invoices", invoices_), ("bank", bank_), ("proofreading", proof), ("translation", translate), ("new files", write), ("a question to a report", concerns), ("private data", hide_), ("dates", dates_), ("workbook chat", looks), ("new sheets from the chat", adds), ("contradictions", clashes),
                      ("receipts", receipts_), ("accounts", accounts_), ("management report", explain_), ("contract", contract_), ("form", form_), ("file names", names_), ("e-mail", mail_), ("just say it", plan_), ("chat in jobs", talks)):
-        step(name, do)
+        if not steps or name in steps:
+            step(name, do)
     said.close()
     from app import config
     if (log := config.HOME / "chat-log.txt").is_file():
@@ -551,7 +584,9 @@ def model(r: Report, desk: Desk, folder: Path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", default="rules,window,office,model")
-    only = set(ap.parse_args().only.split(","))
+    ap.add_argument("--steps", default="", help="only some steps of the model, for example: contradictions,contract")
+    args = ap.parse_args()
+    only, steps = set(args.only.split(",")), {x.strip() for x in args.steps.split(",") if x.strip()}
     for name in ("httpx", "httpx2", "klade"):
         logging.getLogger(name).setLevel(logging.CRITICAL)
     if sys.platform == "win32":                                 # the computer does not go to sleep in the middle of it
@@ -575,7 +610,7 @@ def main():
     jobs.build_llm = lambda c: Actor()                          # everything but the last part needs no real model
     server._provider = lambda: ProviderConfig(mode="local", model_path="played.gguf")
     if "model" in only:                                         # first, it says the most
-        r.part("With the real model", lambda: model(r, desk, results))
+        r.part("With the real model", lambda: model(r, desk, results, steps))
         jobs.build_llm = lambda c: Actor()
         server._provider = lambda: ProviderConfig(mode="local", model_path="played.gguf")
     if "office" in only:

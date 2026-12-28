@@ -76,7 +76,7 @@ def test_two_versions_and_next_year(client):  # noqa: F811
     parts = files("Annual report 2025 - draft.docx", "Annual report 2025.docx")
     r = client.post("/api/jobs", data={"options": json.dumps({"mode": "compare"})}, files=[("source" if not i else "others", f) for i, f in enumerate(parts)])
     a = wait(client, r.json()["id"])["audit"]
-    assert len([n for n in a["numbers"] if n["x"] != n["z"]]) == 3 and "Three amounts and six sentences are different" in README
+    assert len([n for n in a["numbers"] if n["x"] != n["z"]]) == 3 and len(a["texts"]) == 9 and "Three amounts and nine sentences are different" in README
     doc = Docx(io.BytesIO(got(client, run(client, "next", files("Annual report 2025.docx")))))
     assert doc.paragraphs[0].text == "Annual report 2026" and [c.text for c in doc.tables[1].rows[1].cells] == ["Turnover", "3", "", "286,400"]
 

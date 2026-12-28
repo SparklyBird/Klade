@@ -274,8 +274,8 @@ def run(desk: Desk, talk_of: Callable, state, request: str, earlier: list) -> tu
 
 
 # ── checks and comparisons, which are no helpers ─────────────────────────────────────────────────
-def of_audit(audit: dict) -> Callable:
-    """state: {"okay": [keys]}"""
+def of_audit(audit: dict, look: Callable = None) -> Callable:
+    """state: {"okay": [keys], "doubts": what the model found}. look: reads the text for sentences that contradict each other"""
     found_ = audit["findings"]
     texts = [f"{f['title']} | {f.get('text') or ''}" for f in found_]
 
@@ -283,7 +283,11 @@ def of_audit(audit: dict) -> Callable:
         def right(state, a):
             hits = [i for i in rows_of(told, a) if found_[i].get("key")]
             return {**state, "okay": [*state["okay"], *(k for i in hits if (k := found_[i]["key"]) not in state["okay"])]}, f"Marked as right: {named(told, hits)}"
+
+        def clash(state, a):
+            pairs = look()
+            return {**state, "doubts": pairs}, f"Places that may contradict each other: {len(pairs)}" if pairs else "The AI found no sentences that contradict each other"
         about = f"What changed between two files: {' and '.join(audit['names'])}." if audit.get("names") else "Mistakes found in a report by its own numbers."
-        told = Talk(about, texts, [] if audit.get("names") else [Do("right", "says that findings are right as they are, so they leave the list", {"rows": WORD}, right, '"rows":"2"')])
+        told = Talk(about, texts, [] if audit.get("names") else [Do("right", "says that findings are right as they are, so they leave the list", {"rows": WORD}, right, '"rows":"2"'), *([Do("clash", "reads the whole text and looks for sentences that contradict each other", {}, clash)] if look else [])])
         return told
     return talk_of

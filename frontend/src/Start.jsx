@@ -332,7 +332,7 @@ const GROUPS = [
     name: 'Read and check',
     tone: 'attn',
     jobs: [
-      { id: 'check', name: 'Check for mistakes', text: 'Totals, balance sheet, notes, years and page numbers.', exts: CONVERT_EXTS, many: ['Check for mistakes', 'Every file on its own.'] },
+      { id: 'check', name: 'Check for mistakes', text: 'Totals, notes, years, page numbers, and sentences that contradict each other.', exts: CONVERT_EXTS, many: ['Check for mistakes', 'Every file on its own.'] },
       { id: 'compare', name: 'Compare', text: 'With another file: last year’s report, or an earlier draft.', exts: CONVERT_EXTS, many: ['Compare', 'What changed from one file to the other.'] },
       { id: 'ask', name: 'Ask questions', text: 'Answers with the sentence and the page. Uses AI.', exts: SOURCE_EXTS, many: ['Ask questions', 'About all files together. Uses AI.'] },
       { id: 'dates', name: 'Dates and deadlines', text: 'From contracts and letters into your calendar.', exts: CONVERT_EXTS, many: ['Dates and deadlines', 'From all files into one calendar.'] },

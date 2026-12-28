@@ -37,17 +37,21 @@ A scanned PDF or a photo (`.jpg`, `.png`, `.tif`, `.bmp`, `.webp`) works like an
 
 ## Check for mistakes
 
-No AI takes part. Every finding is a comparison of things the report says itself, or with a dictionary:
+No AI takes part in this list. Every finding is a comparison of things the report says itself, or with a dictionary:
 
 - **Totals** that are not the sum of their rows, also subtotals inside subtotals, and rows that do not add up like the other rows of the same table.
 - **Balance sheet:** assets against liabilities for every year, the profit of the year in the balance sheet and in the profit statement, and the profit carried over from the year before.
 - **Notes:** an amount in a statement has to stand in the note it refers to. Notes that do not exist are found too.
 - **Sentences:** an amount that the tables have for another year, and a number that differs from the tables in one digit.
+- **Rose or fell:** "Turnover fell in 2025", but the table shows growth. Only plain sentences are compared: one item of the tables, this year against the last. What is said about one country, one month or a plan is left alone.
+- **Circuit diagrams:** the notes against the lines, see below.
 - **Pages:** the page numbers of the contents, and "16 pages (from 4 to 16)". The contents are compared with the pages as Word prints them.
 - **Small things:** dates that do not exist, a word twice, something not filled in, two registration numbers that differ in one digit.
 - **Typing mistakes:** words that are not in the dictionary (Latvian, English, Russian) but look like one that is. Names and rare words are left out.
 
 The list shows every finding with its page, and the whole page beside it with the place colored and framed, in a table the whole cells. "Larger" shows it closer. "This is right, leave it out" removes a finding from the list and its comment from the file. It can be brought back. For a Word file the result is your document with a comment at each place, nothing else in it is changed. For other files it is a list in Word. The comments are in Latvian, Russian or English, like the report. Klade cannot know whether a number is true, only whether the numbers agree.
+
+**Read the text.** Sentences can contradict each other without a number: "The company has no loans", and three pages later "The bank loan is repaid every month". Press "Read the text", or write "do any sentences contradict each other?" in the chat. The model gets what speaks about the same thing together, also from far pages and from the tables, and names two places. Klade throws out what cannot be a contradiction, such as two sentences about different years, and lets the model look at every pair once more. What is left stands below the sure findings as "Hints of the AI", with both places side by side. Click one of them to see it on its page. A small model is wrong sometimes and misses some, so read both places yourself. "This is right, leave it out" works here too, and a hint goes away by itself when one of its sentences is corrected. It takes a while, Klade shows which part is being read. It runs only when you ask for it. With a cloud API key the text of the document is sent.
 
 **Correct it there.** Open a finding, type the right number and press "Correct in the Word file". The result is a copy of your document with that number changed and everything else as it was. The check runs again at once, so you see whether it agrees now. A number is written like the old one: `915` over `(3 450)` becomes `(915)`. Undo takes a correction back, and "With comments" gives the corrected file with the remaining findings. Where one number would make a sum right Klade offers it. It cannot know which number is the wrong one, so look at the original. This works for `.docx` files.
 
@@ -84,6 +88,8 @@ Drop a Word file, or a PDF, PowerPoint, HTML, Markdown or text file. Excel and C
 "Take the new sheets away" and Undo remove them. They keep their place when you choose another look. For anything else that is new, like a letter or a summary, a button opens **Write a new file** with the same document and the same words.
 
 **Circuit diagrams.** A PDF with a circuit diagram becomes a workbook with four sheets: the title and the notes of the drawing (**Notes**), a list of all parts with their values, every IC as a box with its pins on both sides and what each of them is connected to, and a list of all pins that can be filtered. Klade follows the drawn lines itself: wires, junction dots, supply and ground signs, names on wires, also from page to page. Lines that only cross are not connected. The model has no part in it. Drawings of EasyEDA are read nearly completely, those of KiCad and other programs with more gaps. Where the drawing is not clear, for example two names on one wire, the pin says so and nothing is guessed. When a resistor or a switch could be followed on one side only, Klade names it above the preview. Single words that belong to no part stay in the drawing. A scan or a photo of a diagram has no lines to follow. Check what matters against the drawing before you solder. **Ask questions** knows the connections too: "What is pin 13 of U5 connected to?"
+
+"Check for mistakes" reads the notes of such a drawing and compares them with the lines. Without AI it finds a part that is not in the drawing, a value that differs ("R1 is 22k"), one pin of a list that is in use while the others are free, and a note that names the wrong part for something with a usual name: reset, boot, input current limit, charge current, output voltage, charge status. "R3 sets the charge current" is wrong when the pin ICHG goes to R2. Both places are marked on the page, the note and the part. "Read the text" gives the other notes to the model, each with the connections of the parts it names. The workbook says above its preview when notes do not fit.
 
 **What is sent.** With a cloud API key the chat sends your request, the names of the tables and the column headings, not the cells and not the text. For a circuit diagram the names of its parts go along. Only a wish for a new table sends the text of the document, because the model has to read it.
 

@@ -4200,6 +4200,69 @@ p {
   outline-offset: 0;
 }
 
+/* the AI has read the text, too: what it suggests stands by itself, with both places side by side */
+.closer {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 12px 14px 14px;
+  border: 1px dashed var(--rule);
+  border-radius: 4px;
+}
+
+.closer h3,
+.closer p {
+  margin: 0;
+}
+
+.closer h3 {
+  font-size: 16px;
+}
+
+.closer p {
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.closer .bar {
+  width: 100%;
+}
+
+.check-maybe {
+  margin: 22px 0 8px;
+  font-size: 16px;
+}
+
+.clash {
+  --level: var(--link);
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.clash > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.clash[data-level='look'] {
+  --level: var(--attn);
+}
+
+.check-list li .clash button {
+  --level: inherit;
+  align-content: space-between;
+  padding: 9px 11px;
+}
+
 .check-none {
   margin: 0 0 12px;
   font-size: 18px;
@@ -4287,6 +4350,10 @@ p {
 
 .check-mark[data-level='wrong'] {
   --level: #c4372b;
+}
+
+.check-mark[data-level='maybe'] {
+  --level: #2f6fb0;
 }
 
 .check-mark[data-on] {

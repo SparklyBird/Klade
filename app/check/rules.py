@@ -14,7 +14,7 @@ from ..convert.values import shown
 from . import words as W
 from .words import EN
 
-WRONG, LOOK = "wrong", "look"                   # a mistake for sure, or something a person has to decide
+WRONG, LOOK, MAYBE = "wrong", "look", "maybe"   # a mistake for sure, something a person has to decide, a hint of the model
 
 
 @dataclass
@@ -32,16 +32,18 @@ class Finding:
     spots: list = field(default_factory=list)   # what could be corrected in the Word file, see edit.fill
     sure: bool = False                          # another table has the same total, so one of the rows is wrong
     values: dict = field(default_factory=dict)  # what the sentence is filled with
+    pair: Optional[dict] = None                 # the other place, when a finding is about two: {"quote", "place", "src", "page", "mark", "box"}
+    why: str = ""                               # what the model says about them
 
     @property
     def key(self) -> str:
         """The same finding when the file is checked again."""
-        return hashlib.sha1(f"{self.kind}|{self.quote}|{self.detail}".encode()).hexdigest()[:16]
+        return hashlib.sha1(f"{self.kind}|{self.quote}|{self.pair['quote'] if self.pair else self.detail}".encode()).hexdigest()[:16]
 
     def view(self) -> dict:
         """For the window, in English: it translates every text itself. title and detail are in the language of the report."""
         title, detail = EN[self.kind]
-        return {**{k: v for k, v in asdict(self).items() if k not in ("src", "mark", "values")}, "title": title, "detail": detail.format(**self.values), "key": self.key}
+        return {**{k: v for k, v in asdict(self).items() if k not in ("src", "mark", "values", "pair")}, "pair": self.pair and {k: self.pair[k] for k in ("quote", "place", "page", "box")}, "title": title, "detail": detail.format(**self.values), "key": self.key}
 
 
 @dataclass
@@ -65,6 +67,7 @@ _DATE = re.compile(r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.((?:19|20)\d\d)(?!\d)")
 _START = re.compile(r"sāk|begin|start|opening|начал|anfang|salīdz|compar|\bthan\b|\bpret\b|сравн|\bчем\b|vergl", re.I)          # the year may belong to something else
 _SHEETS = re.compile(r"(?:uz|на|on)\s+(\d{1,3})\s+(?:lap\w+|страниц\w*|pages)\s*\(\s*(?:no|с|from|pages?)?\s*(\d{1,3})\.?\s*(?:līdz|по|to|[-–])\s*(\d{1,3})", re.I)
 _LEFT = re.compile(r"\bX{3,}\b|\bTODO\b|\?{3,}|\[\s*(?:\.{2,}|…|_{2,}|aizpildīt|fill in|заполнить)\s*\]|lorem ipsum", re.I)
+SENTENCES = re.compile(r"(?<=[^\W\d]{3}[.!?])\s+(?=[^\W\d_a-zа-яāčēģīķļņšūž])")
 _TWICE = re.compile(r"(?<![\w-])([^\W\d_]{2,}) \1(?![\w-])")
 
 
@@ -118,10 +121,10 @@ class Check:
         cell = t.body[r][c] or next((x for x in t.body[r] if x is not None and x.text), None)
         return cell.src if cell is not None else -1
 
-    def add(self, level, kind, place="", quote="", src=-1, page=None, mark="", spots=(), sure=False, **values):
+    def add(self, level, kind, place="", quote="", src=-1, page=None, mark="", spots=(), sure=False, pair=None, **values):
         title, detail = self.say[kind]
-        f = Finding(level, kind, title, detail.format(**values), " ".join(place.split())[:120], " ".join(quote.split())[:300], src, page, mark or quote, spots=[s for s in spots if s and s["src"] >= 0], sure=bool(sure), values=values)
-        if not any((g.kind, g.detail, g.place) == (f.kind, f.detail, f.place) for g in self.out):
+        f = Finding(level, kind, title, detail.format(**values), " ".join(place.split())[:120], " ".join(quote.split())[:300], src, page, mark or quote, spots=[s for s in spots if s and s["src"] >= 0], sure=bool(sure), values=values, pair=pair or None)
+        if not any((g.kind, g.detail, g.place) == (f.kind, f.detail, f.place) and (g.quote == f.quote or kind not in ("rose", "fell")) for g in self.out):
             self.out.append(f)
 
     def elsewhere(self, t, c, amount) -> bool:
@@ -308,7 +311,7 @@ class Check:
                 heading = p.text
             if p.kind not in ("text", "bullet"):
                 continue
-            for part in re.split(r"(?<=[^\W\d]{3}[.!?])\s+(?=[^\W\d_a-zа-яāčēģīķļņšūž])", p.text):
+            for part in SENTENCES.split(p.text):
                 years, alone = {int(y) for y in _YEAR.findall(part)}, len(list(_AMOUNT.finditer(_YEAR.sub("", part)))) == 1
                 for m in _AMOUNT.finditer(part):
                     key = _digits(m[0])
@@ -323,6 +326,22 @@ class Check:
                         near = sorted(k for k in plain if _one_off(key, k) and len(k.rstrip("0")) >= 5)
                         if len(near) == 1:
                             self.add(LOOK, "typo", heading, part, p.src, p.page, spots=[self.words_at(p, part, m[0], self.show(float(near[0])))], x=m[0], y=self.show(float(near[0])))
+
+    def ways_agree(self):
+        """A sentence says that something fell, and the tables show that it rose."""
+        from .ways import Ways, other_way
+        ways, heading = Ways(self), ""
+        for p in self.content.pieces if ways.items else ():
+            if p.kind in ("heading", "title"):
+                heading = p.text
+            if p.kind not in ("text", "bullet"):
+                continue
+            for part in SENTENCES.split(p.text):
+                seen, wrong = ways.of(part)
+                if seen:
+                    self.count("ways", seen)
+                for sure, up, word, x in wrong:
+                    self.add(WRONG if sure else LOOK, "rose" if up else "fell", heading, part, p.src, p.page, spots=[self.words_at(p, part, word, other_way(word))], item=x["name"], a=ways.last, x=x["show"](x["before"]), b=ways.year, y=x["show"](x["now"]))
 
     def small_things(self):
         codes, heading = {}, ""
@@ -379,8 +398,14 @@ class Check:
                     best = spelling.like(w, spelling.likeliest(ideas, said))
                     self.add(LOOK, "spelling", heading, text, src, page, spots=[self.words_at(src, text, w, best)], x=w, y=best)
 
+    def drawing(self):
+        """The notes of a circuit diagram against its lines."""
+        if self.content.plan:
+            from .drawing import compare
+            compare(self)
+
     def run(self) -> Checked:
-        for rule in (self.totals, self.rows, self.balance, self.statements_agree, self.carried_over, self.notes_agree, self.text_agrees, self.small_things, self.typing):
+        for rule in (self.drawing, self.totals, self.rows, self.balance, self.statements_agree, self.carried_over, self.notes_agree, self.text_agrees, self.ways_agree, self.small_things, self.typing):
             rule()
         self.out.sort(key=lambda f: f.level != WRONG)
         return Checked(self.out, self.counts)

@@ -39,7 +39,7 @@ const MODES = [
 const LEDE = {
   summarize: 'Turns a long report into slides. Every bullet is matched to a quote in your report.',
   restyle: 'Moves a document into the look of another file. No AI is used.',
-  check: 'Finds totals, amounts, years and page numbers that do not agree with each other. No AI is used.',
+  check: 'Finds totals, amounts, years and page numbers that do not agree with each other. On request the AI reads the text for contradictions, too.',
   compare: 'Finds what changed between two files, and whether last year’s amounts are the same in both. No AI is used.',
   convert: 'Turns Word, scans and photos into Excel, and all of them into PDF. This works without AI, on this computer.',
 }
@@ -268,7 +268,7 @@ export default function App() {
 
   /* ---- polling ------------------------------------------------------------------------------- */
   // the slide pictures come a little after the file itself
-  const liveId = isLive(job) || (job && (job.preview === 'working' || job.chatting || (job.helper && job.helper.helping && job.helper.helping.status === 'working'))) ? job.id : null
+  const liveId = isLive(job) || (job && (job.preview === 'working' || job.chatting || [job.helper, job.audit].some((x) => x && x.helping && x.helping.status === 'working'))) ? job.id : null
   useEffect(() => {
     if (!liveId) return undefined
     let stop = false
@@ -627,6 +627,7 @@ export default function App() {
         follow: opts.follow,
         formats: opts.formats,
         joined: more.length > 0 && joined,
+        helper: { window: language() }, // what the AI says about a file is said in the language of the window
         ...wordy,
       }),
     )
@@ -1076,7 +1077,7 @@ export default function App() {
           ) : comparing ? (
             <CompareView job={job} onReset={reset} onCancel={cancel} onRetry={() => generate()} onSwap={swapFiles} />
           ) : checking ? (
-            <CheckView job={job} onJob={setJob} onReset={reset} onCancel={cancel} onRetry={() => generate()} />
+            <CheckView job={job} onJob={setJob} onReset={reset} onCancel={cancel} onRetry={() => generate()} ready={engine.ready} cloud={engine.ready && settings.mode !== 'local' ? engine.label : ''} onOpenSettings={() => setSettingsOpen(true)} />
           ) : sewn ? (
             <>
             <SlimSuit

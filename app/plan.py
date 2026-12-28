@@ -38,7 +38,7 @@ JOBS = {
     "excel": _job("turns a document into an Excel workbook", ANY - BOOK, ".xlsx", r"\bexcel\b|\bxlsx?\b|эксель"),
     "pdf": _job("turns a file into a PDF", ANY, ".pdf", r"\bpdf\b|пдф"),
     "summarize": _job("makes slides (PowerPoint) from a report", READS, ".pptx", r"\bslides?\b|presentation|power ?point|pptx|prezentācij|slaid|презентац|слайд"),
-    "check": _job("looks for wrong totals and contradictions in a report", ANY, ".docx", r"(?:check|audit|find)[^.]{0,40}(?:mistake|error|total|sum)|(?:pārbaud|atrod)\w*[^.]{0,40}(?:kļūd|summ)|провер\w*[^.]{0,40}(?:ошиб|сумм)|найди ошибки", most=1),
+    "check": _job("looks for wrong totals and amounts in a report. For sentences that contradict each other say so in wish", ANY, ".docx", r"contradict|pretrun|противореч|(?:check|audit|find)[^.]{0,40}(?:mistake|error|total|sum)|(?:pārbaud|atrod)\w*[^.]{0,40}(?:kļūd|summ)|провер\w*[^.]{0,40}(?:ошиб|сумм)|найди ошибки", most=1),
     "compare": _job("shows what changed between two files", ANY, ".xlsx", r"compar|differen\w+ between|salīdzin|atšķirīb|сравн|различи", 2, 2),
     "match": _job("matches two lists row by row, by number and amount", ANY, ".xlsx", r"match[^.]{0,20}lists?|reconcil|saskaņo\w*[^.]{0,20}(?:sarakst|kontu)|сверк|сверь", 1, 2),
     "pages": _job("joins, splits, turns, removes or reorders PDF pages. Say in wish what to do", {".pdf"} | set(config.PICTURES), ".pdf", r"(?:join|merge|combine|split|rotate|turn|remove|delete|reorder)[^.]{0,30}(?:pages?|pdfs?)|(?:apvieno|sadal|pagriez|izņem|izdzēs)\w*[^.]{0,30}(?:lap|pdf)|(?:объедин|раздел|поверн|удал)\w*[^.]{0,30}(?:страниц|pdf)"),
@@ -60,8 +60,8 @@ JOBS = {
     "mail": _job("sums an e-mail up and drafts an answer. What the answer should say goes into wish", MAIL, "", r"\breply\b|\banswer (?:this|the|to)|e-?mail|atbild\w*|e-?past|ответь|ответ на|письмо", most=1),
 }
 LAST = {"ask", "names", "mail", "dates", "bill"}               # nothing can follow, their result is no document
-WISHES = {"hide", "translate", "proof", "excel", "pdf", "pages", "dates", "contract", "explain", "next", "ask", "write", "letters", "form", "bill", "invoices", "receipts", "bank", "accounts", "paid", "names", "mail", "match", "summarize"}         # a chat carries out what is left of the sentence
 _THEN = re.compile(r"\s*(?:[,;.]\s*)?(?:\band then\b|\bafter that\b|\bthen\b|\bun (?:tad|pēc tam)\b|\bpēc tam\b|\btad\b|\bи (?:потом|затем)\b|\bпотом\b|\bзатем\b)\s*|\s*;\s*|\s*[,.]\s+(?=[^\W\d_])|\s+(?:and|un|и)\s+", re.I)
+_CLASH = re.compile(r"contradict|pretrun|противореч", re.I)
 _BUT = re.compile(r"\bbut\b|except|without|\bonly\b|\bnot\b|leave|keep|with (?:a|the)|\bbet\b|izņemot|\bbez\b|\btikai\b|atstāj|кроме|только|\bбез\b|\bно\b|оставь|\d", re.I)
 
 SYSTEM = """You plan which jobs of an office program do what the user wants. The program carries them out one after the other.
@@ -103,7 +103,7 @@ def by_words(text: str, exts: list) -> list:
         language = _language(part)
         if found[0] == "translate" and not language:
             return []
-        out.append(step(found[0], language=language if found[0] in ("translate", "summarize") else ""))
+        out.append(step(found[0], part if found[0] == "check" and _CLASH.search(part) else "", language=language if found[0] in ("translate", "summarize") else ""))
     return out if 0 < len(out) <= MOST else []
 
 

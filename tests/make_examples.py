@@ -110,7 +110,7 @@ class File:
 
 
 def report(final: bool):
-    """final: with five mistakes. The draft differs in some amounts and sentences."""
+    """final: with six mistakes, and two places that contradict others. The draft differs in some amounts and sentences."""
     boats = 412 if final else 398
     f = File("Annual report 2025")
     f.add("Blue Harbour Ltd rents out boats and berths in the invented town of Northport.",
@@ -127,6 +127,7 @@ def report(final: bool):
           "# 2. Trade receivables", [["EUR", "31.12.2025", "31.12.2024"], ["Customers", 19_380 if final else 19_830, 16_160], ["Prepaid costs", 1_600, 1_500], ["Total", 20_980 if final else 21_430, 17_660]],
           "# 3. Turnover", [["EUR", "2025", "2024"], ["Rent of boats", 210_600, 187_900], ["Berths", 75_800, 63_900], ["Total", 286_400, 251_800]],
           "# Other information", "On average 6 people worked for the company in 2025." if final else "On average 5 people worked for the company in 2025.",
+          *(["Selling expenses fell in 2025.", "All 8 employees live in Northport.", "The company has no loans."] if final else []),
           "The accounts were aproved by the board on 31.02.2026." if final else "The accounts were approved by the board on 27.02.2026.")
     f.save("Annual report 2025.docx" if final else "Annual report 2025 - draft.docx")
 

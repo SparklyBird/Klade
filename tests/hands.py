@@ -21,7 +21,7 @@ class Hands:
         end, s = time.time() + seconds, {}
         while time.time() < end:
             s = self.state()
-            busy = ((s.get("helper") or {}).get("helping") or {}).get("status") == "working"
+            busy = any(((s.get(k) or {}).get("helping") or {}).get("status") == "working" for k in ("helper", "audit"))
             if s.get("status") in ("done", "error", "cancelled") and not s.get("chatting") and not busy and s.get("preview") != "working" and right(s):
                 self.rest(900)                                  # the window asks every 0.7 seconds
                 return s
@@ -413,6 +413,36 @@ class Hands:
         for n in (1, 0):
             if self.page.locator(".check-page .page-bar .icon-btn").nth(n).is_enabled():
                 self.click(".check-page .page-bar .icon-btn", n)
+
+    def do_contradictions(self):
+        self.go("check", "Contradictions.docx")
+        self.page.wait_for_selector(".check-list", timeout=90_000)
+        self.must(not self.page.locator(".clash").count(), "nobody reads the text without being asked")
+        self.click(".closer .btn", 0, 700)
+        s = self.until(lambda s: s["audit"] and s["audit"]["read"], "the AI reads the text")
+        hints = [f for f in s["audit"]["findings"] if f["level"] == "maybe"]
+        self.must(len(hints) >= 3 and self.page.locator(".clash").count() == len(hints), "places that contradict each other")
+        for n in (0, 1):                                        # both places of a pair can be looked up
+            self.click(".clash button", n, 900)
+            self.must(self.page.locator(".clash button").nth(n).get_attribute("aria-pressed") == "true" and self.page.locator(".check-mark[data-on]").count() == 1, f"place {n + 1} of a pair is marked")
+        self.see("check, contradictions")
+        self.big()
+        self.click(".check-okay", 0, 700)
+        self.until(lambda s: len([f for f in s["audit"]["findings"] if f["level"] == "maybe"]) == len(hints) - 1, "a hint is left out")
+        self.click(".clash button", 0, 500)
+        field = self.page.locator(".fix textarea").first
+        self.must("no loans" in field.input_value(), "the sentence can be corrected")
+        field.fill("The company has one loan.")
+        self.click(".fix button[type=submit]", 0, 700)
+        s = self.until(lambda s: s["audit"].get("fixes"), "a sentence is corrected")
+        self.must(not any(f["level"] == "maybe" for f in s["audit"]["findings"]), "and disagrees no more")
+        self.go("check", "Lamp.pdf")
+        self.page.wait_for_selector(".clash", timeout=90_000)
+        self.click(".clash button", 1, 900)
+        self.must(self.page.locator(".check-mark[data-on]").count() == 1, "the part is marked in the drawing")
+        self.click(".closer .btn", 0, 700)
+        self.until(lambda s: s["audit"] and any(f["level"] == "maybe" for f in s["audit"]["findings"]), "the AI reads the other notes")
+        self.see("check, a circuit diagram")
 
     def do_compare(self):
         self.go("compare", "Report draft.docx", "Report.docx")

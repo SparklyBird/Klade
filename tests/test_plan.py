@@ -33,9 +33,15 @@ def files(tmp_path_factory):
     ("hide the names, but leave Anna Miller", [".docx"], []),           # this needs the model
     ("translate it", [".docx"], []),
     ("do something nice", [".docx"], []),
+    ("find sentences that contradict each other", [".docx"], ["check"]),
+    ("atrodi pretrunas un uztaisi PDF", [".docx"], ["check", "pdf"]),
 ])
 def test_short_wishes_need_no_model(text, exts, jobs):
     assert [s["job"] + (f":{s['language']}" if s["language"] else "") for s in plan.by_words(text, exts)] == jobs
+
+
+def test_a_check_is_told_to_read_the_text():
+    assert [s["wish"] for s in plan.by_words("find mistakes", [".docx"]) + plan.by_words("найди противоречия", [".docx"])] == ["", "найди противоречия"]
 
 
 def test_what_can_follow():

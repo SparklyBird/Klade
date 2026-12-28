@@ -47,19 +47,24 @@ Drop a PowerPoint file of your company beside the report, and the slides get its
 
 ### Mistakes in an annual report
 
-Drop `Annual report 2025.docx` and choose **Check for mistakes**. It has five mistakes on purpose, and no AI is needed to find them:
+Drop `Annual report 2025.docx` and choose **Check for mistakes**. It has six mistakes on purpose, and no AI is needed to find them:
 
 | Klade says | Why |
 |---|---|
 | A total does not add up | The rows above *Total current assets* give 77,450, the report says 74,750 |
 | A total does not add up | *Total assets* is wrong because of it |
 | An amount differs from its note | *Trade receivables* are 21,430 in the balance sheet and 20,980 in note 2 |
+| It did not fall | The text says "Selling expenses fell in 2025.", the table has 20,700 for 2024 and 24,100 for 2025 |
 | This date does not exist | 31.02.2026 |
 | A typing mistake? | "aproved", maybe "approved" |
 
 ![Mistakes in an annual report](docs/check.png)
 
 Type the right number and press **Correct in the Word file**. You get a copy with only that number changed, or your document with a comment at every place.
+
+**Read the text** asks the model for what no rule can find: sentences that contradict each other. The example has "The company has no loans." beside loans of 38,000 in the balance sheet, and "All 8 employees live in Northport." beside "On average 6 people worked for the company". Klade shows both places side by side, in a list of their own, because a model is wrong sometimes:
+
+![Two places that contradict each other](docs/contradictions.png)
 
 ### Why the profit changed
 
@@ -101,6 +106,8 @@ It reads circuit diagrams too. Drop `Door sensor.pdf` and choose **Excel**. The 
 ![Pins of a circuit diagram](docs/pins.png)
 
 Klade follows the lines of the drawing itself, from pin to pin and from page to page, so nothing about the pins is guessed. A pin that cannot be followed is marked. This needs a PDF with drawn lines, as EasyEDA or KiCad save it, not a scan. For other parts write in the chat: "the pins of J1 and J2 too".
+
+**Check for mistakes** compares the notes of a drawing with its lines: "SW1 is the reset button", but the pin RST goes to SW2. "R1 is 22k", but the drawing has 10k. That needs no AI either. **Read the text** lets the model compare the other notes.
 
 ### Typing mistakes
 
@@ -149,7 +156,7 @@ These three need no AI. For the others the model proposes one. You confirm, and 
 
 ### What changed since the draft
 
-Drop `Annual report 2025 - draft.docx` and `Annual report 2025.docx` and choose **Compare**. Three amounts and six sentences are different.
+Drop `Annual report 2025 - draft.docx` and `Annual report 2025.docx` and choose **Compare**. Three amounts and nine sentences are different.
 
 ![Two versions side by side](docs/compare.png)
 
@@ -300,7 +307,7 @@ cd frontend && npm install && npm run build         # only after UI changes
 | `window` | Opens every page in three languages, 12 themes and five window sizes. Looks for things that stick out, words that are cut off, weak contrast, missing translations, and buttons that were there before and are gone. Then presses the buttons and checks what they did: change a slide, undo, present, stop a job. In the end it clicks 600 times at random |
 | `rules` | All other tests, with new random reports, lists and invoices each time |
 
-`test-everything.bat --only office` runs one part. "LOOK" in the list means that the model answered differently than expected, which can still be right.
+`test-everything.bat --only office` runs one part, `test-everything.bat --only model --steps contradictions` one step with your model. "LOOK" in the list means that the model answered differently than expected, which can still be right.
 
 `tests/test_everything.py` gives every job every kind of file, about 80 of them: damaged, locked, renamed, empty, huge. It also plays a model that answers nonsense or stops in the middle. A longer run: set `KLADE_ALL=1` and `KLADE_SEEDS=100`. `KLADE_FIRST` is the number of the first random file, so a failure can be repeated.
 
