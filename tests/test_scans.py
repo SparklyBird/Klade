@@ -1,11 +1,13 @@
 """Tables without lines, scans, photos, two files side by side, several files at once and saved styles. All names and numbers
 are invented. Reading real scans needs the language files; set KLADE_TESSDATA to their folder to run those tests too."""
+import hashlib
 import io
 import json
 import os
 import random
 import shutil
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +27,7 @@ from app.convert.suit import Read
 from app.readers import columns
 from app.readers.pdf import _over_pages, read_pdf
 from app.server import app
+from app.util import UserError
 from prints import Print
 
 TESSDATA = os.getenv("KLADE_TESSDATA", "")
@@ -215,9 +218,36 @@ def test_a_broken_download_is_not_used(monkeypatch):
         def raise_for_status(self): pass
         def iter_bytes(self, n): yield b"something else"
     monkeypatch.setattr(ocr.httpx, "stream", lambda *a, **k: Answer())
+    monkeypatch.setattr(ocr.time, "sleep", lambda s: None)
     with pytest.raises(Exception, match="not complete"):
         ocr.download()
     assert not ocr.ready() and not list(ocr.folder().glob("*"))
+
+
+@pytest.mark.parametrize("answers, tries, works", [([503, 503, 200], 3, True), ([200], 1, True), ([503] * 9, 4, False), ([404] * 9, 1, False), (["offline"] * 9, 1, False), (["cut", 200], 2, True)])
+def test_a_busy_server_is_asked_again(monkeypatch, tmp_path, answers, tries, works):
+    asked, data = [], b"language" * 1000
+
+    @contextmanager
+    def stream(method, url, **k):
+        what = answers[len(asked)]
+        asked.append(url)
+        if what == "offline":
+            raise ocr.httpx.ConnectError("no internet")
+        yield ocr.httpx.Response(200 if what == "cut" else what, content=data[:50] if what == "cut" else data, request=ocr.httpx.Request(method, url))
+    monkeypatch.setattr(ocr.httpx, "stream", stream)
+    monkeypatch.setattr(ocr.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ocr, "folder", lambda: tmp_path / "t")
+    monkeypatch.setattr(ocr, "FILES", {"eng": (hashlib.sha256(data).hexdigest(), len(data))})
+    shares = []
+    if works:
+        ocr.download(shares.append)
+        assert ocr.ready() and shares[-1] == 1
+    else:
+        with pytest.raises(UserError, match="The download did not work"):
+            ocr.download()
+        assert not list((tmp_path / "t").glob("*"))
+    assert len(asked) == tries
 
 
 @pytest.fixture

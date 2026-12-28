@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import sys
+import time
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -26,6 +27,7 @@ FILES = {"lav": ("fc5b602bc21987e09468f9ec5baaef1d1a29e26eb334545531294a0af9407c
          "rus": ("b617eb6830ffabaaa795dd87ea7fd251adfe9cf0efe05eb9a2e8128b7728d6b6", 15_301_764)}
 MEGABYTES = round(sum(size for _, size in FILES.values()) / 1e6)
 ALL = "+".join(FILES)
+WAITS = 1, 4, 10                                # seconds before the next try, when the server is too busy for a moment
 WIDE = 2500                                     # pixels across a page: 300 dpi of A4
 
 
@@ -50,22 +52,29 @@ def download(progress: Callable[[float], None] = lambda share: None):
         if target.is_file() and target.stat().st_size == size:
             done += size
             continue
-        part = target.with_suffix(".part")
-        try:
-            seen = hashlib.sha256()
-            with httpx.stream("GET", SOURCE.format(name), follow_redirects=True, timeout=60) as r, open(part, "wb") as f:
-                r.raise_for_status()
-                for piece in r.iter_bytes(1 << 18):
-                    f.write(piece)
-                    seen.update(piece)
-                    done += len(piece)
-                    progress(done / total)
-            if seen.hexdigest() != sha256:
-                raise OSError("the file is not complete")
-            part.replace(target)
-        except (httpx.HTTPError, OSError) as e:
-            part.unlink(missing_ok=True)
-            raise UserError(f"The download did not work: {e}") from None
+        part, before = target.with_suffix(".part"), done
+        for wait in (*WAITS, None):
+            done = before
+            try:
+                seen = hashlib.sha256()
+                with httpx.stream("GET", SOURCE.format(name), follow_redirects=True, timeout=60) as r, open(part, "wb") as f:
+                    r.raise_for_status()
+                    for piece in r.iter_bytes(1 << 18):
+                        f.write(piece)
+                        seen.update(piece)
+                        done += len(piece)
+                        progress(min(1, done / total))
+                if seen.hexdigest() != sha256:
+                    raise httpx.ReadError("the file is not complete")
+                part.replace(target)
+                break
+            except (httpx.HTTPError, OSError) as e:
+                part.unlink(missing_ok=True)
+                busy = e.response.status_code in (408, 429) or e.response.status_code >= 500 if isinstance(e, httpx.HTTPStatusError) else isinstance(e, httpx.TransportError) and not isinstance(e, httpx.ConnectError)
+                if wait is None or not busy:                    # without internet it does not help to try again
+                    raise UserError(f"The download did not work: {e}") from None
+                log.warning("text recognition: %s, next try in %s s", e, wait)
+                time.sleep(wait)
 
 
 def is_scan(path: Path, ext: str) -> bool:

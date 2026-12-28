@@ -1,6 +1,7 @@
 """Corrections from the check, and files that open again after Klade was closed."""
 import io
 import json
+import threading
 import time
 
 import pytest
@@ -130,6 +131,25 @@ def test_all_kinds_of_files_open_again(tmp_path):
         assert [again[k] for k in ("mode", "suit", "audit")] == [job[k] for k in ("mode", "suit", "audit")] and again["result"]["filename"] == job["result"]["filename"]
         assert len(download(again)) > 1000
     assert client.delete("/api/recent").status_code == 200 and client.get("/api/recent").json() == [] and not list(recent.folder().glob("*/*"))
+
+
+def test_the_last_change_is_kept_when_the_file_is_closed_at_once(tmp_path):
+    """The list of last files is written after the pages are drawn. Who closes the file before that must not lose the last change."""
+    client.delete("/api/recent")
+    annual_report.build().save(tmp_path / "a.docx")
+    job = run([("Report.docx", (tmp_path / "a.docx").read_bytes())], mode="check")
+    spot = next(s for f in job["audit"]["findings"] for s in f["spots"])
+    busy = threading.Event()
+    manager.painter.submit(busy.wait, 60)                       # another file is being drawn
+    try:
+        fixed = client.post(f"/api/jobs/{job['id']}/fix", json={"changes": [{"src": spot["src"], "text": "1"}]}).json()
+        assert fixed["audit"] != job["audit"] and manager.delete(job["id"])
+        client.post(f"/api/recent/{job['id']}")
+    finally:
+        busy.set()
+    assert wait(job["id"])["audit"] == fixed["audit"]
+    manager.painter.submit(int).result()                        # what was still waiting for the closed one does not touch the new one
+    assert recent.load_files(job["id"])["fixes"]
 
 
 def test_only_the_last_files_are_kept(tmp_path, monkeypatch):

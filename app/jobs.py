@@ -107,6 +107,7 @@ class Job:
     extra: dict = field(default_factory=dict)     # other files to download: {"clean": (path, name)}
     big: dict = field(default_factory=dict)       # {"version", "pictures"}: sharp pictures for the whole screen
     version: int = 0
+    due: bool = False               # there is something new that is not in the list of last files yet
     cancel: threading.Event = field(default_factory=threading.Event)
     dressing: threading.Lock = field(default_factory=threading.Lock)     # one change of look at a time
 
@@ -121,7 +122,7 @@ class JobManager:
         self.lock = threading.Lock()
         self.pool = ThreadPoolExecutor(max_workers=config.MAX_PARALLEL_JOBS)
         self.painter = ThreadPoolExecutor(max_workers=1)
-        self.keeping = threading.Lock()
+        self.keeping = threading.RLock()                        # a job is not cleared away while it is copied for the last files
 
     def new_workdir(self) -> Path:
         return Path(tempfile.mkdtemp(prefix="klade_"))
@@ -146,13 +147,20 @@ class JobManager:
         return True
 
     def delete(self, job_id: str) -> bool:
-        with self.lock:
-            job = self.jobs.pop(job_id, None)
-        if not job:
-            return False
-        job.cancel.set()
-        job.stop.set()
-        shutil.rmtree(job.workdir, ignore_errors=True)
+        with self.keeping:
+            job = self.jobs.get(job_id)
+            if job and job.due:                                 # closed a moment after the last change
+                try:
+                    self.keep(job)
+                except Exception:  # noqa: BLE001 - it is closed all the same
+                    log.exception("job %s could not be kept", job.id)
+            with self.lock:
+                job = self.jobs.pop(job_id, None)
+            if not job:
+                return False
+            job.cancel.set()
+            job.stop.set()
+            shutil.rmtree(job.workdir, ignore_errors=True)
         return True
 
     def sweep(self):
@@ -248,12 +256,19 @@ class JobManager:
             job.slides, job.parts, job.drawn, job.preview = slides, parts, version, "ready" if slides else "none"
             self.keep(job)
 
+    def _later(self, job: Job):
+        """Keeps it after everything that is still to be drawn."""
+        job.due = True
+        self.painter.submit(self.keep, job)
+
     def keep(self, job: Job):
         """For the list of last files."""
-        if job.opts.mode in ("convert", "check", "compare", *HELPERS):
-            self._keep_files(job)
-            return
-        if job.doc is None or job.status != "done" or job.id not in self.jobs:
+        with self.keeping:
+            job.due = False
+            (self._keep_files if job.opts.mode in ("convert", "check", "compare", *HELPERS) else self._keep_slides)(job)
+
+    def _keep_slides(self, job: Job):
+        if job.doc is None or job.status != "done" or self.jobs.get(job.id) is not job:
             return
         o = job.opts
         facts = {"options": o.model_dump(mode="json"), "design": o.design, "slides": len(job.layout), "stats": {k: v for k, v in job.stats.items() if isinstance(v, (int, float, str, bool))},
@@ -267,7 +282,7 @@ class JobManager:
 
     def _keep_files(self, job: Job):
         """The files that went in, and everything that was chosen since."""
-        if job.status != "done" or job.id not in self.jobs or job.opts.mode != "check" and job.suit is None and job.audit is None and job.state is None or job.view is not None and job.view.get("blank"):
+        if job.status != "done" or self.jobs.get(job.id) is not job or job.opts.mode != "check" and job.suit is None and job.audit is None and job.state is None or job.view is not None and job.view.get("blank"):
             return
         files, others, s = {}, [], job.suit
         if job.source_path is not None:
@@ -295,8 +310,7 @@ class JobManager:
                 log.exception("no small picture of job %s", job.id)
         title = " - ".join(job.audit["names"]) if job.opts.mode == "compare" else self._title(job) if job.state is not None else job.source_name if job.source_path else job.read.content.title
         try:
-            with self.keeping:
-                recent.keep_files(job.id, title, s.kind if s is not None else job.opts.mode, facts, files, cover)
+            recent.keep_files(job.id, title, s.kind if s is not None else job.opts.mode, facts, files, cover)
         except (OSError, TypeError, ValueError):
             if job.id in self.jobs:                             # otherwise it was closed in the meantime
                 log.exception("job %s could not be kept", job.id)
@@ -473,7 +487,7 @@ class JobManager:
     def _again(self, job: Job):
         job.warnings = [job.scan_note] if job.scan_note else []
         self._check(job)
-        self.painter.submit(self.keep, job)
+        self._later(job)
 
     def _pages_of(self, job: Job, path: Optional[Path], ext: str) -> Optional[Path]:
         """The report as it is printed, when something on this computer can do that."""
@@ -762,10 +776,11 @@ class JobManager:
         job.result = {"filename": f"{file_name(Path(job.source_name).stem if job.source_path else job.read.content.title, 'result')}.{suit.kind}", "size": out.stat().st_size, "kind": suit.kind, "path": out}
         job.preview = "working" if suit.kind == "pdf" else "ready"
         if suit.kind == "pdf":
+            job.due = True
             self.painter.submit(self._leaf, job, version, out)
         else:
             job.slides = []
-            self.painter.submit(self.keep, job)
+            self._later(job)
 
     def _leaf(self, job: Job, version: int, pdf: Path):
         if version != job.version:
@@ -820,6 +835,7 @@ class JobManager:
         job.ideas = ideas(job.doc, job.plan) if target == "pptx" and job.doc is not None and job.opts.mode == "summarize" else []
         job.saved, job.preview = None, "working" if target == "pptx" else "none"      # the old pictures stay until the new ones are drawn
         if target == "pptx":
+            job.due = True                                      # it is kept when the slides are drawn
             self.painter.submit(self._draw, job, job.version, out, info["parts"], info["prints"])
         else:
             job.slides = []
@@ -1157,7 +1173,7 @@ class JobManager:
                 entry["slides"], entry["version"] = [n for n, s in enumerate(job.layout, 1) if s["key"] in places], job.version       # the numbers are true for this version only
             entry.update(done=[d for d in out.done if d], failed=out.failed, answer=out.answer, quote=out.quote, page=out.page, file=out.file, status="done")
             if out.version is None and not out.undo:
-                self.painter.submit(self.keep, job)         # otherwise it is kept when the new slides are drawn
+                self._later(job)                                # otherwise it is kept when the new slides are drawn
         except Cancelled:
             entry["status"], error = "cancelled", "cancelled"
         except (UserError, LLMError) as e:
@@ -1197,7 +1213,7 @@ class JobManager:
             if job.opts.mode in ("convert", "check", "compare", *HELPERS):
                 {"convert": self._convert, "check": self._check, "compare": self._compare}.get(job.opts.mode, self._help)(job)
                 job.status, job.stage, job.progress, job.message = "done", "done", 1.0, "Done"
-                self.painter.submit(self.keep, job)
+                self._later(job)
                 return
             if job.pasted_text is not None:
                 doc = parse_text(job.pasted_text, "Pasted text")
@@ -1246,7 +1262,7 @@ class JobManager:
             job.plan = plan
             self._build(job, style, target)
             job.status, job.stage, job.progress, job.message = "done", "done", 1.0, "Done"
-            self.painter.submit(self.keep, job)
+            self._later(job)
         except Cancelled:
             job.status, job.message = "cancelled", "Cancelled"
         except (UserError, LLMError) as e:

@@ -339,6 +339,9 @@ class Walk(Hands):
         self.click(".helper-changes li:nth-child(2) .link", 2, 1200)
         self.go("proof")
         self.see("proof, words that stay")
+        self.click(".helper-left summary")
+        while self.page.locator(".never .link").count():        # the next language needs these corrections again
+            self.click(".never .link")
 
     def at_translate(self):
         self.go("proof", "Mistakes.docx")
