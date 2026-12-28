@@ -115,7 +115,7 @@ class Actor(LLM):
             said = (re.search(r"REQUEST: (.*)", user) or [0, ""])[1].lower()
             can = json.dumps(schema or {})
             if "pin" in said and '"pins"' in can:
-                return {"actions": [{"do": "pins", "parts": "ICs"}]}
+                return {"actions": [{"do": "pins", "parts": "connectors" if "connector" in said else "ICs"}]}
             if "table of" in said and '"about"' in can:
                 return {"actions": [{"do": "table", "about": said}]}
             if "chart" in said and '"chart"' in can:

@@ -35,18 +35,35 @@ def drop_contents(doc: Document) -> Document:
 def read_document(path: Path, ext: str, workdir: Path, data_json: bytes | None = None, plans: bool = False) -> Document:
     """plans: what the lines of a circuit diagram connect is told in words too, so questions about it can be answered"""
     doc = drop_contents(_read(path, ext, workdir, data_json))
-    if plans and ext.lower() == ".pdf" and len(set(re.findall(r"\b(?:R|C|U|D|Q|L|IC)\d{1,3}\b", doc.plain_text()))) > 4:
-        _connections(doc, path)
+    if ext.lower() == ".pdf" and len(set(re.findall(r"\b(?:R|C|U|D|Q|L|IC)\d{1,3}\b", doc.plain_text()))) > 4:
+        try:
+            doc.plan = circuit.read(path)
+        except Exception:  # noqa: BLE001 - drawings can be anything, and the words of the page are there anyway
+            log.exception("no circuit in %s", path.name)
+        if doc.plan:
+            _notes_only(doc)
+            if plans:
+                _connections(doc)
     return doc
 
 
-def _connections(doc: Document, path: Path):
-    try:
-        plan = circuit.read(path)
-    except Exception:  # noqa: BLE001 - the words of the page are there anyway
-        log.exception("no circuit in %s", path.name)
-        return
-    for p in (plan.parts if plan else [])[:40]:
+def _notes_only(doc: Document):
+    """The frame around a circuit diagram looks like a table with all its words in a few cells. What is worth reading are the notes."""
+    leaves, new = {x.number: x for x in doc.plan.leaves}, []
+    for n, x in leaves.items():
+        some = [Block("heading", head, 2, page=n) if i else Block("paragraph", note, page=n) for head, notes in x.notes for i, note in [*([(1, "")] if head else []), *((0, t) for t in notes)]]
+        if x.title or some:
+            new += [Block("heading", x.title or f"{doc.title}, {n}", 1, page=n), *([Block("paragraph", ", ".join(x.facts), page=n)] if x.facts else []), *some]
+    if leaves:
+        rest = [b for b in doc.blocks if b.page not in leaves or b.kind == "image"]
+        doc.blocks = sorted([*(new or [Block("heading", doc.title, 1, page=min(leaves))]), *rest], key=lambda b: b.page or 0)
+
+
+def _connections(doc: Document):
+    plan = doc.plan
+    if plan.leaves:
+        doc.blocks += [Block("heading", "Parts", level=2), Block("table", rows=[["Part", "Value or type", "Page"], *([a, b, str(n)] for a, b, n in plan.everything())])]
+    for p in plan.parts[:40]:
         rows = [["Pin", "Name", "Connected to"]]
         for q in p.pins:
             names, others = plan.goes_to(p, q, 8)

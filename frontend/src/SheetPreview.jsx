@@ -79,6 +79,11 @@ export function Workbook({ job }) {
       live = false
     }
   }, [job.id, job.version])
+  const last = (job.chat || [])[(job.chat || []).length - 1]
+  const there = last && last.status === 'done' && (/^The sheet “(.+)” shows this already$/.exec((last.done || [])[0]) || [])[1]
+  useEffect(() => {
+    if (there) setName(there)
+  }, [there, last && last.id])
   if (error) return <p className="field-err">{error}</p>
   if (!sheets || sheets.length === 0) return null
   const at = Math.max(0, sheets.findIndex((s) => s.name === name))
@@ -183,6 +188,7 @@ function Pages({ job }) {
 
 export default function SheetPreview({ job, busy, onUndo, onRedo }) {
   const { kind, check, problems = [], sheets } = job.suit
+  const notes = (job.warnings || []).filter((w) => !job.scan || !w.startsWith('The text was read'))
   return (
     <section className="preview" aria-label="Preview" data-busy={busy || undefined}>
       <div className="strip-head">
@@ -203,6 +209,16 @@ export default function SheetPreview({ job, busy, onUndo, onRedo }) {
           <Alert width={16} height={16} />
           <span>{job.warnings.find((w) => w.startsWith('The text was read')) || 'Read from a picture. Compare the numbers with the original.'}</span>
         </p>
+      )}
+      {notes.length > 0 && (
+        <div className="notice" data-tone="warn">
+          <Alert width={16} height={16} />
+          <div>
+            {notes.map((w) => (
+              <p key={w}>{w}</p>
+            ))}
+          </div>
+        </div>
       )}
       {check > 0 && (
         <div className="notice" data-tone="warn">

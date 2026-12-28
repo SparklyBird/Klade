@@ -453,8 +453,11 @@ def model(r: Report, desk: Desk, folder: Path):
     def adds(t):
         s = desk.run("convert", "Door sensor.pdf", output="xlsx", sheet={"look": "word"})
         names = lambda s: [x["name"] for x in desk.client.get(f"/api/jobs/{s['id']}/sheets").json()]
-        s, e = desk.chat(s, "make a chart for each ic with its pin connections")
-        r.expect("IC pins" in names(s), "chat about a circuit diagram: pins of each IC", {k: e.get(k) for k in ("done", "failed", "error")}, t, soft=True)
+        r.expect(names(s)[-3:] == ["Parts", "IC pins", "Pin list"], "a circuit diagram as workbook", names(s), t)
+        for text, right in (("make a chart for each ic with its pin connections", lambda s, e: "shows this already" in str(e["done"])), ("add the pins of the connectors J1 and J2", lambda s, e: "J1" in str(e["done"]))):
+            t = time.time()
+            s, e = desk.chat(s, text)
+            r.expect(right(s, e), f"chat about a circuit diagram: {text}", {k: e.get(k) for k in ("done", "failed", "error")}, t, soft=True)
         desk.save(s, folder)
         s = desk.run("convert", "Gada pārskats 2025.docx", output="xlsx", sheet={"look": "word"})
         for text, more in (("make a chart of turnover and gross profit for both years", 1), ("uztaisi sektoru diagrammu ar apgrozījumu pa valstīm", 0), ("a table of all people and what they do", 1)):

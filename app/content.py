@@ -40,6 +40,7 @@ class Document:
     warnings: list = field(default_factory=list)
     cover: bool = False             # a presentation that starts with a title slide
     files: list = field(default_factory=list)       # names, when it was put together from several documents
+    plan = None                     # the parts and lines of a circuit diagram, see readers/circuit.py
     read = None                     # a Word file as the converter sees it, with merged cells and totals. No field, so it is not kept
 
     @classmethod

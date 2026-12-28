@@ -8313,6 +8313,30 @@
   "PDF tagad ir savs izskats, nevis tas, kas no Word",
   "У PDF теперь свой вид вместо вида из Word"
  ],
+ "This is a circuit diagram. Klade follows its lines and lists parts, pins and notes, other words stay in the drawing. Compare what matters with it.": [
+  "Šī ir elektriskā shēma. Klade seko tās līnijām un izraksta detaļas, izvadus un piezīmes, pārējie vārdi paliek zīmējumā. Svarīgo salīdziniet ar to.",
+  "Это электрическая схема. Klade идёт по её линиям и выписывает детали, выводы и заметки, остальные слова остаются на чертеже. Важное сверьте с ним."
+ ],
+ "Only one end of these parts could be followed, so they may be missing beside a pin: {x}": [
+  "Šīm detaļām izdevās izsekot tikai vienam galam, tāpēc pie kāda izvada to var trūkt: {x}",
+  "У этих деталей удалось проследить только один конец, поэтому у какого-то вывода их может не хватать: {x}"
+ ],
+ "The sheet “{x}” shows this already": [
+  "Lapā “{x}” tas jau ir redzams",
+  "На листе «{x}» это уже есть"
+ ],
+ "The charts stand only in the Excel file.": [
+  "Diagrammas ir tikai Excel failā.",
+  "Диаграммы есть только в файле Excel."
+ ],
+ "The pins of the connectors too": [
+  "Arī savienotāju izvadi",
+  "Ещё и выводы разъёмов"
+ ],
+ "The pins of all parts": [
+  "Visu detaļu izvadi",
+  "Выводы всех деталей"
+ ],
  "A total does not add up": [
   "Summa nesakrīt",
   "Сумма не сходится"

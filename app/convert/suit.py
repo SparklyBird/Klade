@@ -58,7 +58,10 @@ class Read:
     def of(cls, content: Content) -> "Read":
         found, how = tables.collect(content)
         language = words_of(" ".join([p.text for p in content.pieces] + [c.text for p in content.pieces if p.grid for r in p.grid.rows for c in r if c is not None]))
-        return cls(content, found, how.marks(language in (LATVIAN, RUSSIAN)), how.brackets, language)
+        made = cls(content, found, how.marks(language in (LATVIAN, RUSSIAN)), how.brackets, language)
+        if content.plan:
+            made.plan = content.plan                            # the chat need not read the drawing again
+        return made
 
 
 @lru_cache(maxsize=16)
@@ -99,6 +102,9 @@ def make(read: Read, suit: Suit, source: Optional[Path], out: Path) -> dict:
         made += extra.sheets_of(suit.extras, look, read.marks, choices_of(suit, read), {s.name for s in made})
         workbook.write(made, out, read.content.title)
         return {"sheets": [_view(s) for s in made]}
+    if suit.paper == "own" and (content := extra.on_paper(read.content, suit.extras, read.words)) is not read.content:
+        more = Read.of(content)
+        return {"sheets": [], "remarks": paper.write(more.content, more.tables, look, read.marks, choices_of(suit, read), out) + (["The charts stand only in the Excel file."] if any(e["kind"] == "chart" for e in suit.extras) else [])}
     if suit.paper == "own":
         return {"sheets": [], "remarks": paper.write(read.content, read.tables, look, read.marks, choices_of(suit, read), out)}
     elif source is not None and notes_of(source).is_file():     # a scan that can be read now

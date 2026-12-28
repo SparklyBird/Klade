@@ -96,11 +96,11 @@ The chat beside a workbook adds sheets to it:
 | A table of all people and what they do | The model copies from the text, Klade looks up every cell. What the document does not say stays empty |
 | Make it dark green, mark amounts above 1000 | Only the look changes |
 
-It reads circuit diagrams too. Drop `Door sensor.pdf`, choose **Excel** and write **make a chart for each ic with its pin connections**:
+It reads circuit diagrams too. Drop `Door sensor.pdf` and choose **Excel**. The notes, a list of all parts with their values and the pins of every IC come at once, without AI:
 
 ![Pins of a circuit diagram](docs/pins.png)
 
-The model only understands the wish. Klade follows the lines of the drawing itself, from pin to pin and from page to page, so nothing about the pins is guessed. A pin that cannot be followed is marked. This needs a PDF with drawn lines, as EasyEDA or KiCad save it, not a scan.
+Klade follows the lines of the drawing itself, from pin to pin and from page to page, so nothing about the pins is guessed. A pin that cannot be followed is marked. This needs a PDF with drawn lines, as EasyEDA or KiCad save it, not a scan. For other parts write in the chat: "the pins of J1 and J2 too".
 
 ### Typing mistakes
 

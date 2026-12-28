@@ -67,9 +67,29 @@ class Net:
 
 
 @dataclass
+class Leaf:
+    """What a page says beside its circuit"""
+    number: int
+    title: str = ""
+    facts: list = field(default_factory=list)   # "REV: 1.0", from the corner
+    notes: list = field(default_factory=list)   # [(heading or "", [text])]
+
+
+@dataclass
 class Circuit:
     parts: list                                 # with pins, in the order of their names
     nets: list
+    small: list = field(default_factory=list)   # [(name, value, page)] of all the others: R4, 10k
+    loose: list = field(default_factory=list)   # those that have two ends, and one of them was not found
+    leaves: list = field(default_factory=list)  # the pages that are a drawing and nothing else
+
+    def everything(self) -> list:
+        """[(name, what it is, page)] of all parts, each once"""
+        out = {}
+        for ref, what, page in [*((p.ref, p.kind, p.page) for p in self.parts), *self.small]:
+            if ref not in out or what and not out[ref][1]:
+                out[ref] = ref, what, out.get(ref, (0, 0, page))[2]
+        return sorted(out.values(), key=lambda x: _place(x[0]))
 
     @property
     def chips(self) -> list:
@@ -89,6 +109,21 @@ class Circuit:
 
 
 # ── the drawing ──────────────────────────────────────────────────────────────────────────────────
+# How far letters reach above and below their line. A font that is not in the file is taken from the computer, and on Windows and
+# on a Mac those are not the same. The drawing has to be read the same way everywhere.
+_REACH = (("arial", 1.01, 0.32), ("verdana", 1.0, 0.21), ("times", 0.88, 0.25), ("", 0.945, 0.224))
+
+
+def _box(x) -> tuple:
+    """The place of a letter, the same on every computer"""
+    size, name, _, turn = x.font
+    if "+" in name:                                             # it came with the file
+        return x.box
+    up, down = next((a * size, b * size) for k, a, b in _REACH if k in name.lower())
+    (l, t, r, b), (px, py) = x.box, x.at
+    return {0: (l, py - up, r, py + down), 180: (l, py - down, r, py + up), 270: (px - up, t, px + down, b), 90: (px - down, t, px + up, b)}[turn]
+
+
 def _texts(page) -> list:
     """Words as they were written into the file. What stands apart stays apart, a pin number and its name are two."""
     out, some, last = [], [], None
@@ -96,11 +131,11 @@ def _texts(page) -> list:
     def close():
         text = "".join((" " if x.apart and i else "") + x.text for i, x in enumerate(some)).strip()
         if text:
-            boxes = [x.box for x in some if not x.text.isspace()]
+            boxes = [_box(x) for x in some if not x.text.isspace()]
             out.append(Text(text, (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)), some[0].font[0], some[0].font[3], some[0].at[some[0].font[3] in (0, 180)], some[0].part, some[0].font[1]))
         some.clear()
     for x in page.letters():
-        if x.text.isspace() and not some:
+        if x.text.isspace() and not some or x.font[3] % 90:     # slanted words belong to no pin
             continue
         if last is not None and some:
             size, turn = x.font[0], x.font[3]
@@ -192,6 +227,7 @@ class _Sheet:
 
     def __init__(self, page, number: int):
         self.number, self.area = number, page.rect.area
+        self.page_box = page.rect.x0, page.rect.y0, page.rect.x1, page.rect.y1
         self.texts, there = [], defaultdict(list)
         for t in _texts(page):                                  # KiCad writes some words twice
             if not any(abs(t.x - x) < 1.5 and abs(t.y - y) < 1.5 for x, y in there[t.text]):
@@ -426,6 +462,7 @@ class _Sheet:
 
         symbols = self._symbols(parts, ends, join)
         names, others = self._read_symbols(symbols, parts)
+        self.held = Counter(r for some in others.values() for r in set(some))
         things = _Map([s for y in symbols for s in y.lines])
         pins = [p.at for part in parts for p in part.pins]
         self.parts = parts                                      # ends of wires where nothing is
@@ -478,7 +515,9 @@ class _Sheet:
             line, end = [hits[0]], hits[0].b if _same(hits[0].a, mid) else hits[0].a
             more = [s for s in near.near(end[0] - NEAR, end[1] - NEAR, end[0] + NEAR, end[1] + NEAR) if s is not hits[0]]
             if len(more) == 1 and more[0].shape != hits[0].shape and abs(more[0].shape - hits[0].shape) < 4 and not more[0].closed and more[0].long < 12 and (more[0].steep if level else more[0].flat) and (_same(more[0].a, end) or _same(more[0].b, end)):
-                line, end = [*line, more[0]], more[0].b if _same(more[0].a, end) else more[0].a      # it was drawn in two pieces
+                far = more[0].b if _same(more[0].a, end) else more[0].a
+                if not self._ends_on(far, (hits[0], more[0])):  # otherwise it is the leg of a resistor or a capacitor
+                    line, end = [*line, more[0]], far           # it was drawn in two pieces
             return line, end
         for level, columns in ((True, flat), (False, steep)):
             for k, column in columns.items():
@@ -515,6 +554,11 @@ class _Sheet:
         some[:] = [s for s in some if id(s) not in used]
         return out
 
+    def _ends_on(self, p, but: tuple) -> bool:
+        """Whether something begins there: a box, or a line that goes across"""
+        some = [s for s in self.map.near(p[0] - NEAR, p[1] - NEAR, p[0] + NEAR, p[1] + NEAR) if s not in but and s.has(p)]
+        return any(s.closed or not _same(s.a, p) and not _same(s.b, p) for s in some) or any(_rounded(spots, box, 0.25) and _apart(box, p) < NEAR for spots, box, _ in self.bends)
+
     def _symbols(self, parts: list, ends: list, join) -> list:
         """The other drawn things, each with the nets it touches: [_Symbol]"""
         wires = {id(s) for s in self.wires}
@@ -524,6 +568,7 @@ class _Sheet:
             if max(box[2] - box[0], box[3] - box[1]) < 40 and not any(_in(b, box) for b in inside):
                 bow = _Line(spots[0], spots[-1], (), shape)
                 bow.box, bow.bow, bow.round = box, True, _rounded(spots, box, 0.25)
+                bow.ring = _same(spots[0], spots[-1], 0.3) and max(box[2] - box[0], box[3] - box[1]) < 6      # the contact of a switch
                 some.append(bow)
         some.sort(key=lambda s: s.shape)
         known = {id(s) for y in self.early for s in y.lines}
@@ -565,7 +610,7 @@ class _Sheet:
         lines = _Map([s for y in out for s in y.lines])
         for at, what in ends:
             for s in lines.near(at[0] - NEAR, at[1] - NEAR, at[0] + NEAR, at[1] + NEAR):
-                if not of[id(s)].end and (_same(at, s.a) or _same(at, s.b) or not getattr(s, "bow", False) and s.has(at)):
+                if not of[id(s)].end and (_same(at, s.a) or _same(at, s.b) or not getattr(s, "bow", False) and s.has(at) or getattr(s, "ring", False) and _apart(s.box, at) < NEAR):
                     of[id(s)].touch(at, join.find(what))
         size = Counter(join.find(k) for k in list(join.up))
         for p, y, key in spots:
@@ -587,6 +632,13 @@ class _Sheet:
                     used |= {id(a), id(b)}
                     rest.append(_Symbol(a.lines + b.lines, {**a.at, **b.at}, a.spots + b.spots))
         single = [y for y in single if id(y) not in used]
+        for some, fit in ((single, self._halves), ([y for y in [*single, *rest] if len(y.lines) > 3 and not any(s.closed for s in y.lines)], self._rails)):
+            for i, a in enumerate(some):                        # a switch or a jumper: two halves, each with its own end
+                for b in some[i + 1:]:
+                    if abs(a.lines[0].shape - b.lines[0].shape) < 40 and id(a) not in used and id(b) not in used and not a.sign and not b.sign and fit(a, b):
+                        used |= {id(a), id(b)}
+                        rest.append(_Symbol(a.lines + b.lines, {**a.at, **b.at}, a.spots + b.spots))
+        single, rest = [y for y in single if id(y) not in used], [y for y in rest if id(y) not in used]
 
         sure = []                                               # GND right below its sign, before a C4 beside it can get in between
         for i, y in enumerate(single):
@@ -600,6 +652,7 @@ class _Sheet:
                 t.used = "net"
                 names[list(single[i].at)[0]].append(clean(t.text))
         self._name_all(parts, rest, [y for i, y in enumerate(single) if not y.sign and i not in named])
+        self._name_lights(rest)
         pairs = []
         for i, y in enumerate(single):
             if y.ref or i in named:
@@ -625,6 +678,40 @@ class _Sheet:
                 if y.ref:
                     others[net].append(y.ref)
         return names, others
+
+    @staticmethod
+    def _halves(a, b) -> bool:
+        shapes = [s.shape for y in (a, b) for s in y.lines]
+        if len(a.spots) != 1 or len(b.spots) != 1 or len(a.lines) + len(b.lines) < 3 or _gap(a.box, b.box) > 4 or max(shapes) - min(shapes) > 23:
+            return False
+        (px, py), (qx, qy) = a.spots[0], b.spots[0]
+        level, upright = abs(py - qy) < 1, abs(px - qx) < 1
+        if not (level or upright) or not 15 < hypot(px - qx, py - qy) < 75:
+            return False
+        k, some = 0 if level else 1, sorted(((a.spots[0], a), (b.spots[0], b)), key=lambda x: x[0][0 if level else 1])
+        return some[0][0][k] < some[0][1].box[k] + 1 and some[1][0][k] > some[1][1].box[k + 2] - 1       # both ends point away from each other
+
+    @staticmethod
+    def _rails(a, b) -> bool:
+        """A button with four legs: two rails of the same length beside each other"""
+        shapes = [s.shape for y in (a, b) for s in y.lines]
+        return max(shapes) - min(shapes) < 24 and _gap(a.box, b.box) < 14 and any(abs(a.box[k] - b.box[k]) < 1 and abs(a.box[k + 2] - b.box[k + 2]) < 1 and a.box[k + 2] - a.box[k] > 25 for k in (0, 1))
+
+    def _stacked(self, t: Text) -> Optional[Text]:
+        """The type right below a name that is not like R4: "PWR" and "TL-1206" for a light"""
+        if t.used or (t.font, round(t.size, 1)) != self.ref_style or not re.fullmatch(r"[A-Z][A-Z+-]{1,7}", t.text) or self._wire_of(t):
+            return None
+        for v in self.words.near(t.box[0], t.box[3] - t.size, t.box[2], t.box[3] + 1.4 * t.size):
+            if v is not t and not v.used and (v.font, v.size) == (t.font, t.size) and 0 < v.y - t.y < 1.4 * t.size and abs(v.box[0] - t.box[0]) < t.size and abs(v.part - t.part) < 4 and re.fullmatch(r"(?=.*\d)(?=.*[A-Z])[^\W_](?:[^\W_]|[./()-]){4,}", v.text):
+                return v
+        return None
+
+    def _name_lights(self, small: list):
+        for t in self.texts:
+            if self._stacked(t):
+                near = [(_gap(t.box, y.box), i) for i, y in enumerate(small) if not y.ref and _gap(t.box, y.box) < 2.2 * t.size and (y.drawn(t, self.way) or y.drawn(t, -self.way))]
+                if near:
+                    small[min(near)[1]].ref, t.used = t.text, "ref"
 
     def _is_ref(self, t: Text) -> bool:
         """R12, and not the name of a line that only looks like it, "SW3". Those are often written in another font."""
@@ -700,6 +787,13 @@ class _Sheet:
         for _, key, y, t in sorted(pairs, key=lambda x: x[:2]):
             if key not in titles and not t.used:
                 y.ref, t.used, titles[key] = t.text, "ref", t
+        for _, key, y, t in sorted(pairs, key=lambda x: x[:2]):  # Q1 is left over because R10 took its symbol, and R10 would fit somewhere else too
+            if not t.used and titles[key] is not t and not isinstance(y, Part) and USUAL.match(t.text) and (y.drawn(t, self.way) or y.drawn(t, -self.way)):
+                other = min((p for p in pairs if p[3] is titles[key] and p[1] not in titles and not isinstance(p[2], Part)), key=lambda p: p[:2], default=None)
+                if other:
+                    _, key2, y2, t2 = other
+                    y2.ref, titles[key2] = t2.text, t2
+                    y.ref, t.used, titles[key] = t.text, "ref", t
         big = {id(titles[id(p)]) for p in parts if id(p) in titles}
         small_titles = [t for t in self.texts if id(t) not in big and (t.used == "ref" or not t.used and self._is_ref(t) and not self._wire_of(t))]
         for t in self.texts:                                    # 10k and BC547 are written right after R4 and Q1
@@ -727,7 +821,126 @@ class _Sheet:
     def _is_kind(self, t: Text) -> bool:
         """TR485E right under U2 says what U2 is, although it looks like the name of a part itself."""
         return len(t.text) > 4 and not CHIP.fullmatch(t.text) and any(
-            CHIP.fullmatch(o.text) and abs(o.part - t.part) < 4 and _gap(o.box, t.box) < 0.8 * t.size and (abs(o.box[0] - t.box[0]) < 2 or abs(o.x - t.x) < 2) for o in self.words.near(*t.box))
+            CHIP.fullmatch(o.text) and abs(o.part - t.part) < 4 and _gap(o.box, t.box) < 0.8 * t.size and (abs(o.box[0] - t.box[0]) < 2 or abs(o.x - t.x) < 2) for o in self.words.near(t.box[0], t.box[1] - 0.8 * t.size, t.box[2], t.box[3] + 0.8 * t.size))
+
+    # ── what else is written on the page ─────────────────────────────────────────────────────────
+    def values(self, parts: list) -> list:
+        """[(name, value, page)]: 10k stands beside R4, in the same letters, and was written right after it"""
+        told, big, style = {p.ref for p in parts if p.kind}, {p.ref for p in parts}, lambda t: (t.font, round(t.size, 1), t.turn)
+        named = [t for t in self.texts if t.used in ("ref", "") and not self._corner(t) and t.text not in told and not re.match(r"A\d", t.text) and (REF.fullmatch(t.text) and self._is_ref(t) or t.used and t.text not in big)]
+        free = [t for t in self.texts if t.used in ("value", "") and len(t.text) > 1 and not (REF.fullmatch(t.text) and self._is_ref(t)) and not self._corner(t) and not GROUND.fullmatch(t.text)
+                and not re.fullmatch(r"[\d-]+|!.*", t.text)]
+        near, pairs, order = _Map(free), [], Counter()
+        for i, t in enumerate(named):
+            for v in near.near(t.box[0] - 45, t.box[1] - 45, t.box[2] + 45, t.box[3] + 45):
+                gap, later = _gap(t.box, v.box), abs(v.part - t.part)
+                close = gap < 1.6 * t.size
+                if style(v) == style(t) and (close and later < 40 or later < 4):
+                    order[v.part - t.part] += close
+                    pairs.append((gap + 3 * min(9, max(0, later - 1)), i, t, v, close))
+        usual, of = max(order, key=order.get, default=0), {}
+        for _, i, t, v, close in sorted(pairs, key=lambda x: x[:2]):
+            if i not in of and v.used != "taken" and (close or v.part - t.part == usual):       # further away only when it was written in the same order as elsewhere
+                of[i], v.used = clean(v.text), "taken"
+        out = []
+        for i, t in enumerate(named):
+            if t.used or i in of:                               # otherwise nobody knows whether it is a part
+                out.append((t.text, of.get(i, ""), self.number))
+                t.used = "ref"
+        for t in self.texts:
+            if v := self._stacked(t):
+                t.used, v.used = "ref", "taken"
+                out.append((t.text, clean(v.text), self.number))
+        return out
+
+    def _corner(self, t: Text) -> bool:
+        """The A and the 1 around the drawing, for finding places on it"""
+        x0, y0, x1, y1 = self.page_box
+        edge = 0.045 * min(x1 - x0, y1 - y0)
+        return bool(re.fullmatch(r"[A-Z]|\d{1,2}", t.text)) and (t.x - x0 < edge or x1 - t.x < edge or t.y - y0 < edge or y1 - t.y < edge)
+
+    def leaf(self) -> Optional[Leaf]:
+        """Title, the facts in the corner and the notes. None when the page is mostly text with a circuit in between."""
+        lines = self._sentences()
+        words = sum(len(x.text.split()) for x in lines)
+        drawn = sum(bool(t.used) for t in self.texts)
+        if drawn < 15 or words > 1.5 * drawn:
+            return None
+        out, taken = Leaf(self.number), set()
+        for i, a in enumerate(lines):                           # "Date:" and its date
+            m = _FACT.fullmatch(a.text)
+            if not m:
+                continue
+            taken.add(i)
+            value = m[2].strip()
+            if not value:
+                sure = ":" in a.text                            # a word alone needs its value right beside it
+                beside = [(b.box[0] - a.box[2], k) for k, b in enumerate(lines) if k not in taken and abs(b.y - a.y) < 0.6 * a.size and -1 < b.box[0] - a.box[2] < (6 if sure else 4) * a.size and not _FACT.fullmatch(b.text)]
+                below = [(b.box[1] - a.box[3], k) for k, b in enumerate(lines) if sure and k not in taken and -0.3 * a.size < b.box[1] - a.box[3] < 1.2 * a.size and b.box[0] < a.box[2] + a.size and b.box[2] > a.box[0] and not _FACT.fullmatch(b.text)]
+                if not (beside or below):
+                    continue
+                k = min(beside or below)[1]
+                taken.add(k)
+                value = lines[k].text
+            name, fact = m[1].strip(), f"{m[1].strip()}: {value}"
+            if name.lower() == "title":
+                out.title = value
+            elif re.search(r"\w", value) and len(value) < 60 and value[-1] not in ":=" and (not re.search("date|creat", name, re.I) or re.match(r"\W*\d|[A-Z][a-z]{2,8}\.? \d", value)) and fact not in out.facts and len(out.facts) < 8:
+                out.facts.append(fact)
+        rest = [x for i, x in enumerate(lines) if i not in taken and _WORD.search(x.text) and not all(GROUND.fullmatch(w) or POWER.fullmatch(w) for w in x.text.split()) and not any(x.text in f for f in [out.title, *out.facts]) and not x.text.startswith("KiCad E.D.A")]
+        prose = Counter(round(x.size, 1) for x in rest if len(x.text.split()) > 3).most_common(1)
+        body = prose[0][0] if prose else self.usual_size
+        heads, plain = [x for x in rest if x.size > 1.3 * body], [x for x in rest if x.size <= 1.3 * body]
+        if heads and (first := max(heads, key=lambda x: x.size)).size > 1.15 * max([x.size for x in heads if x is not first], default=0):
+            heads.remove(first)                                 # one that is larger than all others is about the whole page
+            if out.title:
+                out.notes.append(("", [first.text]))
+            else:
+                out.title = first.text
+        out.title = out.title or next((f.split(": ", 1)[1] for f in out.facts if f.lower().startswith("page: ")), "")
+        notes = {id(h): (h, []) for h in heads}
+        alone, said = [], set()
+        x0, y0, x1, y1 = self.page_box
+        fences = [s for s in self.lines if s.color not in self.wire_colors and s.long > 0.15 * min(x1 - x0, y1 - y0) and min(s.box[2] - s.box[0], s.box[3] - s.box[1]) < 8]
+        for some in self._paragraphs(plain):
+            above = [h for h in heads if h.y < some[0].y]       # the closest one, best without a line between the fields of the drawing
+            far = lambda h: _gap(h.box, some[0].box) + 9999 * any(_cross((h.x, h.y), (some[0].x, some[0].y), s.a, s.b) for s in fences)       # noqa: B023
+            text = _joined_lines(some)
+            long = [len(x.split()) for x in text.split("\n")]
+            if (max(long) > 2 or max(long) == 2 and sum(long) > 3) and len(_WORD.findall(text)) > 2 and not re.fullmatch(r"Page \d+ Total \d+", text) and text not in said:        # single words mean nothing without their place
+                said.add(text)
+                (notes[id(min(above, key=far))][1] if above else alone).append(text)
+        if alone:
+            out.notes.append(("", alone))
+        row = 0.12 * (y1 - y0)
+        out.notes += [(h.text, some) for h, some in sorted(notes.values(), key=lambda x: (x[0].y // row, x[0].x)) if some]
+        return out
+
+    def _sentences(self) -> list:
+        """What belongs to no symbol, words of one line put together"""
+        rows = sorted((t for t in self.texts if not t.used and not t.turn and not self._corner(t)), key=lambda t: (round(t.base / 2), t.box[0]))
+        out = []
+        for t in rows:
+            last = out[-1] if out else None
+            if last is not None and abs(last.base - t.base) < 0.25 * t.size and abs(last.size - t.size) < 0.35 * t.size and -0.5 * t.size < t.box[0] - last.box[2] < 1.3 * t.size:
+                last.text += " " + t.text
+                last.box = (last.box[0], min(last.box[1], t.box[1]), t.box[2], max(last.box[3], t.box[3]))
+            else:
+                out.append(Text(t.text, t.box, t.size, base=t.base, part=t.part, font=t.font))
+        return [x for x in out if (_WORD.search(x.text) or re.fullmatch(r"[\d./-]{3,12}", x.text)) and len(x.text) > 2 and ((x.font, round(x.size, 1)) != self.ref_style or len(x.text.split()) > 2 or _FACT.fullmatch(x.text))]
+
+    @staticmethod
+    def _paragraphs(lines: list) -> list:
+        out = []
+        for x in sorted(lines, key=lambda x: (x.y, x.x)):
+            for some in out:
+                last = some[-1]
+                if abs(last.size - x.size) < 0.5 and -0.6 * x.size < x.box[1] - last.box[3] < 0.6 * x.size and min(last.box[2], x.box[2]) - max(last.box[0], x.box[0]) > 0.3 * min(last.box[2] - last.box[0], x.box[2] - x.box[0]):
+                    some.append(x)
+                    break
+            else:
+                out.append([x])
+        return out
 
     def on_wire(self, t: Text) -> bool:
         """The name of a line stands on it or at its end."""
@@ -783,6 +996,32 @@ def x_in(box, t: Text) -> bool:
     return box[0] < t.x < box[2] and box[1] < t.y < box[3]
 
 
+_FACT = re.compile(r"((?:title|rev(?:ision)?|date|sheet|company|drawn(?: by)?|size|file|id|author|project|version|checked(?: by)?|approved(?: by)?|designed by|engineer|number|organi[sz]ation|created?(?: at| date)?|updated?(?: at| date)?|board|page|reviewed|schematic|document(?: number)?)(?=\s*:|$)):?\s*(.*)", re.I | re.S)
+
+
+_WORD = re.compile(r"[^\W\d_]{2}")
+
+
+def _cross(a, b, c, d) -> bool:
+    """Whether the way from a to b crosses the line from c to d"""
+    side = lambda p, q, r: (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    return side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0
+
+
+def _joined_lines(some: list) -> str:
+    """A line that goes on in small letters is the same sentence. The others keep their break."""
+    text = some[0].text
+    for x in some[1:]:
+        text += (" " if x.text[:1].islower() else "\n") + x.text
+    return text
+
+
+def _place(ref: str) -> tuple:
+    """C2 comes before C10."""
+    parts = [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", ref)]
+    return str(type(parts[0])), parts[0], [str(x).rjust(6) for x in parts[1:]]
+
+
 def clean(text: str) -> str:
     """~{RESET} of KiCad is RESET# everywhere else."""
     text = re.sub(r"~\{([^}]*)\}|~([\w/+-]+)~?", lambda m: (m[1] or m[2]) + "#", text)
@@ -791,7 +1030,7 @@ def clean(text: str) -> str:
 
 def read(path) -> Optional[Circuit]:
     """The circuit of a PDF file, or None when it is no circuit diagram."""
-    parts, nets = [], []
+    parts, nets, small, leaves, loose = [], [], [], [], []
     with pdfs.open(path) as doc:
         sheets = []
         for n, page in enumerate(doc, 1):
@@ -820,11 +1059,18 @@ def read(path) -> Optional[Circuit]:
                     q.net += len(nets)
             nets += found
             parts += some
+            small += s.values(some)
+            loose += [t.text for t in s.texts if t.used == "ref" and re.match(r"(?:R|C|L|D|F|FB|SW|LED|S|JP)\d", t.text) and s.held[t.text] < 2]
+            leaves += [x for x in [s.leaf()] if x]
     parts = [p for p in parts if p.ref]
     real = [p for p in parts if USUAL.match(p.ref) and REF.fullmatch(p.ref) and sum(q.number.isdigit() for q in p.pins) > 1]      # no table with "Q1", no chart
     if not real or sum(len(p.pins) for p in parts) < 4 or sum(bool(nets[q.net].names or nets[q.net].others or len(nets[q.net].pins) > 1) for p in real for q in p.pins) < 3:
         return None
-    return _joined(parts, nets)
+    out = _joined(parts, nets)
+    refs = {p.ref for p in parts}
+    out.small, out.leaves = [x for x in small if x[0] not in refs or x[1]], leaves
+    out.loose = [r for r, _, _ in out.everything() if r in loose and r not in refs]
+    return out
 
 
 def _joined(parts: list, nets: list) -> Circuit:
@@ -853,5 +1099,4 @@ def _joined(parts: list, nets: list) -> Circuit:
     for p in parts:
         for q in p.pins:
             q.net = number[join.find(q.net)]
-    order = lambda p: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", p.ref)]
-    return Circuit(sorted(parts, key=lambda p: (str(type(order(p)[0])), order(p)[0], [str(x).rjust(6) for x in order(p)[1:]])), out)
+    return Circuit(sorted(parts, key=lambda p: _place(p.ref)), out)

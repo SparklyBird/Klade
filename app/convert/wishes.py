@@ -131,7 +131,7 @@ class Tailor:
         self.read, self.suit, self.llm, self.progress, self.workdir = read, suit, llm, progress, workdir
         self.files = {k: f for k, f in (files or {}).items() if f.path.suffix.lower() in (".xlsx", ".xlsm")}
         self.tables = read.tables[:MOST_TABLES]
-        self.out, self.before, self.request = Outcome(), suit, ""
+        self.out, self.before, self.request, self.same = Outcome(), suit, "", False
 
     def run(self, request: str) -> Outcome:
         self.request = request
@@ -170,9 +170,9 @@ class Tailor:
                 self.suit = replace(self.suit, paper="own")
                 self.out.done.append("The PDF now has its own style instead of the one from Word")
             self.out.version = self.suit
-        elif self.out.done and not self.out.undo:
+        elif self.out.done and not self.out.undo and not self.same:
             self.out.done, self.out.failed = [], [*self.out.failed, "It looks like this already."]
-        elif not self.out.undo and not self.out.failed:
+        elif not self.out.undo and not self.out.failed and not self.out.done:
             self.out.failed.append("I did not find anything to change. Try it in other words.")
         return self.out
 
@@ -386,8 +386,12 @@ class Tailor:
         there = {p["ref"] for e in before for p in e["parts"]}
         parts = [p for p in plan.parts if p.ref in there or any(p is q for q in parts)]
         one = extra.pins(plan, parts)
-        self.suit = replace(self.suit, extras=tuple(e for e in self.suit.extras if e not in before))
+        if before:                                              # it keeps its place
+            self.suit = replace(self.suit, extras=tuple(one if e is before[0] else e for e in self.suit.extras if e is before[0] or e not in before))
         self._add(one)
+        if self.suit == self.before:
+            self.same = True
+            return f"The sheet “{self.read.words.ic_pins if one['ics'] else self.read.words.pins}” shows this already"
         unclear = sum(not (x["net"] or x["to"] or x["open"]) for p in one["parts"] for x in p["left"] + p["right"])
         if unclear:
             self.out.failed.append(f"{unclear} pins are marked, because the drawing does not show clearly where they go." if unclear > 1 else "1 pin is marked, because the drawing does not show clearly where it goes.")

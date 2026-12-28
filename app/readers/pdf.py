@@ -337,8 +337,10 @@ def _read(file: pdf.Pdf, path: Path) -> Document:
         first = [b.text for b in out[:12] if b.kind == "heading" and b.page == out[0].page]
         title = next((t for t in first if re.search(r"report|statement|p\u0101rskat|atskait|\u043e\u0442\u0447[\u0435\u0451]\u0442|bericht", t, re.I)), "") or title
     if not title:
-        title = clean_text(file.said("Title")) or Path(path).stem
+        title = clean_text(file.said("Title"))
+        if not title or re.fullmatch(r"\W*(?:untitled|unnamed|unspecified|anonymous|new document|document)\W*\d*\W*", title, re.I):
+            title = Path(path).stem                             # what programs write when nobody gave a title
     doc = Document(title=title, blocks=out, kind="pdf", n_pages=len(file))
-    if not any(b.kind in ("paragraph", "bullet") for b in out):
+    if all(b.kind == "image" for b in out):
         doc.warnings.append("No text layer found. Scanned PDFs need OCR first.")
     return doc

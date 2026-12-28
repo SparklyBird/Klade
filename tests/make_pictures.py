@@ -77,8 +77,7 @@ def of_pins(w, page):
     page.set_viewport_size({"width": 1920, "height": HIGH})     # wide enough for the chat beside the workbook
     w.go("excel", "Door sensor.pdf")
     page.wait_for_selector(".book", timeout=90_000)
-    page.locator(".chat textarea").fill("make a chart for each ic with its pin connections")
-    page.keyboard.press("Enter")
+    page.get_by_role("tab", name="IC pins").click()
     page.get_by_text("BUS_RX", exact=True).first.wait_for(timeout=30_000)
     w.done(".book", 1500)
     return 760

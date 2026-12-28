@@ -30,6 +30,45 @@ def test_every_pin_leads_where_the_drawing_says(tmp_path, style):
     assert {q.number: q.name for q in c.chips[1].pins} == {"1": "RO", "2": "RE#", "3": "DE", "4": "DI", "5": "GND", "6": "A", "7": "B", "8": "VCC"}
 
 
+@pytest.mark.parametrize("style", STYLES)
+def test_values_of_all_parts_and_the_notes(tmp_path, style):
+    c = circuit.read(door_sensor(tmp_path / "d.pdf", **style))
+    assert c.everything() == [("C1", "100nF", 1), ("J1", "Door-2P", 1), ("J2", "Screw-2P", 2), ("PWR", "TL-1206G", 1), ("R1", "10k", 1), ("R2", "330R", 1), ("R3", "120R", 2), ("R4", "1k", 1), ("SW1", "TS-1101", 1), ("U1", "MC808-QN", 1), ("U2", "TR485E", 2)]
+    one, two = c.leaves
+    assert (one.title, one.facts) == ("Door sensor | controller", ["Rev: 1.2", "Date: 2025-03-14", "Sheet: 1/2", "Drawn By: A. Miller"])
+    assert one.notes == [("Door and controller", ["The switch at J1 closes when the door is shut. R1 keeps the input high.\nSW1 does the same by hand, for testing without a door."]), ("Power", ["The light is on as long as there is power."])]
+    assert two.title == "Door sensor | bus" and two.notes[-1][1] == ["R3 is only needed on the last sensor of the line."]
+    assert c.loose == ([] if not style.get("one_color") else ["C1"])                  # there its plates look like wires, and Klade says that it is not sure
+
+
+def test_a_part_with_one_end_is_named(tmp_path):
+    b = Board(tmp_path / "x.pdf")
+    a, c = b.chip("U1", "ONE", 100, 100, 60, right=[("1", "A"), ("2", "B")], step=20), b.chip("U2", "TWO", 400, 100, 60, [("1", "C"), ("2", "D")], step=20)
+    b.wire(a["1"], c["1"])
+    b.wire(a["2"], c["2"])
+    b.wire((200, a["2"][1]), (200, 160))
+    b.dot(200, a["2"][1])
+    b.resistor("R1", "1k", 200, 160, upright=True)              # goes nowhere
+    b.save()
+    got = circuit.read(tmp_path / "x.pdf")
+    assert got.goes_to(got.parts[0], got.parts[0].pins[1])[1] == ["U2 2 (D)", "R1"] and got.loose == ["R1"]
+
+
+@pytest.mark.parametrize("up, down", [(0.72, 0.21), (0.905, 0.212), (1.1, 0.35)])
+def test_the_same_on_every_computer(tmp_path, monkeypatch, up, down):
+    """Fonts that are not in the file come from the computer. On Windows and on a Mac their letters reach less far than here."""
+    from app import pdf
+    real, path = pdf.Page.letters, door_sensor(tmp_path / "d.pdf")
+
+    def letters(self):
+        return [x._replace(box=(x.box[0], x.at[1] - up * x.font[0], x.box[2], x.at[1] + down * x.font[0])) if x.font[3] == 0 else x for x in real(self)]
+    here = circuit.read(path)
+    monkeypatch.setattr(pdf.Page, "letters", letters)
+    there = circuit.read(path)
+    assert there.everything() == here.everything() and there.leaves == here.leaves
+    assert [[there.goes_to(p, q) for q in p.pins] for p in there.parts] == [[here.goes_to(p, q) for q in p.pins] for p in here.parts]
+
+
 def test_lines_that_only_cross_are_not_connected(tmp_path):
     for dotted in (False, True):
         b = Board(tmp_path / "x.pdf")
@@ -103,6 +142,44 @@ def test_a_chart_for_each_ic_with_its_pin_connections(drawing, tmp_path, action)
     assert ["U1   MC808-QN"] in shown and ["GND", "4", "GND", "NC", "5", "not connected"] in shown
     assert ["U2 1 (RO)"] not in shown and any(r[-2:] == ["BUS_RX", "U2 1 (RO)"] for r in shown)
     assert rows[0][:6] == ["Part", "Type", "Pin", "Name", "Line", "Connected to"] and ["U2", "TR485E", 6, "A", None, "J2 2, R3"] in rows and len(rows) == 18
+
+
+def test_a_drawing_as_workbook_has_all_of_it_at_once(drawing, tmp_path):
+    read = Read.of(pieces.read(drawing, ".pdf", tmp_path, None))
+    suit = Suit(extras=extra.at_once(read.content.plan))
+    names = [s["name"] for s in make(read, suit, drawing, tmp_path / "o.xlsx")["sheets"]]
+    assert names[1:] == ["Parts", "IC pins", "Pin list"]
+    book = load_workbook(tmp_path / "o.xlsx")
+    first = [c for r in book[names[0]].iter_rows(values_only=True) for c in r if c]
+    assert first[:3] == ["Door sensor | controller", "Rev: 1.2, Date: 2025-03-14, Sheet: 1/2, Drawn By: A. Miller", "Door and controller"] and not any("GND" in str(x) or "10k" in str(x) for x in first)
+    assert ("R1", "10k", 1) in [r[:3] for r in book["Parts"].iter_rows(values_only=True)]
+    t, _ = tailor(drawing, tmp_path, {"actions": [{"do": "pins", "parts": "ICs"}]}, suit=suit)
+    out = t.run("make a chart for each ic with its pin connections")          # that is what it shows already
+    assert out.version is None and out.done == ["The sheet “IC pins” shows this already"] and not out.failed
+    t, _ = tailor(drawing, tmp_path, {"actions": [{"do": "pins", "parts": "connectors"}]}, suit=suit)
+    more = t.run("the pins of the connectors too").version
+    assert [e["kind"] for e in more.extras] == ["parts", "pins"] and [p["ref"] for p in more.extras[1]["parts"]] == ["J1", "J2", "U1", "U2"]
+
+
+def test_the_same_as_pdf(drawing, tmp_path):
+    from app import pdf
+    read = Read.of(pieces.read(drawing, ".pdf", tmp_path, None))
+    made = make(read, Suit("pdf", "own", extras=extra.at_once(read.content.plan)), drawing, tmp_path / "o.pdf")
+    with pdf.open(tmp_path / "o.pdf") as doc:
+        text = "\n".join(p.lined_up() for p in doc)
+    assert not made["remarks"] and all(x in text for x in ("Door and controller", "TL-1206G", "Pin list", "BUS_RX"))
+
+
+def test_a_report_with_a_small_circuit_keeps_its_words(tmp_path):
+    b = Board(tmp_path / "x.pdf")
+    a, c = b.chip("U1", "ONE", 100, 100, 60, right=[("1", "A"), ("2", "B")], step=20), b.chip("U2", "TWO", 400, 100, 60, [("1", "C"), ("2", "D")], step=20)
+    b.wire(a["1"], (300, a["1"][1]), (300, c["1"][1]), c["1"])
+    b.wire(a["2"], (280, a["2"][1]), (280, c["2"][1]), c["2"])
+    for i in range(20):
+        b.text(60, 200 + 14 * i, f"Sentence {i} says why R1, R2, C1, C2 and D{i} were chosen for this board and what they cost.", size=9)
+    b.save()
+    doc = read_document(tmp_path / "x.pdf", ".pdf", tmp_path)
+    assert doc.plan and not doc.plan.leaves and "Sentence 19 says why" in doc.plain_text() and extra.at_once(doc.plan) == ()
 
 
 def test_more_parts_join_the_ones_that_are_there(drawing, tmp_path):

@@ -10,6 +10,7 @@ class Board:
     def __init__(self, path, size=(840, 594), words_first=False, one_color=False, rounded=False):
         self.c, self.high = Canvas(str(path), pagesize=size), size[1]
         self.size, self.first, self.rounded, self.wires, self.parts = size, words_first, rounded, GREEN if not one_color else RED, RED
+        self.c.setTitle("")
         self.sheet()
 
     def sheet(self):
@@ -129,6 +130,53 @@ class Board:
             self.text(x + 8, y + 17, value, BLUE)
         self._both(words, symbol)
 
+    def switch(self, ref, value, x, y):
+        """From (x, y) 60 points to the right. Two halves that hardly touch"""
+        def symbol():
+            self.line((x, y), (x + 20, y))
+            self.line((x + 40, y), (x + 60, y))
+            self.line((x + 21, y - 6), (x + 38, y - 1))
+            self.c.setStrokeColorRGB(*self.parts)
+            for at in (x + 22, x + 38):
+                self.c.circle(at, self.high - y, 2, stroke=1, fill=0)
+
+        def words():
+            self.text(x + 20, y - 20, ref, BLUE)
+            self.text(x + 20, y - 12, value, BLUE)
+        self._both(words, symbol)
+
+    def light(self, name, kind, x, y):
+        """From (x, y) 30 points down"""
+        def symbol():
+            self.line((x, y), (x, y + 10))
+            self.shape((x - 5, y + 10), (x + 5, y + 10), (x, y + 19))
+            self.line((x - 5, y + 19), (x + 5, y + 19))
+            self.line((x, y + 19), (x, y + 30))
+
+        def words():
+            self.text(x + 9, y + 12, name, BLUE)
+            self.text(x + 9, y + 20, kind, BLUE)
+        self._both(words, symbol)
+
+    def corner(self, title, **facts):
+        """The letters and numbers around the drawing, and the table with its title"""
+        wide, high = self.size
+        for i, x in enumerate("ABCD"):
+            for at in (6, wide - 10):
+                self.text(at, high / 8 * (2 * i + 1), x)
+        for i in range(1, 6):
+            for at in (10.5, high - 5.5):
+                self.text(wide / 10 * (2 * i - 1), at, str(i))
+        self.c.setLineWidth(0.72)
+        self.box(wide - 330, high - 72, 318, 60)
+        self.line((wide - 330, high - 42), (wide - 12, high - 42), color=INK)
+        self.text(wide - 326, high - 62, "TITLE:", size=8)
+        self.text(wide - 316, high - 49, title, size=10)
+        for i, (name, value) in enumerate(facts.items()):
+            x, y = wide - 326 + 105 * (i % 3), high - 32 + 14 * (i // 3)
+            self.text(x, y, name.replace("_", " ") + ":", size=8)
+            self.text(x + 48, y, value, size=8)
+
     def ground(self, x, y, name="GND"):
         def symbol():
             self.line((x, y), (x, y + 8))
@@ -164,8 +212,19 @@ def door_sensor(path, ports=False, **style):
         else:
             b.wire((x, y), (x + 34 * way, y))
             b.label(x + (6 if way > 0 else -30), y, name)
-    b.text(60, 60, "Door sensor", size=20)
-    b.text(60, 540, "The switch at J1 closes when the door is shut. R1 keeps the input high.", size=9)
+    b.corner("Door sensor | controller", Rev="1.2", Date="2025-03-14", Sheet="1/2", Drawn_By="A. Miller")
+    b.text(60, 60, "Door and controller", size=20)
+    b.text(60, 470, "The switch at J1 closes when the door is shut. R1 keeps the input high.", size=9)
+    b.text(60, 482, "SW1 does the same by hand,", size=9)
+    b.text(60, 494, "for testing without a door.", size=9)
+    b.line((560, 40), (560, 500), color=INK)                    # between two fields of the drawing
+    b.text(600, 60, "Power", size=20)
+    b.text(590, 330, "The light is on as long as there is power.", size=9)
+    b.supply(640, 150, "+3V3")
+    b.resistor("R4", "1k", 640, 150, upright=True)
+    b.light("PWR", "TL-1206G", 640, 180)
+    b.wire((640, 210), (640, 230))
+    b.ground(640, 230)
     u1 = b.chip("U1", "MC808-QN", 240, 180, 110, [("1", "VCC"), ("2", "IN/PA0"), ("3", "LED"), ("4", "GND")], [("8", "TXD"), ("7", "RXD"), ("6", "DIR"), ("5", "NC")], [("9", "PAD")], step=14)
     j1 = b.chip("J1", "Door-2P", 60, 188, 40, right=[("1", "1"), ("2", "2")], step=14)
     x, y = u1["1"]
@@ -178,6 +237,10 @@ def door_sensor(path, ports=False, **style):
     b.wire((x, y), (150, y), (150, 180))
     b.wire((150, y), j1["1"][:1] + (y,), j1["1"])
     b.dot(150, y)
+    b.wire((150, y), (150, 360))
+    b.switch("SW1", "TS-1101", 150, 360)
+    b.wire((210, 360), (210, 380))
+    b.ground(210, 380)
     x, y = j1["2"]
     b.wire((x, y), (x, y + 20))
     b.ground(x, y + 20)
@@ -196,7 +259,9 @@ def door_sensor(path, ports=False, **style):
         net(*u1[n], name, 1)
     b.cross(*u1["5"])
     b.page()
+    b.corner("Door sensor | bus", Rev="1.2", Date="2025-03-14", Sheet="2/2", Drawn_By="A. Miller")
     b.text(60, 60, "Bus", size=20)
+    b.text(60, 470, "R3 is only needed on the last sensor of the line.", size=9)
     u2 = b.chip("U2", "TR485E", 240, 180, 90, [("1", "RO"), ("2", "RE#"), ("3", "DE"), ("4", "DI")], [("8", "VCC"), ("7", "B"), ("6", "A"), ("5", "GND")], step=14)
     j2 = b.chip("J2", "Screw-2P", 470, 194, 40, [("1", "1"), ("2", "2")], step=14)
     net(*u2["1"], "BUS_RX", -1)
@@ -224,8 +289,8 @@ def door_sensor(path, ports=False, **style):
 
 # part and pin -> (names of its line, what else is on it)
 DOOR_SENSOR = {
-    ("U1", "1"): (["+3V3"], []), ("U1", "2"): ([], ["J1 1", "R1"]), ("U1", "3"): ([], ["R2"]), ("U1", "4"): (["GND"], []), ("U1", "9"): (["GND"], []),
+    ("U1", "1"): (["+3V3"], []), ("U1", "2"): ([], ["J1 1", "R1", "SW1"]), ("U1", "3"): ([], ["R2"]), ("U1", "4"): (["GND"], []), ("U1", "9"): (["GND"], []),
     ("U1", "8"): (["BUS_TX"], ["U2 4 (DI)"]), ("U1", "7"): (["BUS_RX"], ["U2 1 (RO)"]), ("U1", "6"): (["DE_RE"], ["U2 2 (RE#)", "U2 3 (DE)"]), ("U1", "5"): ([], []),
     ("U2", "1"): (["BUS_RX"], ["U1 7 (RXD)"]), ("U2", "2"): (["DE_RE"], ["U1 6 (DIR)", "U2 3 (DE)"]), ("U2", "3"): (["DE_RE"], ["U1 6 (DIR)", "U2 2 (RE#)"]), ("U2", "4"): (["BUS_TX"], ["U1 8 (TXD)"]),
     ("U2", "8"): (["+3V3"], []), ("U2", "7"): ([], ["J2 1", "R3"]), ("U2", "6"): ([], ["J2 2", "R3"]), ("U2", "5"): (["GND"], []),
-    ("J1", "1"): ([], ["R1", "U1 2 (IN/PA0)"]), ("J1", "2"): (["GND"], []), ("J2", "1"): ([], ["R3", "U2 7 (B)"]), ("J2", "2"): ([], ["R3", "U2 6 (A)"])}
+    ("J1", "1"): ([], ["R1", "SW1", "U1 2 (IN/PA0)"]), ("J1", "2"): (["GND"], []), ("J2", "1"): ([], ["R3", "U2 7 (B)"]), ("J2", "2"): ([], ["R3", "U2 6 (A)"])}

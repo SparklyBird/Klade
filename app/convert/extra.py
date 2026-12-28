@@ -51,6 +51,27 @@ def pins(c: circuit.Circuit, parts: list) -> dict:
     return {"kind": "pins", "parts": out, "ics": all(circuit.CHIP.fullmatch(p.ref) for p in parts)}
 
 
+def at_once(c) -> tuple:
+    """What a circuit diagram gets without being asked: its parts, and the pins of its ICs"""
+    if not c or not c.leaves:
+        return ()
+    return {"kind": "parts", "rows": [list(x) for x in c.everything()]}, pins(c, chosen(c, ""))
+
+
+def _part_list(e: dict, words: Words) -> dict:
+    return {"kind": "table", "name": words.parts, "title": "", "heads": [words.part, words.value, words.page], "rows": e["rows"], "words": True}
+
+
+def on_paper(content: Content, extras: tuple, words: Words) -> Content:
+    """The same for a PDF: parts, pins and tables stand behind the text. A chart needs Excel."""
+    more = []
+    for e in extras:
+        t = _part_list(e, words) if e["kind"] == "parts" else _pin_list(e, words) if e["kind"] == "pins" else e
+        if t["kind"] == "table":
+            more += [Piece("heading", t["title"] or t["name"], 2), Piece("table", grid=Grid([[Cell(h, bold=True) for h in t["heads"]], *([Cell(str(c)) for c in r] for r in t["rows"])], header=1))]
+    return replace(content, pieces=[*content.pieces, *more]) if more else content
+
+
 def _pins_sheet(e: dict, look: Look, words: Words) -> Sheet:
     """Every part as a box with its pins on both sides. The names of the lines stand on them, like in the drawing."""
     name = words.ic_pins if e["ics"] else words.pins
@@ -64,8 +85,8 @@ def _pins_sheet(e: dict, look: Look, words: Words) -> Sheet:
 
     def far(x):
         return ", ".join(x["to"]) if x["net"] else ""
-    widths = [long([far(x) for s, x in all_ if s == "left"], 6, 40), long([near(x) for s, x in all_ if s == "left"], 10, 36), 6, long([x["name"] for s, x in all_ if s == "left"], 9, 32),
-              long([x["name"] for s, x in all_ if s == "right"], 9, 32), 6, long([near(x) for s, x in all_ if s == "right"], 10, 36), long([far(x) for s, x in all_ if s == "right"], 6, 40)]
+    widths = [long([far(x) for s, x in all_ if s == "left"], 6, 46), long([near(x) for s, x in all_ if s == "left"], 10, 36), 6, long([x["name"] for s, x in all_ if s == "left"], 9, 32),
+              long([x["name"] for s, x in all_ if s == "right"], 9, 32), 6, long([near(x) for s, x in all_ if s == "right"], 10, 36), long([far(x) for s, x in all_ if s == "right"], 6, 46)]
     sheet = Sheet(name, name, look.font, widths=widths, gridlines=False)
 
     def line(x, left: bool) -> list:
@@ -218,8 +239,8 @@ def sheets_of(extras: tuple, look: Look, marks: str, choices: Choices, taken: se
     for e in extras:
         if e["kind"] == "pins":
             out += [_pins_sheet(e, look, words), _table_sheet(_pin_list(e, words), look, marks, choices)]
-        elif e["kind"] == "table":
-            out.append(_table_sheet(e, look, marks, choices))
+        elif e["kind"] in ("table", "parts"):
+            out.append(_table_sheet(_part_list(e, words) if e["kind"] == "parts" else e, look, marks, choices))
         elif charts and e is charts[0]:
             out.append(_chart_sheet(charts[::-1], look, words))       # the newest one on top
     for s in out:

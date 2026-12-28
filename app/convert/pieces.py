@@ -70,6 +70,7 @@ class Content:
     font: str = ""                  # of most of the text, and its size
     size: float = 0
     wide: float = 0                 # how wide the lines of the page are, in points
+    plan = None                     # the parts and lines of a circuit diagram
 
 
 def read(path: Path, ext: str, workdir: Path, data_json: Optional[bytes] = None) -> Content:
@@ -148,7 +149,9 @@ def of(doc: Document) -> Content:
                 out.append(Piece("text", b.caption, page=b.page))
         elif b.text.strip():
             out.append(Piece({"heading": "heading", "bullet": "bullet"}.get(b.kind, "text"), b.text, b.level, label="\u2022" if b.kind == "bullet" else "", page=b.page))
-    return Content(doc.title, out, list(doc.warnings))
+    made = Content(doc.title, out, list(doc.warnings))
+    made.plan = doc.plan
+    return made
 
 
 def _table(grid: Grid, page: Optional[int] = None) -> list:

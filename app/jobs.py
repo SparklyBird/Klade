@@ -25,7 +25,7 @@ from .helpers import KINDS as HELPERS
 from .helpers import needs_model
 from .helpers import talk as talking
 from .helpers.base import Desk
-from .convert import book
+from .convert import book, extra
 from .convert.suit import SAME, Read, Suit, draw_page, draw_pages, make, problems
 from .convert.wishes import Tailor
 from .llm import LLMError, build_llm
@@ -222,7 +222,7 @@ class JobManager:
         found = job.read.tables
         return {"kind": s.kind, "paper": s.paper, "look": s.look, "example": s.example_key, "exampleName": s.example_name, "layout": s.layout, "live": s.live, "text": s.text, "changed": bool(s.changes or s.marks or s.columns or s.names),
                 "same": job.source_ext in SAME or job.scan, "tables": len(found), "rows": sum(len(t.body) for t in found), "sums": sum(len({r for r, _ in t.sums}) for t in found), "check": sum(len(t.notes) for t in found), "problems": problems(job.read), "book": job.source_ext in book.EXTS,
-                "sheets": len(job.sheets)}
+                "sheets": len(job.sheets), "plan": bool(job.read.content.plan and job.read.content.plan.leaves)}
 
     @staticmethod
     def words(job: Job) -> list:
@@ -821,7 +821,11 @@ class JobManager:
         """No model is needed. Everything is copied from the document."""
         is_book = job.source_ext in book.EXTS
         job.read, o = self._content(job), job.opts.sheet
-        if job.source_ext == ".pdf" and job.read.tables and not job.scan:
+        if job.read.content.plan and job.read.content.plan.leaves:
+            job.warnings.append("This is a circuit diagram. Klade follows its lines and lists parts, pins and notes, other words stay in the drawing. Compare what matters with it.")
+            if loose := job.read.content.plan.loose:
+                job.warnings.append(f"Only one end of these parts could be followed, so they may be missing beside a pin: {', '.join(loose[:12])}{' …' if len(loose) > 12 else ''}")
+        elif job.source_ext == ".pdf" and job.read.tables and not job.scan:
             job.warnings.append("A PDF holds no real tables, only lines and text in places. Compare the result with it. The Word file, if you have it, gives a better one.")
         kind = "pdf" if job.opts.output == "pdf" or is_book else "xlsx"
         self._progress(job, "rendering", 0.6, "Building the file")
@@ -831,7 +835,8 @@ class JobManager:
             return
         if job.style_path:
             job.styles[job.style_key] = job.style_path
-        suit = Suit(kind, o.paper if job.source_ext in SAME or job.scan else "own", o.look or "word", job.style_path, job.style_key if job.style_path else "", job.style_key.split("|")[0] if job.style_path else "", layout=o.layout, live=o.live, text=o.text, changes=styles.changes(o.saved))
+        suit = Suit(kind, o.paper if job.source_ext in SAME or job.scan else "own", o.look or "word", job.style_path, job.style_key if job.style_path else "", job.style_key.split("|")[0] if job.style_path else "", layout=o.layout, live=o.live, text=o.text, changes=styles.changes(o.saved),
+                    extras=extra.at_once(job.read.content.plan))
         job.saved_style = o.saved
         try:
             self._sew(job, suit)
@@ -848,7 +853,7 @@ class JobManager:
         out = job.workdir / f"result{version}.{suit.kind}"
         made = make(job.read, suit, job.source_path, out)
         notes = list(made.get("remarks", []))
-        if suit.kind == "xlsx" and not job.read.tables:
+        if suit.kind == "xlsx" and not job.read.tables and not job.read.content.plan:
             notes.append("The document has no tables, so its text stands on one sheet.")
         job.warnings = [w for w in job.warnings if w not in job.look_warnings] + notes
         job.version, job.suit, job.sheets, job.look_warnings, job.saved = version, suit, made["sheets"], notes, None

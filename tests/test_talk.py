@@ -158,24 +158,29 @@ def test_who_has_no_chat(client, files, monkeypatch):
 def test_new_sheets_come_back_with_the_file(client, files, monkeypatch):
     r = client.post("/api/jobs", files={"source": ("Door sensor.pdf", files["Door sensor.pdf"].read_bytes())}, data={"options": json.dumps({"mode": "convert", "output": "xlsx", "sheet": {}})})
     s = wait(client, r.json()["id"])
+    assert any("circuit diagram" in w for w in s["warnings"])
     s, e, asked = says(client, monkeypatch, s, "make a chart for each ic with its pin connections", {"do": "pins", "parts": "ICs"})
     names = lambda s: [x["name"] for x in client.get(f"/api/jobs/{s['id']}/sheets").json()]
-    assert e["done"] == ["Pins of U1, U2, read from the lines of the drawing"] and "REQUEST: make a chart for each ic" in asked and names(s)[-2:] == ["IC pins", "Pin list"]
+    assert e["done"] == ["The sheet “IC pins” shows this already"] and "REQUEST: make a chart for each ic" in asked and names(s)[-3:] == ["Parts", "IC pins", "Pin list"]
+    s, e, _ = says(client, monkeypatch, s, "take the new sheets away", {"do": "drop"})
+    assert e["done"] == ["New sheets taken away"] and "IC pins" not in names(s)
+    s, e, _ = says(client, monkeypatch, s, "the pins of J2", {"do": "pins", "parts": "J2"})
+    assert e["done"] == ["Pins of J2, read from the lines of the drawing"] and names(s)[-2:] == ["Pins", "Pin list"]
     s, e, _ = says(client, monkeypatch, s, "undo")
-    assert "IC pins" not in names(s)
+    assert "Pins" not in names(s)
     s = client.post(f"/api/jobs/{s['id']}/redo").json()
     s = wait(client, s["id"])
-    assert "IC pins" in names(s)
+    assert "Pins" in names(s)
     r = client.post(f"/api/jobs/{s['id']}/suit", data={"options": json.dumps({"look": "ocean", "paper": "same", "layout": "tables", "live": True}), "kind": "xlsx", "style_key": ""})
     assert r.status_code == 200
     s = wait(client, s["id"])
-    assert names(s)[-2:] == ["IC pins", "Pin list"]
+    assert names(s)[-2:] == ["Pins", "Pin list"]
     time.sleep(0.3)
     client.delete(f"/api/jobs/{s['id']}")
     s = wait(client, client.post(f"/api/recent/{s['id']}").json()["id"])
-    assert names(s)[-2:] == ["IC pins", "Pin list"]
+    assert names(s)[-2:] == ["Pins", "Pin list"]
     book = openpyxl.load_workbook(io.BytesIO(client.get(f"/api/jobs/{s['id']}/download").content))
-    assert any(c.value == "BUS_RX" for r in book["IC pins"].iter_rows() for c in r)
+    assert any(c.value == "R3, U2 7 (B)" or c.value == "U2 7 (B), R3" for r in book["Pins"].iter_rows() for c in r)
 
 
 def test_the_chat_comes_back_with_the_file(client, files, monkeypatch):
