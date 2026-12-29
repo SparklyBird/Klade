@@ -330,7 +330,7 @@ def test_a_damaged_home_does_not_stop_klade(client, files, monkeypatch, tmp_path
     s = wait(client, send(client, "hide", {}, files["good"]["Contract.docx"], files).json()["id"])
     home = tmp_path / "home"
     for _ in range(100):
-        if list(home.rglob("state.json")):
+        if list((home / "recent").glob("*/state.json")):
             break
         time.sleep(0.05)
     for name in ("settings.json", "categories.json", "words.json", "invoices.json", "accounts.json"):
@@ -339,8 +339,11 @@ def test_a_damaged_home_does_not_stop_klade(client, files, monkeypatch, tmp_path
             for mode in ("bill", "bank", "proof", "accounts"):
                 got = wait(client, send(client, mode, {"task": "proof"} if mode == "proof" else {}, files["good"].get(BEST.get(mode, "")), files).json()["id"])
                 assert got["status"] == "done", (name, junk, got["error"])
-    for state in home.rglob("state.json"):
-        state.write_bytes(b"{broken")
+    for state in (home / "recent").glob("*/state.json"):
+        try:
+            state.write_bytes(b"{broken")
+        except FileNotFoundError:                               # Klade is still putting old results away
+            pass
     assert client.get("/api/recent").status_code == 200
     r = send(client, "back", {}, files["good"]["Notes.txt"], files)
     assert "Unexpected" not in (wait(client, r.json()["id"])["error"] or "")
