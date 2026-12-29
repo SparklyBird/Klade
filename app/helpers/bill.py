@@ -19,7 +19,7 @@ from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Space
 
 from .. import config
 from ..convert.paper import _font, _markup
-from ..util import UserError, file_name
+from ..util import UserError, file_name, swap
 from .base import WORD, Desk, Made, line
 from .einvoice import UNITS, address, write as write_xml
 from .numerals import spoken
@@ -65,7 +65,7 @@ def _kept() -> dict:
 def _keep(d: dict):
     config.HOME.mkdir(parents=True, exist_ok=True)
     (new := _store().with_suffix(".new")).write_text(json.dumps(d, ensure_ascii=False, indent=1), "utf-8")
-    new.replace(_store())
+    swap(new, _store())
 
 
 def _after(number: str) -> str:

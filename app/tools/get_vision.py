@@ -15,6 +15,7 @@ import httpx
 from .. import config
 from ..llm import LLMError, gguf
 from ..llm.local import find_projector, resolve_model_path
+from ..util import swap
 
 # Made from Google's original model. Versions with other training on top use the same one, their "eyes" are not changed.
 KNOWN = {("gemma4", 3840): ("mmproj-gemma-4-12B-it-f16.gguf",
@@ -89,7 +90,7 @@ def main() -> int:
                         print(f"\r{done / 1e6:.0f} of {total / 1e6:.0f} MB", end="", flush=True)
         if seen.hexdigest() != sha256:
             raise OSError("the file is not complete, or not the one Klade knows")
-        part.replace(target)
+        swap(part, target)
     except (httpx.HTTPError, OSError) as e:
         part.unlink(missing_ok=True)
         print(f"\nThe download failed: {e}")

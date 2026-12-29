@@ -291,15 +291,17 @@ def test_a_wish_without_the_model(wish, found):
 # ── rates ────────────────────────────────────────────────────────────────────────────────────────
 VID = """<html><script>var a = "2026. gadā 1 eiro mēnesī (99 eiro gadā)"</script><p>2026.&nbsp;gadā neapliekamais minimums ir <b>550 eiro</b> mēnesī (6600 eiro gadā).</p>
 <p>2027. gadā neapliekamais minimums ir 580 eiro mēnesī (6960 eiro gadā). 2028. gadā neapliekamais minimums ir 600 eiro mēnesī (6000 eiro gadā).</p></html>"""
-LAW = """<p>1) 34,09 procenti, no kuriem 23,59 procentus maksā darba devējs un 10,50 procentus — darba ņēmējs;</p><p>2) 30,02 procenti, no kuriem 20,77 procentus maksā darba devējs un 9,25 procentus — darba ņēmējs;</p>
-<p>3) 31,80 procenti, no kuriem 22,00 procentus maksā darba devējs un 9,80 procentus — darba ņēmējs</p><p>40,00 procenti, no kuriem 23,60 procentus maksā darba devējs un 10,50 procentus — darba ņēmējs</p>"""
+LAW = """<p>1) 34,09 procenti, no kuriem 23,59 procentus maksā darba devējs un 10,50 procentus — darba ņēmējs;</p><p>37 procenti, no kuriem 28 procentus maksā darba devējs un 9 procentus — darba ņēmējs</p>
+<p>40,00 procenti, no kuriem 23,60 procentus maksā darba devējs un 10,50 procentus — darba ņēmējs</p>"""
+MORE = """<p>3. Obligāto iemaksu likme, ja darba ņēmējs ir sasniedzis vecumu, ir 30,02&nbsp;% no obligāto iemaksu objekta. Obligāto iemaksu likmes sadalījums starp darba devēju un darba ņēmēju ir attiecīgi 20,77 % un 9,25 %.</p>
+<p>4. Obligāto iemaksu likme, ja darba ņēmējam ir piešķirta izdienas pensija, ir 31,80 % no obligāto iemaksu objekta. Obligāto iemaksu likmes sadalījums starp darba devēju un darba ņēmēju ir attiecīgi 22,00 % un 9,80 %.</p>"""
 TAX = """<S:Envelope><S:Body><ns0:retrieveVatRatesRespMsg><ns0:vatRateResults><memberState>LV</memberState><type>STANDARD</type><rate><type>DEFAULT</type><value>21.0</value></rate></ns0:vatRateResults>
 <ns0:vatRateResults><type>REDUCED</type><rate><type>REDUCED_RATE</type><value>12.0</value></rate></ns0:vatRateResults><ns0:vatRateResults><type>REDUCED</type><rate><type>REDUCED_RATE</type><value>5.0</value></rate></ns0:vatRateResults></S:Body></S:Envelope>"""
 
 
 def answers(**other):
     def ask(url, body=None, headers=None):
-        for key, page in {"MRR_FR": "KEY,TIME_PERIOD,OBS_VALUE\nX,2024-12-18,3.15\nX,2026-12-23,2.9\nX,2025-06-11,2.15\nX,2025-06-12,2.15\nX,2027-02-10,3.1\n", "tedb": TAX, "neapliekamais": VID, "45466": LAW,
+        for key, page in {"MRR_FR": "KEY,TIME_PERIOD,OBS_VALUE\nX,2024-12-18,3.15\nX,2026-12-23,2.9\nX,2025-06-11,2.15\nX,2025-06-12,2.15\nX,2027-02-10,3.1\n", "tedb": TAX, "neapliekamais": VID, "45466": LAW, "319695": MORE,
                           "278067": "<p>Minimālā mēneša darba alga normālā darba laika ietvaros ir 780 <i>euro</i>.</p>", "raw.github": rates.BUILT_IN.read_text("utf-8"), **other}.items():
             if key in url:
                 if page is None:
@@ -324,7 +326,7 @@ def test_the_sources_are_read(monkeypatch):
 
 def test_a_page_that_changed_is_no_source(monkeypatch):
     monkeypatch.setenv("KLADE_RATES", "on")
-    monkeypatch.setattr(rates, "ask", answers(MRR_FR="<html>Error</html>", tedb=TAX.replace("21.0", "210"), neapliekamais="<p>2026. gadā neapliekamais minimums ir 55 eiro mēnesī (660 eiro gadā)</p>", **{"45466": "<p>Lapa nav atrasta</p>", "278067": None}))
+    monkeypatch.setattr(rates, "ask", answers(MRR_FR="<html>Error</html>", tedb=TAX.replace("21.0", "210"), neapliekamais="<p>2026. gadā neapliekamais minimums ir 55 eiro mēnesī (660 eiro gadā)</p>", **{"45466": "<p>Lapa nav atrasta</p>", "319695": MORE.replace("30,02", "31,02"), "278067": None}))
     got = rates.check()
     assert sorted(got["failed"]) == sorted(rates.SOURCES)
     monkeypatch.setattr(rates, "ask", lambda *a: pytest.fail("not again within an hour"))
@@ -348,8 +350,9 @@ def test_exchange_rates_are_fetched_once(monkeypatch):
 
     def ask(url, body=None, headers=None):
         asked.append(url)
-        if "bank.lv" in url:
-            return '<CRates><Date>20261222</Date><Currencies><Currency><ID>USD</ID><Rate>1.1800</Rate></Currency></Currencies></CRates>'
+        if "bank.lv" in url:                                    # its table of a day has the rate that was published on it
+            day = re.search(r"date=(\d+)", url)[1]
+            return f'<CRates><Date>{day}</Date><Currencies><Currency><ID>USD</ID><Rate>1.18{day[-2:]}</Rate></Currency></Currencies></CRates>'
         if "D.USD" in url and len(asked) > 2:
             raise OSError("down")
         return "KEY,TIME_PERIOD,OBS_VALUE\nX,2026-12-18,1.1721\nX,2026-12-21,1.1755\n"
@@ -358,7 +361,7 @@ def test_exchange_rates_are_fetched_once(monkeypatch):
     assert rates.money({("USD", "2026-12-21")})["USD", "2026-12-21"] == 1.1721 and len(asked) == 1                 # it is known already
     rates._file().unlink()
     asked += ["", ""]
-    assert rates.money({("USD", "2026-12-22")}) == {("USD", "2026-12-22"): 1.18}                                    # the ECB is down, Latvijas Banka has it
+    assert rates.money({("USD", "2026-12-22"), ("USD", "2026-12-28")}) == {("USD", "2026-12-22"): 1.1821, ("USD", "2026-12-28"): 1.1825}                                    # the ECB is down, Latvijas Banka has it
     assert not any(re.search(r"[^\w:/.?=&-]", u) for u in asked)
 
 

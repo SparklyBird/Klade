@@ -1,4 +1,6 @@
+import os
 import re
+import time
 import unicodedata
 import zipfile
 import zlib
@@ -99,6 +101,18 @@ def slugify(text: str, fallback: str = "document") -> str:
     ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^A-Za-z0-9._-]+", "-", ascii_text).strip("-.")[:60]
     return slug or fallback
+
+
+def swap(new: Path, target: Path):
+    """Puts a finished file in the place of the old one. Under Windows a virus scanner holds a fresh file for a moment, so it is tried again for a while."""
+    for wait in (0.02, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5, None):
+        try:
+            os.replace(new, target)
+            return
+        except PermissionError:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def file_name(text: str, fallback: str = "document") -> str:

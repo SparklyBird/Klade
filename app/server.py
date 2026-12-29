@@ -34,7 +34,7 @@ from .llm.local import find_projector, resolve_model_path
 from .models import DESIGN, Formats, JobOptions, ProviderConfig, SheetOptions
 from .render import designs, measure
 from .render.pptx_builder import read_kinds
-from .util import UserError, normalize_ooxml, redact, safe_zip_check
+from .util import UserError, normalize_ooxml, redact, safe_zip_check, swap
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 HOME = config.HOME
@@ -235,7 +235,7 @@ def _save(d: dict) -> None:
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(d, f, indent=2)
-    os.replace(tmp, SETTINGS_FILE)
+    swap(tmp, SETTINGS_FILE)
 
 
 def _mask(key: str) -> str:

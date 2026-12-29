@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from .. import config
+from ..util import swap
 
 MOST = 2000
 
@@ -23,7 +24,7 @@ def listed() -> list:
 def _write(pairs: list):
     config.HOME.mkdir(parents=True, exist_ok=True)
     (new := _file().with_suffix(".new")).write_text(json.dumps(pairs[:MOST], ensure_ascii=False, indent=0), "utf-8")
-    new.replace(_file())
+    swap(new, _file())
 
 
 def around(old: str, change: dict) -> tuple:

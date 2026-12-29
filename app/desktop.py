@@ -20,6 +20,7 @@ from pathlib import Path
 import uvicorn
 
 from . import config
+from .util import swap
 
 
 def find_browser():
@@ -64,7 +65,7 @@ def smaller_page(profile: Path, factor: float = 0.9):
         file.parent.mkdir(parents=True, exist_ok=True)
         new = file.with_suffix(".new")
         new.write_text(json.dumps(prefs, ensure_ascii=False), "utf-8")
-        os.replace(new, file)
+        swap(new, file)
     except (OSError, ValueError, AttributeError):       # not worth stopping for
         pass
 

@@ -17,7 +17,7 @@ from PIL import Image, ImageFilter, ImageOps
 from . import config, pdf
 from .readers import columns
 from .readers.pdf import notes_of
-from .util import UserError
+from .util import UserError, swap
 
 log = logging.getLogger("klade.ocr")
 PICTURES = config.PICTURES
@@ -66,7 +66,7 @@ def download(progress: Callable[[float], None] = lambda share: None):
                         progress(min(1, done / total))
                 if seen.hexdigest() != sha256:
                     raise httpx.ReadError("the file is not complete")
-                part.replace(target)
+                swap(part, target)
                 break
             except (httpx.HTTPError, OSError) as e:
                 part.unlink(missing_ok=True)

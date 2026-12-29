@@ -16,6 +16,7 @@ from PIL import Image
 from . import config
 from .content import Block, Document
 from .render import Item, Plan, Section
+from .util import swap
 
 log = logging.getLogger("klade.recent")
 MOST = 12                       # presentations
@@ -79,13 +80,21 @@ def keep(job_id: str, plan, doc, facts: dict, cover: Optional[Path], style: Opti
     text = json.dumps({**facts, "title": plan.title, "time": time.time(), "plan": _pack(plan, files), "doc": _pack(doc, files)}, ensure_ascii=False)
     new = place / "state.new"
     new.write_text(text, "utf-8")
-    new.replace(place / "state.json")
+    swap(new, place / "state.json")
     used = set(re.findall(r'"_file": "([0-9a-f]{40})"', text))
     for f in files.iterdir():
         if f.name not in used:
-            f.unlink(missing_ok=True)
+            _gone(f)
     for old in [d for d in listed() if d["mode"] == "slides"][MOST:]:
         forget(old["id"])
+
+
+def _gone(f: Path):
+    """A file that is not needed any more. When a program still holds it, the next time takes it away."""
+    try:
+        f.unlink(missing_ok=True)
+    except PermissionError:
+        pass
 
 
 def keep_files(job_id: str, title: str, mode: str, facts: dict, files: dict, cover: Optional[Path]):
@@ -104,10 +113,10 @@ def keep_files(job_id: str, title: str, mode: str, facts: dict, files: dict, cov
             im.convert("RGB").save(place / "cover.png")
     new = place / "state.new"
     new.write_text(json.dumps({**facts, "title": title, "mode": mode, "time": time.time(), "files": list(files)}, ensure_ascii=False), "utf-8")
-    new.replace(place / "state.json")
+    swap(new, place / "state.json")
     for f in place.iterdir():
         if f.is_file() and f.name not in files and f.name not in ("state.json", "cover.png"):
-            f.unlink(missing_ok=True)
+            _gone(f)
     for old in [d for d in listed() if d["mode"] != "slides"][MOST_FILES:]:
         forget(old["id"])
 

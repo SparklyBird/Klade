@@ -5,6 +5,7 @@ import re
 
 from .. import config
 from ..convert.suit import Read
+from ..util import swap
 from .base import line
 
 # number: names in English, Latvian and Russian
@@ -47,7 +48,7 @@ def kept() -> dict:
 def keep(d: dict):
     config.HOME.mkdir(parents=True, exist_ok=True)
     (new := _store().with_suffix(".new")).write_text(json.dumps({**d, "keys": dict(list(d["keys"].items())[-4000:])}, ensure_ascii=False, indent=1), "utf-8")
-    new.replace(_store())
+    swap(new, _store())
 
 
 def learn(pairs: dict):

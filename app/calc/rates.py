@@ -19,14 +19,15 @@ from pathlib import Path
 from typing import Optional
 
 from .. import config
-from ..util import UserError
+from ..util import UserError, swap
 
 log = logging.getLogger("klade.rates")
 BUILT_IN = Path(__file__).with_name("rates.json")
 KLADE = "https://raw.githubusercontent.com/SparklyBird/Klade/main/app/calc/rates.json"
 ECB = "https://data-api.ecb.europa.eu/service/data"
 TEDB = "https://ec.europa.eu/taxation_customs/tedb/ws/"
-EXEMPT, SOCIAL, WAGE = "https://www.vid.gov.lv/lv/neapliekamais-minimums", "https://likumi.lv/ta/id/45466", "https://likumi.lv/ta/id/278067"
+EXEMPT, WAGE = "https://www.vid.gov.lv/lv/neapliekamais-minimums", "https://likumi.lv/ta/id/278067"
+SOCIAL, SOCIAL_MORE = "https://likumi.lv/ta/id/45466", "https://likumi.lv/ta/id/319695"          # the law for everybody, the regulation for pensioners
 BANK = "https://www.bank.lv/vk/ecb.xml"
 WAIT = 6                                            # seconds for one answer
 AGAIN = 3600                                        # and until a source that was down is asked again
@@ -101,19 +102,27 @@ def from_exempt(day: datetime.date) -> dict:
     return {"exempt": [list(x) for x in sorted(out.items())]}
 
 
-def from_social(day: datetime.date) -> dict:
-    """"34,09 procenti, no kuriem 23,59 procentus maksā darba devējs un 10,50 procentus \u2014 darba ņēmējs": both parts have to give the whole"""
-    page, out, known = _words(ask(SOCIAL)), {}, table()
-    pairs = {(float(a), float(b)) for whole, a, b in ((_amount(x), _amount(y), _amount(z)) for x, y, z in re.findall(
-        r"(\d\d,\d\d) procent\w*, no kuriem (\d\d?,\d\d) procent\w* maksā darba devējs,? (?:un|bet) (\d\d?,\d\d) procent\w* ?[—–-]? ?darba ņēmējs", page)) if abs(whole - a - b) < 0.005}
-    for tail in ("", "_pension", "_service"):                   # the pair that is nearest to the one known so far
-        firm, person = (value(known[k], day.isoformat()) for k in (f"social_firm{tail}", f"social{tail}"))
+def _pair(page: str, text: str, tails: tuple, day: datetime.date) -> dict:
+    """The part of the employer and of the employee, where both together give the whole. Of several the pair that is nearest to the one known so far."""
+    pairs = {(_amount(a), _amount(b)) for whole, a, b in re.findall(text, page) if abs(_amount(whole) - _amount(a) - _amount(b)) < 0.005}
+    known, out = built_in()["rates"], {}
+    for tail in tails:
+        firm, person = (value(known[k]["values"], day.isoformat()) for k in (f"social_firm{tail}", f"social{tail}"))
         near = min(pairs, key=lambda p: abs(p[0] - firm) + abs(p[1] - person), default=None)
-        if near and abs(near[0] - firm) + abs(near[1] - person) < 0.6:
-            out |= {f"social_firm{tail}": [[day.isoformat(), near[0]]], f"social{tail}": [[day.isoformat(), near[1]]]}
-    if "social" not in out:
-        raise ValueError("no contributions")
+        if not near or abs(near[0] - firm) + abs(near[1] - person) > 0.6:
+            raise ValueError("no contributions")
+        out |= {f"social_firm{tail}": [[day.isoformat(), near[0]]], f"social{tail}": [[day.isoformat(), near[1]]]}
     return out
+
+
+def from_social(day: datetime.date) -> dict:
+    """"34,09 procenti, no kuriem 23,59 procentus maksā darba devējs un 10,50 procentus \u2014 darba ņēmējs\""""
+    return _pair(_words(ask(SOCIAL)), r"(\d\d,\d\d) procent\w*, no kuriem (\d\d?,\d\d) procent\w* maksā darba devējs,? (?:un|bet) (\d\d?,\d\d) procent\w* ?[—–-]? ?darba ņēmējs", ("",), day)
+
+
+def from_social_more(day: datetime.date) -> dict:
+    """"ir 30,02 % no obligāto iemaksu objekta. Obligāto iemaksu likmes sadalījums starp darba devēju un darba ņēmēju ir attiecīgi 20,77 % un 9,25 %\""""
+    return _pair(_words(ask(SOCIAL_MORE)), r"(\d\d,\d\d) ?% no obligāto iemaksu objekta\. Obligāto iemaksu likmes sadalījums starp darba devēju un darba ņēmēju ir attiecīgi (\d\d?,\d\d) ?% un (\d\d?,\d\d) ?%", ("_pension", "_service"), day)
 
 
 def from_wage(day: datetime.date) -> dict:
@@ -124,7 +133,7 @@ def from_wage(day: datetime.date) -> dict:
 
 
 SOURCES = {"ecb": (from_ecb, ("ecb",)), "vat": (from_vat, ("vat", "vat_low", "vat_lowest")), "exempt": (from_exempt, ("exempt",)), "wage": (from_wage, ("wage",)),
-           "social": (from_social, ("social", "social_firm", "social_pension", "social_firm_pension", "social_service", "social_firm_service"))}
+           "social": (from_social, ("social", "social_firm")), "pension": (from_social_more, ("social_pension", "social_firm_pension", "social_service", "social_firm_service"))}
 
 
 # ── the table ────────────────────────────────────────────────────────────────────────────────────
@@ -151,7 +160,7 @@ def _keep(data: dict):
         config.HOME.mkdir(parents=True, exist_ok=True)
         new = _file().with_suffix(".new")
         new.write_text(json.dumps(data), "utf-8")
-        os.replace(new, _file())
+        swap(new, _file())
     except OSError:
         log.warning("the rates could not be saved")
 
@@ -270,16 +279,25 @@ def money(wanted: set) -> dict:
 
 
 def _from_bank(cur: str, days: list) -> dict:
-    """The same from Latvijas Banka, day by day. Its table of a day is the one in force on that day, so it counts as published the day before."""
-    out = {}
-    for d in list(dict.fromkeys(days))[:60]:
-        try:
-            page = ask(f"{BANK}?date={d.replace('-', '')}")
-        except Exception:  # noqa: BLE001
-            break
-        m = re.search(rf"<Currency>\s*<ID>{re.escape(cur)}</ID>\s*(?:<Units>\d+</Units>\s*)?<Rate>([\d.]+)</Rate>", page)
-        if m:
-            out[(datetime.date.fromisoformat(d) - datetime.timedelta(days=1)).isoformat()] = float(m[1])
+    """The same from Latvijas Banka, which has a table for every day with the rate the ECB published on it. Asked is for the days before."""
+    out, asked = {}, set()
+    for d in list(dict.fromkeys(days))[:40]:
+        for back in range(1, 6):                                # over a weekend or a holiday
+            day = datetime.date.fromisoformat(d) - datetime.timedelta(days=back)
+            if day.isoformat() in out:
+                break
+            if day in asked or day.weekday() > 4:
+                continue
+            asked.add(day)
+            try:
+                page = ask(f"{BANK}?date={day:%Y%m%d}")
+            except Exception:  # noqa: BLE001
+                return out
+            told = re.search(r"<Date>\s*(\d{4})-?(\d\d)-?(\d\d)\s*</Date>", page)
+            m = re.search(rf"<Currency>\s*<ID>{re.escape(cur)}</ID>\s*(?:<Units>\d+</Units>\s*)?<Rate>([\d.]+)</Rate>", page)
+            if m and told and "-".join(told.groups()) <= day.isoformat():
+                out["-".join(told.groups())] = float(m[1])
+                break
     return out
 
 
@@ -311,6 +329,7 @@ def look() -> int:
                 usual = [value(built_in()["rates"][k]["values"], at) for at, _ in got.get(k, [])]
                 told = [v for _, v in got.get(k, [])]
                 bad += told != usual
+                bad += not told
                 print(f"{name:8} {k:22} {told[-6:]}{'' if told == usual else f'   Klade has {usual[-6:]}'}")
         except Exception as e:  # noqa: BLE001
             bad += 1
@@ -319,7 +338,9 @@ def look() -> int:
         end = day.isoformat()
         got = {r["TIME_PERIOD"]: r["OBS_VALUE"] for r in csv.DictReader(io.StringIO(ask(f"{ECB}/EXR/D.USD.EUR.SP00.A?startPeriod={day - datetime.timedelta(days=9)}&endPeriod={end}&format=csvdata")))}
         print("USD, ECB", got)
-        print("USD, Latvijas Banka", _from_bank("USD", [end]))
+        bank = _from_bank("USD", [end])
+        print("USD, Latvijas Banka", bank)
+        bad += any(float(got.get(d, v)) != v for d, v in bank.items())
         bad += not got
     except Exception as e:  # noqa: BLE001
         bad += 1

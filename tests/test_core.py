@@ -258,3 +258,26 @@ def test_restyle_preserves_every_sentence(src, style, kind, request, tmp_path):
         if b.kind in ("paragraph", "bullet", "heading") and b.text:
             assert " ".join(b.text.split()) in got, (src, style, b.text)
     assert sum(b.kind == "table" for b in again.blocks) >= sum(b.kind == "table" for b in doc.blocks)
+
+
+def test_a_file_that_is_held_for_a_moment_is_replaced_anyway(tmp_path, monkeypatch):
+    """A virus scanner under Windows opens every new file. That stopped a test there: "Access is denied"."""
+    import os
+    from app import util
+    (tmp_path / "new").write_text("new")
+    (tmp_path / "old").write_text("old")
+    real, left = os.replace, [3]
+
+    def held(a, b):
+        if left[0]:
+            left[0] -= 1
+            raise PermissionError(13, "Access is denied")
+        real(a, b)
+    monkeypatch.setattr(util.os, "replace", held)
+    monkeypatch.setattr(util.time, "sleep", lambda s: None)
+    util.swap(tmp_path / "new", tmp_path / "old")
+    assert (tmp_path / "old").read_text() == "new" and not (tmp_path / "new").exists()
+    (tmp_path / "new").write_text("newer")
+    left[0] = 99
+    with pytest.raises(PermissionError):
+        util.swap(tmp_path / "new", tmp_path / "old")
