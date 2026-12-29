@@ -83,6 +83,7 @@ Drop a Word file, or a PDF, PowerPoint, HTML, Markdown or text file. Excel and C
 
 - **Charts:** "a chart of turnover and profit", "a pie of the costs", "a chart for each table". They are real Excel charts (columns, bars, lines or a pie), made of the numbers that stand beside them. Totals stay out, because they would make the other bars small. A pie with numbers below zero becomes bars.
 - **Tables:** "a table of all people and what they do". The model reads the document part by part and copies. Klade looks up every cell in that part, and what does not stand there stays empty.
+- **Calculated columns:** "how many percent more than last year", "add VAT to the price". The model only writes which columns are meant, Klade calculates and puts a formula into every cell. The table is repeated on a new sheet with these columns.
 - **Pins:** the ICs of a circuit diagram get them at once, see below. "The pins of the connectors too", "U1 and U4" or "all parts" adds others.
 
 "Take the new sheets away" and Undo remove them. They keep their place when you choose another look. For anything else that is new, like a letter or a summary, a button opens **Write a new file** with the same document and the same words.
@@ -119,6 +120,7 @@ They are on the first page, and in the header under **More**. All of them can be
 | **Name and sort files** | Up to 30 files of any kind | Copies with names like `2026-03-12 Harbour Tools 242 EUR.pdf`, in folders if you like | helps |
 | **Dates and deadlines** | Contracts, letters, decisions | A calendar file with reminders, and an Excel list | helps |
 | **PDF pages** | Up to 30 PDFs and photos | One PDF, or several: turned, reordered, split, numbered | no |
+| **Calculate** | One table: Excel, CSV, Word or PDF | Excel with live formulas: salaries, VAT, late interest, exchange rates, depreciation, totals by group, your own formula | no |
 | **Match two lists** | Two Excel or CSV lists, also tables in Word and PDF | What is only in one of them, and where the amounts differ, as Excel | no |
 | **Make an invoice** | Nothing, you fill in a form | PDF, Word and an e-invoice in XML | no |
 | **Letters from a table** | A Word letter and an Excel or CSV table | All letters in one file, and each one on its own | no |
@@ -134,6 +136,7 @@ They are on the first page, and in the header under **More**. All of them can be
 | Leave the names of companies visible, use black bars | The hidden file is made again |
 | Put the last page first, split it after every 2 pages | The PDF is made again |
 | Write "customer" instead of "client" everywhere | All corrected or translated texts |
+| Take the rates of January 2027, add a column with 5% more | The calculation changes. The model only says which columns are meant |
 | Remind me two weeks before | All dates in the calendar file |
 | What happens when I miss a deadline? | An answer from the file, with its sentence |
 
@@ -174,6 +177,16 @@ The model gets the list and the actions that are possible for this job, and pick
 Black bars work too, for Word files and text. A bar does not say who was under it, so Klade compares its length and the words around it with the file it was made from. A bar in a sentence that was written anew stays black and is listed.
 
 **Match two lists.** For example your ledger and the statement of a supplier. Klade finds the column that names each row and the column with the amount by comparing the values. Both can be changed. "R-2026011" and "r 2026 011" are the same. Several rows with the same number are added up. When one list writes plus where the other writes minus, that is taken into account. The difference of the two totals is explained: how much comes from different amounts, and how much from rows that are only in one list.
+
+**Calculate.** Klade looks at the names of the columns and proposes the calculation that fits. Every part of it comes from a column, or has one value for all rows. The new columns are blue, and each cell has a real formula. A cell that should hold a number and does not is marked, and its row is left out. Up to 5000 rows.
+
+- *Salary.* Social contributions, exempt minimum, relief for dependants and disability, income tax, net pay, and the cost for the employer with the risk duty. A column that says "yes", "jā" or "x" is understood, also "vecuma pensija" or "II grupa". The employer withholds the usual rate, the higher one for large incomes comes with the yearly declaration.
+- *Vacation and sick pay.* The average is the pay of six months divided by the days worked. For sheet A days 2 and 3 count 75% and days 4 to 9 count 80%, as far as they are working days from Monday to Friday and no public holidays.
+- *Late interest.* By law it is the ECB rate before each half-year and 8 points, for private persons 6%. For a contract enter the percent a day and, if there is one, the limit.
+- *Currency.* The ECB rate that was in force when the day began, so the one published on the working day before.
+- *Own columns.* Like in Excel, but with names: `[Price] * [Quantity]`, `ROUND([Net] * 21%; 2)`, `[Sales] / TOTAL([Sales])`. Click a name to put it in. There are + - * / ^ and ROUND, IF, MAX, MIN, SUM, ABS, YEAR, MONTH, NETWORKDAYS and a few more.
+
+The rates are those of Latvia from 2025 on, and the ones of the chosen month count. Klade compares them with the official sources once a day, and with **Check now**. There is no official service for the tax rates, so Klade reads the pages of VID and likumi.lv and takes a number only when it fits to the others on the page: twelve months have to give the year, both parts the whole. What cannot be reached stays as Klade knows it, and the window says of which day that is. Nothing of your file is sent, only the currency and the days are asked for. Please check a result before you pay by it.
 
 **Make an invoice.** The form is on the left, the finished page on the right. Your own company is filled in once. Buyers, their last rows and the prices are remembered in `.klade/invoices.json`, and the number counts on. Klade adds up the VAT for each rate, writes the amount in words in Latvian, English or Russian, and marks registration, VAT and account numbers with a typing mistake. The XML is UBL 2.1 as Peppol BIS Billing 3.0, the European standard EN 16931. Test invoices of every kind passed the official rules of both. Klade does not send it, and only euro is possible. Which VAT rate is right you have to know yourself.
 
@@ -278,4 +291,4 @@ This is a mechanical check, not understanding. A quote can be real and still not
 
 Settings live in `.klade/settings.json` in your user folder (`KLADE_HOME` changes that). **An API key is stored there in plain text.** The window only ever sees a masked form.
 
-The server listens on 127.0.0.1 only and rejects requests from other sites. Uploads are checked for type and size. Jinja2 runs in a sandbox. Uploaded files are deleted after an hour or when Klade closes. What stands under "Last files" stays in `.klade/recent` until you remove it. The page never gets to know your folders: only Klade's own window may ask for the clipboard or a path.
+The server listens on 127.0.0.1 only and rejects requests from other sites. Uploads are checked for type and size. Jinja2 runs in a sandbox. For **Calculate** the rates are downloaded once a day from official pages and kept in `.klade/rates.json` (`KLADE_RATES=off` turns that off). Uploaded files are deleted after an hour or when Klade closes. What stands under "Last files" stays in `.klade/recent` until you remove it. The page never gets to know your folders: only Klade's own window may ask for the clipboard or a path.

@@ -10,6 +10,7 @@ from ..chat import Outcome, Refused, _color, _font_size, _list, _object
 from ..llm import LLM
 from ..render.colors import contrast
 from ..readers import circuit
+from ..util import UserError
 from . import extra, gather, looks
 from .suit import Read, Suit, look_of, own_copy
 from .tables import sheet_name
@@ -77,9 +78,11 @@ ADDING = """
 NEW SHEETS (use these when the user wants something that is not there yet)
 - chart: a real Excel chart from numbers of a table. table: t1, or "all" for one chart of each table. type: "column", "bar", "line" (over time) or "pie" (shares). labels: the column with the names. values: the columns with the numbers. rows: "all", or words that stand in the wanted rows: "turnover; profit". title: short.
 - table: a new table from what the document says. about: what the rows and columns are, in the words of the user.
+- calc: a new column that the app calculates from other columns: a difference, a percent, VAT, a share. table: t1. name: of the new column. formula: with c1, c2, + - * / ( ), ROUND, IF, MAX, MIN and TOTAL(c2) for the sum of a column. show: "amount" or "percent". Never calculate yourself.
 - drop: takes the sheets away that were added here.{pins}
 - new: a text, a letter, a summary or slides. Another part of the app makes them.
 a chart of turnover and profit (t2, c1 names, c2 2025 and c3 2024 numbers) -> {{"actions":[{{"do":"chart","table":"t2","type":"column","labels":"c1","values":["c2","c3"],"rows":"turnover; profit","title":"Turnover and profit"}}]}}
+how many percent more was it than the year before (t2, c2 2025, c3 2024) -> {{"actions":[{{"do":"calc","table":"t2","name":"Change","formula":"(c2 - c3) / c3","show":"percent"}}]}}
 a table of all persons and what they do -> {{"actions":[{{"do":"table","about":"every person and what the person does"}}]}}"""
 
 PINS = """
@@ -117,6 +120,7 @@ def _schema(tables: list, files: list, adding: bool = False, pins: bool = False)
     if adding:
         if some:
             kinds["chart"] = dict(table={"enum": ["all", *some]}, type={"enum": ["column", "bar", "line", "pie"]}, labels={"enum": columns}, values=_list({"enum": columns}), rows=word, title=word)
+            kinds["calc"] = dict(table={"enum": some}, name=word, formula=word, show={"enum": ["amount", "percent"]})
         kinds["table"], kinds["drop"] = dict(about=word), {}
         if pins:
             kinds["pins"] = dict(parts=word)
@@ -419,6 +423,34 @@ class Tailor:
     def _left_empty(self, n: int):
         if n:
             self.out.failed.append(f"{n} cells stayed empty: the AI wanted to write something there that the document does not say." if n > 1 else "1 cell stayed empty: the AI wanted to write something there that the document does not say.")
+
+    def do_calc(self, a):
+        """A column from other columns: the model only says which, and Klade calculates it as a live formula"""
+        from ..calc import formula, work
+        from ..calc.table import by_numbers, data_of
+        t = self._tables(a["table"])[0]
+        n = next(i for i, x in enumerate(self.read.tables) if x is t)
+        before = next((e for e in self.suit.extras if e["kind"] == "calc" and e["table"] == n), None)
+        name = " ".join(str(a.get("name") or "").replace("[", "(").replace("]", ")").split())[:40]
+        data = before["state"]["tables"][0] if before else data_of(t, self.name(t))
+        if data is None or not name:
+            raise Refused("One part of the request was not clear.")
+        one = {"name": name, "formula": by_numbers(str(a.get("formula") or ""), data["heads"]), "kind": "percent" if a.get("show") == "percent" else "money"}
+        own = [*(before["state"]["own"] if before else []), one]
+        state = {"tables": [data], "table": 0, "calc": "own", "fields": {}, "day": "2026-01-01", "own": own, "by": None, "keep": "TOTAL" not in " ".join(o["formula"] for o in own).upper()}
+        if not state["keep"]:                                   # the sum of a column must not have its totals in it
+            from ..helpers.base import totals
+            state["tables"] = [data_of(t, self.name(t), totals(t))]
+        try:
+            work.Result(work.Case(state, self.read.words.code))
+        except (UserError, formula.FormulaError) as e:
+            raise Refused(str(e)) from e
+        new = {"kind": "calc", "table": n, "name": before["name"] if before else self.read.words.calculation, "state": state}
+        if before:
+            self.suit = replace(self.suit, extras=tuple(new if e is before else e for e in self.suit.extras))
+        else:
+            self._add(new)
+        return f"New column “{name}” = {one['formula']}"
 
     def do_table(self, a):
         if self.circuit() is not None and _PINS.search(self.request):

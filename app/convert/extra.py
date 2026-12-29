@@ -241,6 +241,9 @@ def sheets_of(extras: tuple, look: Look, marks: str, choices: Choices, taken: se
             out += [_pins_sheet(e, look, words), _table_sheet(_pin_list(e, words), look, marks, choices)]
         elif e["kind"] in ("table", "parts"):
             out.append(_table_sheet(_part_list(e, words) if e["kind"] == "parts" else e, look, marks, choices))
+        elif e["kind"] == "calc":
+            from ..calc import work
+            out.append(work.on_sheet(e["state"], words.code, look, e["name"]))
         elif charts and e is charts[0]:
             out.append(_chart_sheet(charts[::-1], look, words))       # the newest one on top
     for s in out:

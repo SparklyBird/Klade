@@ -59,7 +59,7 @@ class HelperOptions(BaseModel):
 
 
 class JobOptions(BaseModel):
-    mode: Literal["summarize", "restyle", "convert", "check", "compare", "ask", "invoices", "bank", "letters", "proof", "write", "paid", "next", "hide", "back", "pages", "dates", "bill", "match", "receipts", "accounts", "explain", "contract", "form", "names", "mail"] = "summarize"
+    mode: Literal["summarize", "restyle", "convert", "check", "compare", "ask", "invoices", "bank", "letters", "proof", "write", "paid", "next", "hide", "back", "pages", "dates", "bill", "match", "calc", "receipts", "accounts", "explain", "contract", "form", "names", "mail"] = "summarize"
     helper: HelperOptions = HelperOptions()
     output: Literal["auto", "pptx", "docx", "xlsx", "pdf"] = "auto"
     sheet: SheetOptions = SheetOptions()

@@ -95,7 +95,7 @@ async def save_upload(up: UploadFile, dest_base: Path, allowed: set) -> Path:
 MOST_FILES = 30
 TABLES = {".xlsx", ".xlsm", ".csv"}
 HELPER_EXTS = {"letters": {".docx"} | TABLES, "next": {".docx"} | TABLES, "proof": {".docx"}, "bank": CONVERT_EXTS | bank.EXTS, "invoices": CONVERT_EXTS | bank.EXTS, "paid": CONVERT_EXTS | bank.EXTS,
-               "hide": {".docx", ".pdf", ".txt", ".md"}, "back": {".docx", ".txt", ".md"}, "pages": {".pdf"}, "dates": CONVERT_EXTS, "match": CONVERT_EXTS, "receipts": CONVERT_EXTS, "accounts": CONVERT_EXTS | bank.EXTS, "explain": CONVERT_EXTS, "contract": CONVERT_EXTS, "form": config.SOURCE_EXTS, "names": config.SOURCE_EXTS | CONVERT_EXTS | bank.EXTS | {".eml", ".msg"}, "mail": {".eml", ".msg"}}
+               "hide": {".docx", ".pdf", ".txt", ".md"}, "back": {".docx", ".txt", ".md"}, "pages": {".pdf"}, "dates": CONVERT_EXTS, "match": CONVERT_EXTS, "calc": CONVERT_EXTS, "receipts": CONVERT_EXTS, "accounts": CONVERT_EXTS | bank.EXTS, "explain": CONVERT_EXTS, "contract": CONVERT_EXTS, "form": config.SOURCE_EXTS, "names": config.SOURCE_EXTS | CONVERT_EXTS | bank.EXTS | {".eml", ".msg"}, "mail": {".eml", ".msg"}}
 
 
 def _name_of(up: UploadFile) -> str:

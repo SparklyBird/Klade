@@ -35,6 +35,10 @@ def files(tmp_path_factory):
     ("do something nice", [".docx"], []),
     ("find sentences that contradict each other", [".docx"], ["check"]),
     ("atrodi pretrunas un uztaisi PDF", [".docx"], ["check", "pdf"]),
+    ("Calculate the salaries for January 2027", [".xlsx"], ["calc"]),
+    ("aprēķini PVN un uztaisi PDF", [".xlsx"], ["calc", "pdf"]),
+    ("рассчитай отпускные", [".xlsx"], ["calc"]),
+    ("calculate the salaries with two dependants for everybody", [".xlsx"], []),
 ])
 def test_short_wishes_need_no_model(text, exts, jobs):
     assert [s["job"] + (f":{s['language']}" if s["language"] else "") for s in plan.by_words(text, exts)] == jobs

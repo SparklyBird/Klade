@@ -30,6 +30,7 @@ class Cell:
     src: int = -1                   # which paragraph of the Word file it begins with
     look: Optional[Dress] = None    # what it looks like in the Word file
     tall: float = 0                 # and how high its row is at least, in points
+    raw: object = None              # the full number behind it in an Excel file, where only two digits are shown
 
 
 @dataclass

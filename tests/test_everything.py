@@ -29,12 +29,12 @@ from app.server import app
 
 FIRST, ALL = int(os.getenv("KLADE_FIRST", "0")), bool(os.getenv("KLADE_ALL"))
 JOBS = [("summarize", {}), ("convert", {"output": "xlsx"}), ("convert", {"output": "pdf", "sheet": {"paper": "own", "look": "slate"}}), ("check", {}), ("restyle", {}), ("compare", {}), ("ask", {}), ("invoices", {}), ("bank", {}), ("paid", {}), ("letters", {}),
-        ("proof", {"task": "proof"}), ("proof", {"task": "translate", "language": "Latvian"}), ("write", {}), ("next", {}), ("hide", {}), ("back", {}), ("pages", {}), ("dates", {}), ("match", {}),
+        ("proof", {"task": "proof"}), ("proof", {"task": "translate", "language": "Latvian"}), ("write", {}), ("next", {}), ("hide", {}), ("back", {}), ("pages", {}), ("dates", {}), ("match", {}), ("calc", {}),
         ("receipts", {}), ("accounts", {}), ("explain", {}), ("contract", {}), ("form", {}), ("names", {}), ("mail", {})]
 MATES = {"compare": ["Report.docx"], "paid": ["Statement.csv"], "letters": ["Customers.csv"], "match": ["Ledger.xlsx"], "form": ["About us.docx"]}
 AI = {"summarize", "ask", "invoices", "bank", "paid", "proof", "write", "hide", "dates", "receipts", "accounts", "explain", "contract", "form", "names", "mail"}
 BEST = {"summarize": "Report.docx", "convert": "Gada pārskats 2025.docx", "check": "Gada pārskats 2025.docx", "compare": "Report draft.docx", "ask": "Contract.docx", "invoices": "Invoice 1.docx", "bank": "Statement.csv", "paid": "Ledger.xlsx", "letters": "Letter.docx", "proof": "Mistakes.docx",
-        "next": "Gada pārskats 2025.docx", "hide": "Contract.docx", "pages": "Report.pdf", "dates": "Contract.docx", "match": "Supplier.csv",
+        "next": "Gada pārskats 2025.docx", "hide": "Contract.docx", "pages": "Report.pdf", "dates": "Contract.docx", "match": "Supplier.csv", "calc": "Salaries 2027-01.xlsx",
         "receipts": "Receipts.pdf", "accounts": "Statement.csv", "explain": "Gada pārskats 2025.docx", "contract": "Rent contract.docx", "form": "Form.docx", "names": "Invoice 1.docx", "mail": "Mail.eml"}
 
 

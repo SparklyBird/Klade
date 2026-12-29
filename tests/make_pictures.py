@@ -3,7 +3,9 @@
     python tests/make_pictures.py            all
     python tests/make_pictures.py check      one
 """
+import datetime
 import io
+import json
 import os
 import re
 import sys
@@ -16,6 +18,8 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
 import walk  # noqa: E402
 
+from app.calc import rates  # noqa: E402
+
 FOLDER, FILES = HERE.parent / "docs", HERE.parent / "examples"
 WIDE, HIGH = 1500, 940
 
@@ -25,7 +29,10 @@ def main(only: set):
     os.environ["STAGE_MODEL"] = "C:/models/gemma-4-12B.gguf"
     FOLDER.mkdir(exist_ok=True)
     port = walk.free(8311)
-    p = walk.server(port, home=tempfile.mkdtemp(prefix="klade_pictures_"))
+    home = Path(tempfile.mkdtemp(prefix="klade_pictures_"))
+    today = datetime.date.today().isoformat()                   # as if the official sources had answered this morning
+    (home / "rates.json").write_text(json.dumps({"at": today, "failed": [], "found": {n: {"at": today, "rates": {k: rates.built_in()["rates"][k]["values"] for k in keys}} for n, (_, keys) in rates.SOURCES.items()}}))
+    p = walk.server(port, home=str(home))
     try:
         with sync_playwright() as play:
             page = walk.browser(play).new_page(viewport={"width": WIDE, "height": HIGH}, color_scheme="dark")
@@ -104,6 +111,12 @@ def of_bank(w, page):
     w.helper("bank", "Bank statement.csv")
     page.wait_for_timeout(1000)
     return 760
+
+
+def of_calculate(w, page):
+    w.helper("calc", "Salaries January 2027.xlsx")
+    page.wait_for_timeout(1000)
+    return 870
 
 
 def of_receipts(w, page):

@@ -41,4 +41,6 @@ jobs:
       - run: python -m pip install -r requirements.txt pytest playwright
       - run: python -m playwright install --with-deps chromium
       - run: sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress      # draws the pages
+      - run: python -m app.calc.rates                                # what the official sources say today, a page that is down is no failure
+        continue-on-error: true
       - run: python -m pytest tests/test_walk.py -q

@@ -1,7 +1,7 @@
 """Small jobs besides slides, workbooks and checks. Each one is a module with read(), build() and act(), see base.py."""
-from . import accounts, ask, back, bank, bill, contract, dates, explain, form, hide, invoices, language, letters, mail, match, names, nextyear, pages, paid, receipts, write
+from . import accounts, ask, back, bank, bill, calc, contract, dates, explain, form, hide, invoices, language, letters, mail, match, names, nextyear, pages, paid, receipts, write
 
-KINDS = {"ask": ask, "invoices": invoices, "bank": bank, "paid": paid, "letters": letters, "proof": language, "write": write, "next": nextyear, "hide": hide, "back": back, "pages": pages, "dates": dates, "bill": bill, "match": match, "receipts": receipts, "accounts": accounts, "explain": explain, "contract": contract, "form": form, "names": names, "mail": mail}
+KINDS = {"ask": ask, "invoices": invoices, "bank": bank, "paid": paid, "letters": letters, "proof": language, "write": write, "next": nextyear, "hide": hide, "back": back, "pages": pages, "dates": dates, "bill": bill, "match": match, "calc": calc, "receipts": receipts, "accounts": accounts, "explain": explain, "contract": contract, "form": form, "names": names, "mail": mail}
 SLOW = {("ask", "ask"), ("write", "change"), ("explain", "flow"), ("mail", "reply")}        # actions that ask the model
 
 

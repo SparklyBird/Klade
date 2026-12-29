@@ -15,6 +15,7 @@ const ALSO = {
   compare: 'difference atskiribas разница',
   ask: 'question chat jautajums вопрос',
   dates: 'calendar ics outlook termini календарь срок',
+  calc: 'salary payroll wages tax alga algas nodokli iin vsaoi pvn atvalinajums slimibas procenti valuta nolietojums aprekins kalkulators зарплата налоги ндс отпускные больничные расчёт калькулятор',
   match: 'reconcile reconciliation akts salidzinasana сверка акт',
   write: 'generate recipe letter vestule письмо',
   proof: 'spelling grammar translate pareizrakstiba tulkot перевод орфография',

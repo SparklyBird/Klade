@@ -37,7 +37,7 @@ def test_the_examples_are_what_the_script_writes(tmp_path, monkeypatch):
     import make_examples
     monkeypatch.setattr(make_examples, "FOLDER", tmp_path / "x")
     make_examples.main()
-    text = lambda f: [p.text for p in Docx(f).paragraphs] + [c.text for t in Docx(f).tables for r in t.rows for c in r.cells] if f.suffix == ".docx" else pages(f) if f.suffix == ".pdf" else f.read_text("utf-8").split()
+    text = lambda f: [p.text for p in Docx(f).paragraphs] + [c.text for t in Docx(f).tables for r in t.rows for c in r.cells] if f.suffix == ".docx" else pages(f) if f.suffix == ".pdf" else [r for r in openpyxl.load_workbook(f).active.iter_rows(values_only=True)] if f.suffix == ".xlsx" else f.read_text("utf-8").split()
     made = sorted((tmp_path / "x").iterdir())
     assert [f.name for f in made] == sorted(f.name for f in (ROOT / "examples").iterdir()) and all(text(f) == text(ROOT / "examples" / f.name) for f in made)
 
@@ -47,6 +47,11 @@ def test_totals_become_formulas(tmp_path):
     make(read, Suit("xlsx", look="word"), None, tmp_path / "x.xlsx")
     ws = openpyxl.load_workbook(tmp_path / "x.xlsx").worksheets[0]
     assert ws["A32"].value == "Turnover" and ws["C32"].value == 286400 and ws["C33"].value == -171200 and ws["A34"].value == "Gross profit" and ws["C34"].value == "=SUM(C32:C33)" and "`=SUM(C32:C33)`" in README
+
+
+def test_the_salaries(client):  # noqa: F811
+    h = run(client, "calc", files("Salaries January 2027.xlsx"))["helper"]
+    assert (h["calc"], h["day"], h["count"]) == ("salary", "2027-01-01", 5) and {s["label"]: s["value"] for s in h["sums"]}["Net"] == 4763.23 and "Salaries January 2027.xlsx" in README
 
 
 def test_paid_or_not(client):  # noqa: F811

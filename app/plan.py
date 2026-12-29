@@ -51,6 +51,8 @@ JOBS = {
     "letters": _job("writes one letter for each row of a table, from a Word letter and an Excel table", DOC | BOOK, ".docx", r"(?:letters?|vēstul|письм)[^.]{0,40}(?:each|every|table|katr|tabul|кажд|таблиц)", 2, 2),
     "form": _job("fills in an empty Word form from the other files", READS, ".docx", r"\bfill\b|aizpild|заполн"),
     "bill": _job("opens a new invoice the user writes to a customer. Buyer, goods and prices go into wish", set(), ".pdf", r"(?:make|write|create|issue)[^.]{0,15}(?:an? )?invoice (?:for|to)|(?:izraksti|uztaisi|sagatavo)\w*[^.]{0,15}rēķinu (?!tabul)|(?:выпиши|создай|сделай)[^.]{0,15}сч[её]т (?:для|на)", 0, 0),
+    "calc": _job("calculates with the columns of a table: net salary and taxes, vacation and sick pay, VAT, late interest, exchange rates, depreciation, totals by group. What to calculate goes into wish", ANY, ".xlsx",
+                 r"\bcalculat|\bcompute\b|payroll|(?:aprēķin|izrēķin|sarēķin)\w*|рассчита|посчита|вычисли", most=1),
     "invoices": _job("puts invoices into one Excel table", ANY | {".xml"}, ".xlsx", r"invoices?[^.]{0,30}(?:table|list|excel)|(?:table|list)[^.]{0,20}invoices|rēķin\w*[^.]{0,30}(?:tabul|sarakst)|(?:tabul|sarakst)\w*[^.]{0,20}rēķin|счет\w*[^.]{0,30}таблиц|таблиц\w*[^.]{0,20}счет"),
     "receipts": _job("puts receipts and photos of receipts into a table of expenses", ANY, ".xlsx", r"receipts?|expenses?|\bček\w*|kvīt\w*|izdevumu tabul|\bчек\w*|расход"),
     "bank": _job("sorts the payments of a bank statement into categories", ANY | {".xml"}, ".xlsx", r"(?:sort|categor|kārto|šķiro|sakārto|рассорт|отсорт)[^.]{0,40}(?:payment|statement|maksājum|izrakst|платеж|выписк)|bank statement|konta izrakst|банковск\w+ выписк"),
@@ -98,6 +100,13 @@ def by_words(text: str, exts: list) -> list:
             found = [k for k in found if not (k in ("excel", "pdf") and len(found) > 1)] or found
         if len(found) > 1 and exts:
             found = [k for k in found if any(e in JOBS[k].takes for e in exts)] or found
+        if "calc" in found:                                     # "calculate the VAT of the invoices"
+            from .helpers.calc import heard
+            calc, _, all_ = heard(part)
+            if not calc or not all_:
+                return []
+            out.append(step("calc", part))
+            continue
         if len(found) != 1 or len(part.split()) > 9 or _BUT.search(part):
             return []
         language = _language(part)

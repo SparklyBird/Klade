@@ -159,6 +159,8 @@ def _cells(ws, marks: str) -> tuple:
             if c.value is not None:
                 side = c.alignment.horizontal if c.alignment is not None else None
                 grid[c.row, c.column] = Cell(text(c.value, c.number_format or "", marks), 1, 1, bool(c.font and c.font.b), side if side in ("center", "right") else "left" if side == "left" else "")
+                if isinstance(c.value, (int, float)) and not isinstance(c.value, bool):
+                    grid[c.row, c.column].raw = c.value
                 if c.font and c.font.sz and c.font.sz >= 14:
                     grid[c.row, c.column].big = True
     rows, keep_r, keep_c = [], [r for r in range(1, last_r + 1) if r not in off_r], [c for c in range(1, last_c + 1) if c not in off_c]

@@ -19,6 +19,7 @@ atexit.register(shutil.rmtree, HERE, ignore_errors=True)
 tempfile.tempdir = HERE
 os.environ.update({k: HERE for k in ("TMP", "TEMP", "TMPDIR")})
 os.environ["KLADE_HOME"] = tempfile.mkdtemp(prefix="klade_home_")         # never the real settings and presentations
+os.environ["KLADE_RATES"] = "off"                                          # the built-in rates, whatever the internet says today
 
 from app.llm.base import LLM  # noqa: E402
 from prints import Print  # noqa: E402

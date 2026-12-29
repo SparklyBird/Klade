@@ -209,6 +209,17 @@ ART.match = (
     <path d="M30 10h4M30 20h4" stroke="#17785a" strokeWidth="1.500" />
   </>
 )
+ART.calc = (
+  <>
+    <rect width="64" height="40" fill="#fff" />
+    <rect width="64" height="8" fill="#17785a" />
+    {[0, 1, 2].map((i) => bar(5 + i * 13, 3, 8, '#bfe3d6'))}
+    {[14, 22, 30].flatMap((y) => [bar(5, y, 9, '#83827d'), bar(18, y, 7, '#83827d'), bar(31, y, 7, '#83827d')])}
+    <rect x="42" y="8" width="22" height="32" fill="#d3ebe1" />
+    {[14, 22].map((y) => bar(50, y, 10, '#17785a'))}
+    <path d="M46 28h14M46 32h14" stroke="#17785a" strokeWidth="2" />
+  </>
+)
 ART.bill = (
   <>
     <rect width="64" height="40" fill="#dddcd8" />
@@ -362,6 +373,7 @@ const GROUPS = [
       { id: 'receipts', name: 'Receipts', text: 'Photos of receipts become a table of expenses.', exts: CONVERT_EXTS, many: ['Receipts', 'All receipts in one table of expenses.'], files: true },
       { id: 'bank', name: 'Sort a bank statement', text: 'Payments by category, with the sums of each month.', exts: [...CONVERT_EXTS, '.xml'], many: ['Sort bank statements', 'All payments in one Excel file.'], files: true },
       { id: 'paid', name: 'Paid or not', text: 'Your invoices against the bank statement.', exts: [...CONVERT_EXTS, '.xml'], many: ['Paid or not', 'The invoices against the bank statement.'], files: true },
+      { id: 'calc', name: 'Calculate', text: 'Salaries, VAT, late interest and more, from the columns of a table.', exts: CONVERT_EXTS, files: true },
       { id: 'accounts', name: 'Accounts', text: 'Debit and credit for invoices and payments.', exts: [...CONVERT_EXTS, '.xml'], many: ['Accounts', 'Debit and credit for all of them.'], files: true },
       { id: 'hide', name: 'Hide private data', text: 'Names, codes and accounts, before you share a file.', exts: ['.docx', '.pdf', '.txt', '.md'] },
       { id: 'back', name: 'Names back', text: 'Puts hidden names back, after an AI worked on the file.', exts: ['.docx', '.txt', '.md'] },
@@ -372,7 +384,7 @@ export const JOBS = GROUPS.flatMap((g) => g.jobs)
 
 /** What a file is, and which jobs that suggests. */
 const KINDS = { report: 'Annual report', invoice: 'Invoice', statement: 'Bank statement', contract: 'Contract', table: 'Table', scan: 'Scan or photo', slides: 'Presentation', hidden: 'With hidden names', mail: 'E-mail message' }
-const SUITS = { report: ['check', 'explain', 'next', 'summarize'], invoice: ['invoices', 'accounts'], statement: ['bank', 'accounts'], contract: ['contract', 'dates', 'ask'], table: ['summarize'], scan: ['pdf', 'excel', 'receipts'], slides: ['restyle'], hidden: ['back'], mail: ['mail'] }
+const SUITS = { report: ['check', 'explain', 'next', 'summarize'], invoice: ['invoices', 'accounts'], statement: ['bank', 'accounts'], contract: ['contract', 'dates', 'ask'], table: ['calc', 'summarize'], scan: ['pdf', 'excel', 'receipts'], slides: ['restyle'], hidden: ['back'], mail: ['mail'] }
 const told = new WeakMap() // file -> { kind, year }
 export const kindOf = (file) => (told.get(file) || {}).kind || ''
 const LOOKED = 40 * 1024 * 1024 // a larger one would only be sent around
@@ -380,7 +392,7 @@ const LOOKED = 40 * 1024 * 1024 // a larger one would only be sent around
 const suited = (files) => {
   const kinds = files.map((f) => (told.get(f) || {}).kind).filter(Boolean)
   if (!kinds.length || kinds.length < files.length) return []
-  if (files.length === 1) return SUITS[kinds[0]] || []
+  if (files.length === 1) return kinds[0] === 'invoice' && BOOK_EXTS.includes(extOf(files[0].name)) ? ['calc', ...SUITS.invoice] : SUITS[kinds[0]] || []
   if (kinds.includes('statement') && kinds.some((k) => k === 'invoice' || k === 'table')) return ['paid', 'accounts']
   if (files.length === 2 && kinds.every((k) => k === 'table')) return ['match']
   if (kinds.every((k) => k === 'report')) return files.length === 2 ? ['compare'] : ['check']

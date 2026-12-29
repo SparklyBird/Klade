@@ -166,3 +166,39 @@ def test_a_long_document_is_read_in_parts(tmp_path):
 def test_a_pdf_gets_no_new_sheets(read):
     out = Tailor(read, Suit("pdf", "own"), llm := Says(do({"do": "new"}))).run("a chart of the sales")
     assert out.elsewhere == "write" and "NEW SHEETS" not in llm.asked[0] and "- new: it wants something" in llm.asked[0]
+
+
+# ── columns that are calculated from others ──────────────────────────────────────────────────────
+def test_a_new_column_from_the_numbers_of_a_table(read, tmp_path):
+    t = number_of(read, "8. Neto apgrozījums")
+    change = {"do": "calc", "table": t, "name": "Izmaiņas", "formula": "(c2 - c3) / c3", "show": "percent"}
+    out = Tailor(read, Suit(), llm := Says(do(change))).run("how much more than the year before, in percent")
+    heads = read.tables[int(t[1:]) - 1].heads
+    assert not out.failed and out.done == [f"New column “Izmaiņas” = ([{heads[1]}] - [{heads[2]}]) / [{heads[2]}]"] and "Never calculate yourself" in llm.asked[0]
+    more = Tailor(read, out.version, Says(do({"do": "calc", "table": t, "name": "Starpība", "formula": "c2-c3", "show": "amount"}))).run("and the difference")
+    assert len(more.version.extras) == 1                        # the second column goes beside the first one
+    make(read, more.version, None, tmp_path / "x.xlsx")
+    ws, seen = openpyxl.load_workbook(tmp_path / "x.xlsx")["Aprēķins"], openpyxl.load_workbook(tmp_path / "x.xlsx", data_only=True)["Aprēķins"]
+    assert [c.value for c in ws[1]][-2:] == ["Izmaiņas", "Starpība"]
+    n = 0
+    for row, values in zip(ws.iter_rows(min_row=2), seen.iter_rows(min_row=2, values_only=True)):
+        if isinstance(values[1], (int, float)) and values[2]:
+            assert row[-2].value == f'=IF(C{row[0].row}=0,"",(B{row[0].row}-C{row[0].row})/C{row[0].row})' and abs(values[-2] - (values[1] / values[2] - 1)) < 1e-9 and values[-1] == values[1] - values[2]
+            n += 1
+    assert n >= 3 and any(isinstance(r[0], str) and r[0].startswith("Kopā") for r in seen.iter_rows(values_only=True))         # the totals of the document are still there
+
+
+def test_what_no_column_can_be(read):
+    t = number_of(read, "8. Neto apgrozījums")
+    for formula, why in (("c2 *", "Something is missing"), ("[Nowhere] * 2", "no column"), ("HYPERLINK(c1)", "does not know HYPERLINK")):
+        out = Tailor(read, Suit(), Says(do({"do": "calc", "table": t, "name": "X", "formula": formula, "show": "amount"}))).run("a new column")
+        assert why in out.failed[0] and not (out.version and out.version.extras)
+    assert "PDF" in Tailor(read, Suit("pdf", "own"), Says(do({"do": "calc", "table": t, "name": "X", "formula": "c2*2", "show": "amount"}))).run("a new column").failed[0]
+
+
+def test_a_share_leaves_the_totals_out(read):
+    t = number_of(read, "8. Neto apgrozījums")
+    out = Tailor(read, Suit(), Says(do({"do": "calc", "table": t, "name": "Daļa", "formula": "c2/TOTAL(c2)", "show": "percent"}))).run("the share of each country")
+    from app.calc import work
+    got = work.Result(work.Case(out.version.extras[0]["state"], "lv")).values["own0"]
+    assert abs(sum(v for v in got if isinstance(v, float)) - 1) < 1e-9

@@ -8461,6 +8461,332 @@
   "Kas ir savienots ar U1?",
   "Что соединено с U1?"
  ],
+ "Calculate": [
+  "Aprēķināt",
+  "Рассчитать"
+ ],
+ "Calculate with a table": [
+  "Aprēķini no tabulas",
+  "Расчёты по таблице"
+ ],
+ "Salaries, VAT, late interest and more, from the columns of a table.": [
+  "Algas, PVN, nokavējuma procenti un citi aprēķini no tabulas kolonnām.",
+  "Зарплаты, НДС, проценты за просрочку и другое по колонкам таблицы."
+ ],
+ "No AI takes part here. Klade calculates with the official rates and writes live formulas.": [
+  "MI šeit nepiedalās. Klade rēķina ar oficiālajām likmēm un ieraksta īstas formulas.",
+  "ИИ здесь не участвует. Klade считает по официальным ставкам и записывает живые формулы."
+ ],
+ "Reading the table": [
+  "Lasa tabulu",
+  "Читаю таблицу"
+ ],
+ "Checking the rates": [
+  "Pārbauda likmes",
+  "Проверяю ставки"
+ ],
+ "1 row calculated": [
+  "Aprēķināta 1 rinda",
+  "Рассчитана 1 строка"
+ ],
+ "{n} rows calculated": [
+  [
+   "Aprēķināta {n} rinda",
+   "Aprēķinātas {n} rindas"
+  ],
+  [
+   "Рассчитана {n} строка",
+   "Рассчитаны {n} строки",
+   "Рассчитано {n} строк"
+  ]
+ ],
+ "1 row calculated, {n} to look at": [
+  "Aprēķināta 1 rinda, {n} jāpārbauda",
+  "Рассчитана 1 строка, проверить: {n}"
+ ],
+ "{n} rows calculated, {n2} to look at": [
+  "Aprēķinātas {n} rindas, {n2} jāpārbauda",
+  "Рассчитано строк: {n}, проверить: {n2}"
+ ],
+ "Calculates like an accountant: net pay and taxes, vacation and sick pay, VAT, late interest, exchange rates, depreciation, totals by group or your own formula. The official rates are checked by themselves.": [
+  "Rēķina kā grāmatvedis: neto algu un nodokļus, atvaļinājuma un slimības naudu, PVN, nokavējuma procentus, valūtas kursus, nolietojumu, summas pa grupām vai pēc jūsu formulas. Oficiālās likmes tiek pārbaudītas automātiski.",
+  "Считает как бухгалтер: зарплату и налоги, отпускные и больничные, НДС, проценты за просрочку, курсы валют, амортизацию, итоги по группам или по вашей формуле. Официальные ставки проверяются автоматически."
+ ],
+ "One table in Excel, CSV, Word or PDF": [
+  "Viena tabula: Excel, CSV, Word vai PDF",
+  "Одна таблица: Excel, CSV, Word или PDF"
+ ],
+ "Excel with live formulas": [
+  "Excel ar īstām formulām",
+  "Excel с живыми формулами"
+ ],
+ "Calculations": [
+  "Aprēķini",
+  "Расчёты"
+ ],
+ "Calculation": [
+  "Aprēķins",
+  "Расчёт"
+ ],
+ "Pay": [
+  "Algas",
+  "Зарплата"
+ ],
+ "Taxes and debts": [
+  "Nodokļi un parādi",
+  "Налоги и долги"
+ ],
+ "Choose a calculation": [
+  "Izvēlieties aprēķinu",
+  "Выберите расчёт"
+ ],
+ "What should be calculated?": [
+  "Ko aprēķināt?",
+  "Что рассчитать?"
+ ],
+ "As of": [
+  "Uz dienu",
+  "На дату"
+ ],
+ "For all rows": [
+  "Visām rindām",
+  "Для всех строк"
+ ],
+ "From a column": [
+  "No kolonnas",
+  "Из колонки"
+ ],
+ "One value for all rows": [
+  "Viena vērtība visām rindām",
+  "Одно значение для всех строк"
+ ],
+ "Value for all rows": [
+  "Vērtība visām rindām",
+  "Значение для всех строк"
+ ],
+ "Usual: {x}": [
+  "Parasti: {x}",
+  "Обычно: {x}"
+ ],
+ "Choose a column": [
+  "Izvēlieties kolonnu",
+  "Выберите колонку"
+ ],
+ "Rates": [
+  "Likmes",
+  "Ставки"
+ ],
+ "Not every source could be reached. Last check: {t}": [
+  "Ne visi avoti bija pieejami. Pēdējā pārbaude: {t}",
+  "Не все источники были доступны. Последняя проверка: {t}"
+ ],
+ "Compared with the official sources on {t}": [
+  "Salīdzināts ar oficiālajiem avotiem {t}",
+  "Сверено с официальными источниками {t}"
+ ],
+ "The official sources were not reached yet. These are the rates Klade came with.": [
+  "Oficiālie avoti vēl nav sasniegti. Šīs ir Klade iebūvētās likmes.",
+  "Официальные источники пока недоступны. Это ставки, встроенные в Klade."
+ ],
+ "Your value. Back to {x}": [
+  "Jūsu vērtība. Atgriezt {x}",
+  "Ваше значение. Вернуть {x}"
+ ],
+ "checked {t}": [
+  "pārbaudīts {t}",
+  "проверено {t}"
+ ],
+ "as of {t}": [
+  "uz {t}",
+  "на {t}"
+ ],
+ "Own columns": [
+  "Savas kolonnas",
+  "Свои колонки"
+ ],
+ "Name of the column": [
+  "Kolonnas nosaukums",
+  "Название колонки"
+ ],
+ "Show as": [
+  "Rādīt kā",
+  "Показать как"
+ ],
+ "Percent": [
+  "Procenti",
+  "Проценты"
+ ],
+ "[Price] * [Quantity]": [
+  "[Cena] * [Daudzums]",
+  "[Цена] * [Количество]"
+ ],
+ "Formula": [
+  "Formula",
+  "Формула"
+ ],
+ "Add": [
+  "Pievienot",
+  "Добавить"
+ ],
+ "Put a column into the formula": [
+  "Ielikt kolonnu formulā",
+  "Вставить колонку в формулу"
+ ],
+ "1 more field": [
+  "Vēl 1 lauks",
+  "Ещё 1 поле"
+ ],
+ "{n} more fields": [
+  [
+   "Vēl {n} lauks",
+   "Vēl {n} lauki"
+  ],
+  [
+   "Ещё {n} поле",
+   "Ещё {n} поля",
+   "Ещё {n} полей"
+  ]
+ ],
+ "Totals by": [
+  "Summas pēc",
+  "Итоги по"
+ ],
+ "No extra sheet": [
+  "Bez papildu lapas",
+  "Без отдельного листа"
+ ],
+ "Still missing:": [
+  "Vēl trūkst:",
+  "Ещё не хватает:"
+ ],
+ "Choose the column under “Totals by”.": [
+  "Izvēlieties kolonnu laukā “Summas pēc”.",
+  "Выберите колонку в поле «Итоги по»."
+ ],
+ "Write a formula under “Own columns”.": [
+  "Ierakstiet formulu sadaļā “Savas kolonnas”.",
+  "Напишите формулу в разделе «Свои колонки»."
+ ],
+ "Take the rates of January 2027": [
+  "Ņem 2027. gada janvāra likmes",
+  "Возьми ставки января 2027"
+ ],
+ "Add a column with 5% more": [
+  "Pievieno kolonnu ar 5 % vairāk",
+  "Добавь колонку на 5 % больше"
+ ],
+ "How much is it in total?": [
+  "Cik tas ir kopā?",
+  "Сколько это всего?"
+ ],
+ "This date is not clear. Write it like 31.12.2026.": [
+  "Šis datums nav saprotams. Rakstiet to šādi: 31.12.2026.",
+  "Эта дата непонятна. Пишите так: 31.12.2026."
+ ],
+ "Klade knows these rates only from {n} on. Choose a later month, or enter the rate yourself.": [
+  "Klade zina šīs likmes tikai no {n}. gada. Izvēlieties vēlāku mēnesi vai ierakstiet likmi.",
+  "Klade знает эти ставки только с {n} года. Выберите более поздний месяц или введите ставку."
+ ],
+ "This number is too large.": [
+  "Šis skaitlis ir pārāk liels.",
+  "Это число слишком большое."
+ ],
+ "The exchange rates could not be loaded. Check the internet connection.": [
+  "Valūtas kursus neizdevās ielādēt. Pārbaudiet interneta savienojumu.",
+  "Не удалось загрузить курсы валют. Проверьте подключение к интернету."
+ ],
+ "“{x}” is no number.": [
+  "“{x}” nav skaitlis.",
+  "«{x}» – это не число."
+ ],
+ "There is no table with columns in this file.": [
+  "Šajā failā nav tabulas ar kolonnām.",
+  "В этом файле нет таблицы с колонками."
+ ],
+ "A rate cannot be negative.": [
+  "Likme nevar būt negatīva.",
+  "Ставка не может быть отрицательной."
+ ],
+ "Write a formula, for example [Price] * [Quantity].": [
+  "Ierakstiet formulu, piemēram, [Cena] * [Daudzums].",
+  "Напишите формулу, например [Цена] * [Количество]."
+ ],
+ "The official sources could not be reached. Klade goes on with the rates it knows.": [
+  "Oficiālie avoti nebija sasniedzami. Klade turpina ar zināmajām likmēm.",
+  "Официальные источники недоступны. Klade продолжает с известными ставками."
+ ],
+ "The table has no such column.": [
+  "Tabulā nav tādas kolonnas.",
+  "В таблице нет такой колонки."
+ ],
+ "Choose a calculation first.": [
+  "Vispirms izvēlieties aprēķinu.",
+  "Сначала выберите расчёт."
+ ],
+ "Choose the columns first.": [
+  "Vispirms izvēlieties kolonnas.",
+  "Сначала выберите колонки."
+ ],
+ "There is no such own column.": [
+  "Tādas savas kolonnas nav.",
+  "Такой своей колонки нет."
+ ],
+ "There are many own columns already. Take some away first.": [
+  "Savu kolonnu jau ir daudz. Vispirms kādu noņemiet.",
+  "Своих колонок уже много. Сначала уберите лишние."
+ ],
+ "Totals by {x}": [
+  "Summas pēc: {x}",
+  "Итоги по: {x}"
+ ],
+ "Taken away: {x}": [
+  "Noņemts: {x}",
+  "Убрано: {x}"
+ ],
+ "There is no column “{x}”.": [
+  "Nav kolonnas “{x}”.",
+  "Нет колонки «{x}»."
+ ],
+ "This is not clear: {x}": [
+  "Tas nav saprotams: {x}",
+  "Это непонятно: {x}"
+ ],
+ "The formula is empty.": [
+  "Formula ir tukša.",
+  "Формула пустая."
+ ],
+ "The formula is too long.": [
+  "Formula ir pārāk gara.",
+  "Формула слишком длинная."
+ ],
+ "A “{x}” is missing.": [
+  "Trūkst “{x}”.",
+  "Не хватает «{x}»."
+ ],
+ "Something is missing at the end.": [
+  "Beigās kaut kā trūkst.",
+  "В конце чего-то не хватает."
+ ],
+ "Klade does not know {x}.": [
+  "Klade nepazīst {x}.",
+  "Klade не знает {x}."
+ ],
+ "{x} is not complete.": [
+  "{x} nav pabeigts.",
+  "{x} не закончено."
+ ],
+ "“{x}” stands in a wrong place.": [
+  "“{x}” ir nevietā.",
+  "«{x}» стоит не на месте."
+ ],
+ "There is nothing to add up.": [
+  "Nav ko saskaitīt.",
+  "Нечего складывать."
+ ],
+ "New column “{x}” = {x2}": [
+  "Jauna kolonna “{x}” = {x2}",
+  "Новая колонка «{x}» = {x2}"
+ ],
  "A total does not add up": [
   "Summa nesakrīt",
   "Сумма не сходится"

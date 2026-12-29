@@ -23,6 +23,7 @@ const OFFICE = {
   next: ['Leave the first sentence as it was', 'The report is from 2024'],
   pages: ['Put the last page first', 'Take out page 2', 'Split it after every 2 pages', 'Turn page 1 to the left'],
   dates: ['Remind me two weeks before', 'Leave out the first date', 'What happens when I miss a deadline?'],
+  calc: ['Take the rates of January 2027', 'Add a column with 5% more', 'How much is it in total?'],
   match: ['Which rows are missing in the second list?', 'Compare by the first column'],
   bill: ['3 hours of consulting at 50 EUR', 'It has to be paid in 30 days', 'The buyer is '],
   explain: ['Why did the costs go up?', 'Make the part about results shorter', 'We plan to '],

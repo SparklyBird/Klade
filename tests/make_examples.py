@@ -9,6 +9,7 @@ from docx.shared import Pt, RGBColor
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
 import samples  # noqa: E402
+import tabular  # noqa: E402
 from circuits import door_sensor  # noqa: E402
 
 FOLDER = Path(__file__).resolve().parent.parent / "examples"
@@ -149,6 +150,7 @@ def main():
     File("Letter with typing mistakes").add("Dear guests,", "our office recieve many questions about the new pier. It was opend in May and has 24 berths.", "Teh harbour is open evry day from April to October. Please book your berth at least two days bevore you arrive.",
                                             "In July we recommend to come in the morning, because in the afternoon it is ofen full.").save("Letter with typing mistakes.docx")
     samples.receipts(FOLDER / "Receipts.pdf", RECEIPTS)
+    (FOLDER / "Salaries January 2027.xlsx").write_bytes(tabular.workbook(tabular.PAYROLL, "Salaries"))
     door_sensor(FOLDER / "Door sensor.pdf", words_first=True)
     (FOLDER / "E-mail from a customer.eml").write_bytes(MAIL.encode())
     form = File("Application for support")

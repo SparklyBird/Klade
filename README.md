@@ -8,10 +8,10 @@
 
 ![The first page of Klade](docs/start.png)
 
-- **27 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit. Or just say what you want.
+- **28 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit. Or just say what you want.
 - **A chat beside the result.** "A chart of turnover and costs", "all Rimi payments are groceries", "how much was spent on fuel?", "take out the second invoice".
 - **Numbers are checked, not trusted.** A small model invents things. Every statement on a slide needs a sentence of the report behind it, with the same numbers. What does not fit is thrown away.
-- **Most jobs need no AI at all:** checking, comparing, converting, matching lists, PDF pages, invoices.
+- **Most jobs need no AI at all:** checking, comparing, converting, calculating salaries and VAT, matching lists, PDF pages, invoices.
 - **English, Latvian and Russian** window, 12 color themes.
 - **Real Office files come out:** PowerPoint with editable charts, Excel with formulas, Word with tracked changes.
 
@@ -98,6 +98,7 @@ The chat beside a workbook adds sheets to it:
 |---|---|
 | A chart of turnover and profit | A real Excel chart, with its numbers beside it. Change a number, and the chart follows |
 | A chart for each table | One for every table that has numbers |
+| How many percent more than last year? | A new column with a formula in every cell |
 | A table of all people and what they do | The model copies from the text, Klade looks up every cell. What the document does not say stays empty |
 | Make it dark green, mark amounts above 1000 | Only the look changes |
 
@@ -141,6 +142,24 @@ Drop `Receipts.pdf`, or photos from your phone, and choose **Receipts**. Shop, d
 ![Three receipts in a table](docs/receipts.png)
 
 Then say in the chat: "Put everything from Northport Market into shopping", or "How much was paid in cash?". Klade does the sum itself: 25.50.
+
+### Salaries, VAT and what else an accountant calculates
+
+Drop `Salaries January 2027.xlsx` and choose **Calculate**. Klade finds the columns by their names and calculates with the rates of that month in Latvia. The AI takes no part in it.
+
+![Net pay and taxes from a list of salaries](docs/calculate.png)
+
+The result is Excel with live formulas, and the rates stand on a sheet of their own. Change one there, and everything follows.
+
+| Calculation | What it gives |
+|---|---|
+| Salary, from gross to net or from net to gross | Social contributions, income tax, net pay, cost for the employer |
+| Pay by hours, vacation pay, sick pay, unused vacation | With overtime, night and holiday extra, average pay and public holidays |
+| VAT, late interest, debts by age, currency to euro, dividends | At the rate of the day, for every invoice |
+| Plan and actual, share, split a cost, markup, depreciation, loan, business trip, fuel | A new column for each |
+| Totals by group, own formula | By department or month, and any column like `[Price] * [Quantity]` |
+
+**The rates are checked once a day** against the official sources: VAT at the European Commission, interest and exchange rates at the ECB, the exempt minimum at VID, social contributions and the minimum wage at likumi.lv. Every rate shows its source, and you can type another one. Klade only downloads, your file stays on the computer.
 
 ### Which account
 

@@ -5,6 +5,7 @@ import { ALL_EXTS, BOOK_EXTS, CONVERT_EXTS, MAIL_EXTS, PICTURE_EXTS, SOURCE_EXTS
 import { locale } from './i18n.js'
 import { Alert, Bin, Check, Close, Copy, Page, Undo } from './Icons.jsx'
 import BillView from './BillView.jsx'
+import CalcView from './CalcView.jsx'
 import MatchView from './MatchView.jsx'
 import { Accounts, Contract, Explain, FormView, Mail, Names, Receipts } from './Office.jsx'
 import PageBoard from './PageBoard.jsx'
@@ -25,6 +26,7 @@ export const HELPERS = {
   next: { name: 'Next year’s report', head: 'Turn this year’s report into next year’s', text: 'New years, last year’s amounts, an empty column.', exts: ['.docx', ...BOOK_EXTS], start: 'Make the report', running: 'Moving the years', failure: 'That did not work' },
   pages: { name: 'PDF pages', head: 'Join, split and reorder PDF pages', text: 'Turn them, leave some out, add numbers.', exts: ['.pdf', ...PICTURE_EXTS], start: 'Show the pages', running: 'Putting the pages together', failure: 'That did not work' },
   match: { name: 'Match two lists', head: 'Match two lists', text: 'Missing rows and different amounts, by number and amount.', exts: CONVERT_EXTS, start: 'Match them', running: 'Comparing the lists', failure: 'That did not work' },
+  calc: { name: 'Calculate', head: 'Calculate with a table', text: 'Salaries, VAT, late interest and more, from the columns of a table.', exts: CONVERT_EXTS, start: 'Calculate', running: 'Reading the table', failure: 'That did not work' },
   bill: { name: 'Make an invoice', head: 'Make an invoice', text: 'As PDF, Word and XML. Your buyers are remembered.', exts: [], running: 'Getting the form ready', failure: 'That did not work' },
   write: { quiet: true, name: 'New file', head: 'What should the file be about?', text: 'The AI writes a recipe, a plan or a letter, also from a file of yours.', ai: true, exts: SOURCE_EXTS, start: 'Write it', running: 'Writing', failure: 'That did not work' },
   receipts: { name: 'Receipts', head: 'Put receipts into a table of expenses', text: 'Photos of receipts: shop, date, VAT, total and category.', exts: CONVERT_EXTS, start: 'Make the table', running: 'Reading the receipts', failure: 'That did not work' },
@@ -109,6 +111,7 @@ const NO_AI = {
   pages: 'No AI takes part here. Nothing on the pages is changed.',
   back: 'No AI takes part here. The names never left this computer.',
   match: 'No AI takes part here. The amounts are the ones of your files.',
+  calc: 'No AI takes part here. Klade calculates with the official rates and writes live formulas.',
 }
 
 /** Enter sends, Shift + Enter makes a new line. */
@@ -1571,6 +1574,7 @@ function summary(mode, v) {
   if (mode === 'hide') return v.used === 1 ? '1 find hidden' : `${v.used} finds hidden`
   if (mode === 'back') return v.used === 1 ? '1 name is back' : `${v.used} names are back`
   if (mode === 'match') return v.count.other + v.count.a + v.count.b === 0 ? 'Both lists are the same' : `${v.count.other + v.count.a + v.count.b} to look at`
+  if (mode === 'calc') return v.error || v.missing.length || v.count == null ? 'Not finished yet' : `${v.count === 1 ? '1 row calculated' : `${v.count} rows calculated`}${v.wrong ? `, ${v.wrong} to look at` : ''}`
   if (mode === 'bill') return v.missing.length ? 'Not finished yet' : 'Ready to send'
   if (mode === 'receipts') return `${v.rows.length === 1 ? '1 receipt' : `${v.rows.length} receipts`}${v.look ? `, ${v.look} to look at` : ''}`
   if (mode === 'accounts') return `${v.rows.length === 1 ? '1 document' : `${v.rows.length} documents`}${v.ask ? `, ${v.ask} to confirm` : ''}`
@@ -1584,7 +1588,7 @@ function summary(mode, v) {
   return 'Your new file'
 }
 
-const VIEWS = { ask: Ask, letters: Letters, proof: Language, write: Write, dates: Dates, hide: Hide, back: Back, next: Next, pages: PageBoard, match: MatchView, bill: BillView, receipts: Receipts, accounts: Accounts, explain: Explain, contract: Contract, form: FormView, names: Names, mail: Mail }
+const VIEWS = { ask: Ask, letters: Letters, proof: Language, write: Write, dates: Dates, hide: Hide, back: Back, next: Next, pages: PageBoard, match: MatchView, calc: CalcView, bill: BillView, receipts: Receipts, accounts: Accounts, explain: Explain, contract: Contract, form: FormView, names: Names, mail: Mail }
 
 /** One helper from the first question to the finished file. */
 export default function Helpers({ mode, files, onFiles, text, onText, pasting, onPasting, opts, onOpts, ready, onOpenSettings, starting, error, job, onStart, onJob, onReset, onCancel }) {
@@ -1627,7 +1631,7 @@ export default function Helpers({ mode, files, onFiles, text, onText, pasting, o
   const send = (body) => run(() => api.help(job.id, body))
   const table = ['invoices', 'bank', 'paid', 'receipts', 'accounts'].includes(mode)
   const View = VIEWS[mode]
-  const look = (mode === 'invoices' && view.look > 0) || (mode === 'bank' && view.open > 0) || (mode === 'paid' && view.count.late > 0) || (mode === 'hide' && view.left.length > 0) || (mode === 'match' && view.count.other + view.count.a + view.count.b > 0) || (mode === 'bill' && (view.missing.length > 0 || view.doubts.length > 0)) || (['receipts', 'contract'].includes(mode) && view.look > 0) || (mode === 'accounts' && view.ask > 0) || (mode === 'explain' && view.gaps > 0) || (mode === 'form' && view.left > 0) || (mode === 'mail' && view.strange.length > 0)
+  const look = (mode === 'invoices' && view.look > 0) || (mode === 'calc' && (view.wrong > 0 || view.count == null)) || (mode === 'bank' && view.open > 0) || (mode === 'paid' && view.count.late > 0) || (mode === 'hide' && view.left.length > 0) || (mode === 'match' && view.count.other + view.count.a + view.count.b > 0) || (mode === 'bill' && (view.missing.length > 0 || view.doubts.length > 0)) || (['receipts', 'contract'].includes(mode) && view.look > 0) || (mode === 'accounts' && view.ask > 0) || (mode === 'explain' && view.gaps > 0) || (mode === 'form' && view.left > 0) || (mode === 'mail' && view.strange.length > 0)
   const from = mode === 'write' || mode === 'bill' ? view.title : `${job.source}${job.others.length ? ` +${job.others.length}` : ''}`
   const extras = [view.extra.clean && ['clean', 'Without marks', view.extra.clean], view.extra.zip && ['zip', mode === 'pages' ? 'The parts' : 'One file each', view.extra.zip], view.extra.xlsx && ['xlsx', 'Excel', view.extra.xlsx], view.extra.word && ['word', 'Word', view.extra.word], view.extra.xml && ['xml', 'XML', view.extra.xml], view.extra.csv && ['csv', 'CSV', view.extra.csv]].filter(Boolean)
   return (

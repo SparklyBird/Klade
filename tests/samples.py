@@ -8,6 +8,7 @@ from pathlib import Path
 import annual_report
 import openpyxl
 import planted
+import tabular
 from circuits import door_sensor, remote
 from docx import Document as Docx
 from docx.shared import Pt
@@ -183,6 +184,7 @@ def make(folder: Path) -> dict:
         book.active.append(row)
     book.create_sheet("Second").append(["Only words here"])
     book.save(f("Ledger.xlsx"))
+    f("Salaries 2027-01.xlsx").write_bytes(tabular.workbook(tabular.PAYROLL, "Salaries"))
     f("Supplier.csv").write_text("Document;Amount\nHT 77;-242,00\nHT 78;-120,00\nHT 99;-10,00\n", "utf-8")
     f("Sales.csv").write_text("Town;March;April\nRiga;1000;1500\nLiepaja;800;200\nCesis;300;310\n", "utf-8")
     f("Customers.csv").write_text("Customer;Amount;Date\nMorning Ltd;1 250,00;31.01.2026\nEvening Ltd;99,90;15.02.2026\n", "utf-8")

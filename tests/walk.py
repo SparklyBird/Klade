@@ -369,6 +369,19 @@ class Walk(Hands):
     def at_match(self):
         self.helper("match", "Ledger.xlsx", "Supplier.csv", tabs=4)
 
+    def at_calc(self):
+        self.helper("calc", "Salaries 2027-01.xlsx")
+        self.click(".calc-more summary")
+        self.click(".calc .book button", 1)
+        self.see("calc, all fields and the rates")
+        for calc in ("vat", "late", "currency", "own"):
+            self.page.locator(".calc-which").select_option(calc)
+            self.rest(1200)
+            self.see(f"calc, {calc}")
+        self.go("calc", "Sales.csv")
+        self.done(ms=1000)
+        self.see("calc, nothing fits")
+
     def at_next(self):
         self.helper("next", "Gada pārskats 2025.docx")
 

@@ -1,8 +1,9 @@
 """The big test on your own computer: with the real model from Settings, the real Word, Excel and PowerPoint, and Edge. It takes about an
-hour and needs nobody. Only invented files are used, your own files and settings are not touched and nothing is sent anywhere.
+hour and needs nobody. Only invented files are used, and your own files and settings are not touched. Nothing is sent anywhere, only the
+official rates are downloaded.
 
     test-everything.bat                                   all of it
-    test-everything.bat --only model,office               some parts: rules, window, office, model
+    test-everything.bat --only model,office               some parts: rules, window, office, model, rates
     test-everything.bat --only model --steps contradictions,contract      some steps of the model, a few minutes
 
 The report is test-report.zip. In it: report.txt, what the model wrote, and pictures of some pages."""
@@ -262,7 +263,7 @@ def office(r: Report, desk: Desk, folder: Path):
              ("check with comments", lambda: desk.run("check", S), [""]), ("comparison", lambda: desk.run("compare", "Report draft.docx", "Report.docx"), [""]), ("corrections", lambda: desk.run("proof", "Mistakes.docx", task="proof"), ["", "clean"]),
              ("translation", lambda: desk.run("proof", "Report.docx", task="translate", language="Latvian"), [""]), ("hidden names", lambda: desk.run("hide", "Contract.docx"), [""]), ("next year", lambda: desk.run("next", S), [""]),
              ("letters", lambda: desk.run("letters", "Letter.docx", "Customers.csv"), [""]), ("invoice table", lambda: desk.run("invoices", "Invoice 1.docx", "Invoice 2.docx", "Invoice.xml"), [""]), ("bank", lambda: desk.run("bank", "Statement.csv"), [""]),
-             ("paid", lambda: desk.run("paid", "Ledger.xlsx", "Statement.csv"), [""]), ("two lists", lambda: desk.run("match", "Ledger.xlsx", "Supplier.csv"), [""]), ("dates", lambda: desk.run("dates", "Contract.docx"), []),
+             ("paid", lambda: desk.run("paid", "Ledger.xlsx", "Statement.csv"), [""]), ("two lists", lambda: desk.run("match", "Ledger.xlsx", "Supplier.csv"), [""]), ("salaries", lambda: desk.run("calc", "Salaries 2027-01.xlsx"), [""]), ("dates", lambda: desk.run("dates", "Contract.docx"), []),
              ("receipts", lambda: desk.run("receipts", "Receipts.pdf", "Receipt.pdf"), [""]), ("accounts", lambda: desk.run("accounts", "Statement.csv", "Invoice 1.docx"), [""]), ("explained numbers", lambda: desk.run("explain", S), ["", "xlsx"]),
              ("a contract in plain words", lambda: desk.run("contract", "Rent contract.docx"), [""]), ("a form", lambda: desk.run("form", "Form.docx", "About us.docx"), [""]), ("a new file", lambda: desk.run("write", request="Apple pie", output="docx"), [""])]
     for name, make, kinds in jobs_:
@@ -571,8 +572,25 @@ def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
             s, e = desk.chat(s, text)
             r.expect(right(s, e), f"chat about invoices: {text}", {k: e.get(k) for k in ("done", "failed", "answer", "error")}, t, soft=True)
 
+    def calculate(t):
+        s = desk.run("calc", "Salaries 2027-01.xlsx")
+        r.expect(s["helper"]["calc"] == "salary" and s["helper"]["count"] == 5, "a list of salaries is calculated without the AI", s["helper"]["sums"], t)
+        own = lambda s: " ".join(o["formula"] for o in s["helper"]["own"])                # noqa: E731
+        for text, right in (("Take the rates of December 2026", lambda s, e: s["helper"]["day"].startswith("2026-12")), ("Pievieno kolonnu ar neto algu par 5% vairāk", lambda s, e: "[Net]" in own(s) and any(x in own(s).replace(" ", "") for x in ("1.05", "5%", "0.05"))),
+                            ("Totals by department", lambda s, e: s["helper"]["by"] == 1), ("Everybody has one dependant", lambda s, e: next(f for f in s["helper"]["fields"] if f["id"] == "children")["value"] == "1"),
+                            ("How much is the gross salary of the office together?", lambda s, e: "2,850" in str(e["done"]).replace("\u00a0", ",") or "2 850" in str(e["done"]).replace("\u00a0", " ")), ("рассчитай НДС 21% от колонки Gross salary", lambda s, e: s["helper"]["calc"] == "vat" and s["helper"]["sums"])):
+            t = time.time()
+            s, e = desk.chat(s, text)
+            r.expect(right(s, e), f"chat about a calculation: {text}", {k: e.get(k) for k in ("done", "failed", "answer", "error")}, t, soft=True)
+        s = desk.run("convert", "Gada pārskats 2025.docx", output="xlsx", sheet={"look": "word"})
+        for text in ("cik procentu lielāki ir 2025. gada ieņēmumi nekā 2024. gadā neto apgrozījuma tabulā", "add a column with the difference between 2025 and 2024 to the table of the net turnover"):
+            t = time.time()
+            s, e = desk.chat(s, text)
+            r.expect("New column" in str(e["done"]), f"chat about a workbook: {text}", {k: e.get(k) for k in ("done", "failed", "error")}, t, soft=True)
+        desk.save(s, folder)
+
     for name, do in (("slides", slides), ("annual report", annual), ("questions", ask), ("invoices", invoices_), ("bank", bank_), ("proofreading", proof), ("translation", translate), ("new files", write), ("a question to a report", concerns), ("private data", hide_), ("dates", dates_), ("workbook chat", looks), ("new sheets from the chat", adds), ("contradictions", clashes),
-                     ("receipts", receipts_), ("accounts", accounts_), ("management report", explain_), ("contract", contract_), ("form", form_), ("file names", names_), ("e-mail", mail_), ("just say it", plan_), ("chat in jobs", talks)):
+                     ("receipts", receipts_), ("accounts", accounts_), ("management report", explain_), ("contract", contract_), ("form", form_), ("file names", names_), ("e-mail", mail_), ("just say it", plan_), ("chat in jobs", talks), ("calculate", calculate)):
         if not steps or name in steps:
             step(name, do)
     said.close()
@@ -581,9 +599,20 @@ def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
         shutil.copy(log, OUT)
 
 
+def official(r: Report):
+    """The rates Klade calculates with, against what the official sources say today"""
+    import contextlib
+    import io
+
+    from app.calc import rates
+    with contextlib.redirect_stdout(io.StringIO()) as said:
+        bad = rates.look()
+    r.expect(not bad, "the official sources say the same as Klade", said.getvalue(), soft=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="rules,window,office,model")
+    ap.add_argument("--only", default="rules,window,office,model,rates")
     ap.add_argument("--steps", default="", help="only some steps of the model, for example: contradictions,contract")
     args = ap.parse_args()
     only, steps = set(args.only.split(",")), {x.strip() for x in args.steps.split(",") if x.strip()}
@@ -613,6 +642,8 @@ def main():
         r.part("With the real model", lambda: model(r, desk, results, steps))
         jobs.build_llm = lambda c: Actor()
         server._provider = lambda: ProviderConfig(mode="local", model_path="played.gguf")
+    if "rates" in only:
+        r.part("Official rates", lambda: official(r))
     if "office" in only:
         r.part("In the real Office", lambda: office(r, desk, results))
     if "window" in only:

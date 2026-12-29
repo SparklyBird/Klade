@@ -7,6 +7,8 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
 os.environ.setdefault("KLADE_HOME", tempfile.mkdtemp(prefix="klade_stage_"))
 
+os.environ.setdefault("KLADE_RATES", "off")                   # the built-in rates, nothing is asked on the internet
+
 import uvicorn  # noqa: E402
 from actor import Actor  # noqa: E402
 

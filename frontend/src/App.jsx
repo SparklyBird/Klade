@@ -517,7 +517,7 @@ export default function App() {
       setHome(false)
       setMode(next)
       // the others have something to ask first
-      if (['invoices', 'bank', 'pages', 'hide', 'back', 'dates', 'receipts', 'accounts', 'explain', 'contract', 'names'].includes(next) || (next === 'mail' && engine.ready) || (next === 'paid' && chosen.length > 1) || (next === 'match' && chosen.length === 2) || (next === 'ask' && engine.ready) || (next === 'letters' && kinds.includes(true) && kinds.includes(false))) help(DEFAULT_WISH, next)
+      if (['invoices', 'bank', 'pages', 'hide', 'back', 'dates', 'receipts', 'accounts', 'explain', 'contract', 'names', 'calc'].includes(next) || (next === 'mail' && engine.ready) || (next === 'paid' && chosen.length > 1) || (next === 'match' && chosen.length === 2) || (next === 'ask' && engine.ready) || (next === 'letters' && kinds.includes(true) && kinds.includes(false))) help(DEFAULT_WISH, next)
       return
     }
     if (other) setOthers([other])
@@ -701,7 +701,7 @@ export default function App() {
     const as = { excel: 'convert', pdf: 'convert', translate: 'proof' }[s.job] || s.job
     const follow = i ? jobs[i - 1] : ''
     const wish = as === 'convert' ? { ...suit, kind: s.job === 'excel' ? 'xlsx' : 'pdf', paper: 'same' } : suit
-    const said = { ...DEFAULT_WISH, language: s.job === 'translate' ? s.language : '', task: s.job === 'translate' ? 'translate' : s.job === 'proof' ? 'proof' : '', request: DIRECT.includes(s.job) ? s.wish : '', output: s.kind || 'docx', window: language() }
+    const said = { ...DEFAULT_WISH, language: s.job === 'translate' ? s.language : '', task: s.job === 'translate' ? 'translate' : s.job === 'proof' ? 'proof' : '', request: DIRECT.includes(s.job) || s.job === 'calc' ? s.wish : '', output: s.kind || 'docx', window: language() }
     const wordy = { ...(HELPERS[as] && { helper: said }), ...(APART.includes(as) && { joined: false }), ...(as === 'summarize' && s.language && { language: s.language }) }
     setHome(false)
     setMode(as)
@@ -746,7 +746,7 @@ export default function App() {
     }
     if (job.status !== 'done' || job.chatting) return
     const s = c.steps[c.at]
-    if (s.wish && !DIRECT.includes(s.job) && !c.told && !(HELPERS[mode] && HELPERS[mode].quiet)) {
+    if (s.wish && !DIRECT.includes(s.job) && !(job.helper && job.helper.heard) && !c.told && !(HELPERS[mode] && HELPERS[mode].quiet)) {
       setChain((chainRef.current = { ...c, told: 'sending' }))
       ask(s.wish).finally(() => chainRef.current && setChain((chainRef.current = { ...chainRef.current, told: 'sent' })))
       return
