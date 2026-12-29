@@ -37,6 +37,16 @@ _AMOUNT = re.compile(r"(\d+(?:[.,]\d+)?)\s*([pnuµμmkKMGR]?)(\d{0,2})\s*(?:Ω|o
 _SIZE = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "μ": 1e-6, "m": 1e-3, "": 1, "R": 1, "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9}
 
 
+_FREE = re.compile(r"\b(?:free|unused|spare|general(?:[- ]purpose)? (?:I/?O|pins?)|any purpose|(?:broken|brought) out|not (?:used|connected)|unconnected|available)\b|(?<!\w)(?:brīv\w*|neizmanto\w*|nav (?:izmantot|pievienot|savienot)\w*|izvest\w*|свободн\w*|выведен\w*|не (?:использ|подключ|занят)\w*|незанят\w*)", re.I)
+_ENGLISH = re.compile(r"\b(?:the|and|are|is|was|were|not|but|while|says|has|have)\b", re.I)
+
+
+def speaks(text: str, language: str) -> bool:
+    """False when a model has answered in another language than it was asked to"""
+    russian = len(re.findall("[а-яё]", text, re.I)) > len(re.findall(r"[^\W\d_]", text)) / 3
+    return not text or russian == (language == "Russian") and not (language == "Latvian" and _ENGLISH.search(text))
+
+
 def amount(text: str):
     """"4k7" and "4.7 kΩ" are the same. None when it is no value of a part"""
     m = _AMOUNT.match(text.strip())
@@ -67,6 +77,13 @@ class Drawing:
         name = q.name.split("/")[0].split("(")[0]
         return f"{p.ref} {name}" if name and name != q.number else f"{p.ref} {q.number or name}"
 
+    def state(self, p, q) -> str:
+        """busy: something else is on its line. named: only a name, the line ends there. open: marked with a cross. Empty when the drawing does not say"""
+        lines, others = self.plan.goes_to(p, q)
+        if others or any(GROUND.fullmatch(x) or POWER.fullmatch(x) for x in lines):
+            return "busy"
+        return "named" if lines else "open" if q.open else ""
+
     def _line(self, net, but: str) -> str:
         """What a part is connected to by one line"""
         if any(GROUND.fullmatch(n) or POWER.fullmatch(n) for n in net.names):
@@ -88,6 +105,18 @@ class Drawing:
         p, q = self.pins[ref][0]
         names, others = self.plan.goes_to(p, q, 4)
         return f"{self._pin(p, q)} \u2013 {': '.join(x for x in (' / '.join(names), ', '.join(others)) if x) or 'not connected'}"
+
+    def told(self, ref: str) -> str:
+        """The same for the model. A name behind a pin looks like something that is connected there"""
+        if ref in self.known:
+            return self.about(ref)
+        p, q = self.pins[ref][0]
+        kind = self.state(p, q)
+        return self.about(ref) if kind == "busy" else f"{self._pin(p, q)} \u2013 {self.nothing(p, q)}"
+
+    def nothing(self, p, q) -> str:
+        names = " / ".join(self.plan.goes_to(p, q)[0])
+        return f"nothing is connected, its line only has the name {names}" if names else "nothing is connected"
 
     def side(self, ref: str) -> dict:
         """The drawing as one of the two places of a finding"""
@@ -157,9 +186,7 @@ def _busy_pins(d: Drawing, note: str) -> list:
     for name, some in d.pins.items():
         for p, q in some:
             if p is chip:
-                lines, others = d.plan.goes_to(p, q)
-                power = any(GROUND.fullmatch(x) or POWER.fullmatch(x) for x in lines)
-                state[name] = "busy" if others or power else "named" if lines else "open" if q.open else ""
+                state[name] = d.state(p, q)
     kind = max(("named", "open"), key=lambda k: sum(state.get(n) == k for n in names))       # a line with a name that ends nowhere, or a cross
     free, busy = [n for n in names if state.get(n) == kind], [n for n in names if state.get(n) == "busy"]
     if len(free) < 2 or not busy or len(busy) >= len(free):
@@ -217,7 +244,7 @@ def compare(check: Check):
 
 # ── the model ────────────────────────────────────────────────────────────────────────────────────
 def _connections(d: Drawing, some: list, pins: list, pages: set) -> str:
-    out = [d.about(r) + f" (page {d.known[r][1]})" for r in some] + [d.about(n) for n in pins]
+    out = [d.about(r) + f" (page {d.known[r][1]})" for r in some] + [d.told(n) for n in pins]
     room = 4200
     for p in d.plan.chips:
         if p.page not in pages:
@@ -225,7 +252,9 @@ def _connections(d: Drawing, some: list, pins: list, pages: set) -> str:
         lines = []
         for q in p.pins:
             names, others = d.plan.goes_to(p, q, 3)
-            if q.name and (names or others) and not any(GROUND.fullmatch(n) for n in names):
+            if q.name and d.state(p, q) == "named":
+                lines.append(f"{q.name}: {'nothing' if set(names) <= set(q.name.split('/')) else 'nothing, only the name ' + ' / '.join(names)}")
+            elif q.name and (names or others) and not any(GROUND.fullmatch(n) for n in names):
                 lines.append(f"{q.name}: {' / '.join(names)}{' ' if names and others else ''}{', '.join(others)}")
         text = f"{p.ref} {p.kind} (page {p.page}) has the pins {'; '.join(lines)}"[:2400]
         if lines and room > len(text):
@@ -254,8 +283,9 @@ def ask(check: Check, llm, language: str, say, stopped) -> list:
             name = str(data.get("part") or "").strip()
             part = next((r for r in (*refs, *pins) if r == name), None) or next((r for r in (*refs, *pins) if r in name), None)
             why = " ".join(str(data.get("why") or "").split())[:300]
-            if part is None:
-                continue
+            if part is None or part in pins and _FREE.search(note) and all(d.state(*d.pins[n][0]) != "busy" for n in pins):
+                continue                                        # the note calls pins free, and they are
+            why = why if speaks(why, language) else ""
             sure = llm.complete_json(CONFIRM, f"{told}\n\nWHAT IS SAID AGAINST IT: {why or part}\n\nJSON shape: {{\"note_can_be_right\":\"yes\"}}", 60, {"type": "object", "properties": {"note_can_be_right": {"enum": ["yes", "no"]}}, "required": ["note_can_be_right"]})
         except LLMError as e:
             failed.append(e)

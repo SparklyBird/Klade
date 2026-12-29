@@ -84,7 +84,8 @@ class Says(Actor):
         return {"a_says": "", "b_says": "", "same_time": "yes", "both_true": "no", "why": self.why}
 
 
-def test_invented_numbers_and_places_are_left_out(tmp_path):
+def test_invented_numbers_and_places_are_left_out(tmp_path, monkeypatch):
+    monkeypatch.setattr(clash, "OWN", 0)
     check = checked(tmp_path)
     model = Says([(1, 1), (0, 3), (999, 2), (2, "x"), (None, 4)])
     assert clash.find(check, model, "English") == [] and model.looks == 0
@@ -97,11 +98,85 @@ def test_invented_numbers_and_places_are_left_out(tmp_path):
     assert clash.find(check, Says([(boats, row)]), "English", known=("The company rents out boats in the harbour of Northport.",)) == []      # the rules have said it already
 
 
-def test_one_sentence_does_not_disagree_with_everything(tmp_path):
+def test_one_sentence_does_not_disagree_with_everything(tmp_path, monkeypatch):
+    monkeypatch.setattr(clash, "OWN", 0)
     check = checked(tmp_path)
     many = [(2, i) for i in range(3, 12)]
     out = clash.find(check, Says(many), "English")
     assert len(out) == 2 and all("The company has no loans." in p for p in names(out))
+
+
+@pytest.mark.parametrize("lang", planted.REPORTS)
+def test_klade_looks_again_at_what_the_model_has_not_named(tmp_path, lang):
+    path = planted.write(tmp_path / "a.docx", lang)
+    all_ = clash.places(Check(Read.of(pieces.read(path, ".docx", tmp_path))))
+    pairs = [(all_[a].text, all_[b].text) for a, b in clash.own(all_, 2025)]
+    found, other = planted.judged(lang, pairs)
+    assert set(found) == set(planted.REPORTS[lang][4]) and len(other) < 3 and len(pairs) <= clash.OWN
+    model = Says([])                                            # it names nothing, and finds all of them wrong when it is asked
+    out = clash.find(Check(Read.of(pieces.read(path, ".docx", tmp_path))), model, "English")
+    assert len(planted.judged(lang, names(out))[0]) >= 5 and model.looks <= clash.OWN
+
+
+@pytest.mark.parametrize("texts, n", [
+    (("Sabiedrība nenodarbojas ar eksportu.", "Eksports uz Somiju pieauga par 12%."), 1), (("Vienīgais dalībnieks ir SIA Baltā Egle.", "Kapitāla daļas pieder trim dalībniekiem."), 1), (("Компания не участвует в судебных делах.", "В суде рассматривается иск бывшего клиента."), 1),
+    (("All 8 employees live in Northport.", "On average 6 people worked for the company in 2025."), 1), (("The company is owned by two shareholders.", "Baltic Timber Ltd is the sole owner of the company."), 1), (("There were no important events after the end of the year.", "In 2026 the company plans to buy a crane."), 0),
+    (("There were no important events after the end of the year.", "In March 2026 the warehouse burned down."), 1), (("The loan is repaid every month.", "The loan is pledged with a building."), 0), (("All 15 employees work in Riga.", "In 2024 there were 9 employees."), 0),
+    (("There were no important events after the end of the year.", "The contract ends in 2026, the term of the lease is 31.12.2026."), 0), (("The boats are blue, which is no important matter.", "Guests from abroad like them."), 0),
+    ((f"Loans are measured at cost, {'which is explained in the notes and in the policy of the group, ' * 3}and no loan is discounted.", "The bank loan is repaid every month."), 0),      # explains how it is accounted for
+    (("Klienti maksā rēķinus no 1. līdz 5. datumam un gada beigās.", "Klienti ir arī uzņēmumi."), 0)])                     # "no" is "from" in Latvian
+def test_pairs_worth_a_second_look(texts, n):
+    assert len(clash.own([clash.Place(x) for x in texts], 2025)) == n
+
+
+def test_one_sentence_does_not_take_all_the_time():
+    all_ = [clash.Place("The company has no loans."), *[clash.Place(f"Loan number {n} is repaid every month.") for n in range(9)], clash.Place("The company has no branches."), clash.Place("The branch in Riga is open."), clash.Place("No loans | page: 7", True)]
+    pairs = clash.own(all_, 2025)
+    assert len(pairs) == 4 and (10, 11) in pairs
+
+
+def test_a_dash_in_the_table_is_no_loan():
+    said = clash.Place("The company has no loans.")
+    assert not clash.own([said, clash.Place("Loans \u2013 31.12.2025: -, 31.12.2024: 44 000", True)], 2025) and clash.own([said, clash.Place("Loans \u2013 31.12.2025: 38 000, 31.12.2024: -", True)], 2025)
+
+
+class Doubts(Says):
+    """The answers of a real model about "never": the time is another one, or both are true, but"""
+
+    def __init__(self, both, sure):
+        super().__init__([])
+        self.both, self.sure, self.users = both, sure, []
+
+    def good(self, system, user, schema):
+        self.users.append((system, user, schema))
+        if system.startswith("Somebody compared two places"):
+            return {"one_is_wrong": self.sure}
+        return {"pairs": []} if system.startswith("You look for places") else {"a_says": "", "b_says": "", "same_time": "no", "both_true": self.both, "why": "It never paid any, but in 2024 it did."}
+
+
+@pytest.mark.parametrize("both, sure, n", [("no", "no", 1), ("yes", "yes", 1), ("yes", "no", 0)])
+def test_never_is_meant_for_every_time(tmp_path, both, sure, n):
+    model = Doubts(both, sure)
+    out = clash.find(checked(tmp_path, ["The company has never paid dividends.", "The boats are blue.", "The berths are long.", "The sun shines.", "Dividends of 10 000 euros were paid in 2024.", "Guests like it.", "It rains.", "The end is near."]), model, "English")
+    assert [p["why"] for p in out] == ["It never paid any, but in 2024 it did."] * n
+    looks = [(user, schema) for system, user, schema in model.users if system.startswith("You check whether")]
+    assert len(looks) == 1 and "same_time" not in looks[0][1]["properties"] and "The document is about the year 2025.\n" in looks[0][0] and "names no year" not in looks[0][0]
+
+
+@pytest.mark.parametrize("why, language, other, right", [
+    ("12 people and 15 employees are not the same number.", "Russian", "Людей 12 и 15.", "Людей 12 и 15."), ("Place A says no while Place B says yes.", "English", "12 is not 15.", "12 is not 15."), ("A saka 12, bet B saka 15.", "Latvian", "", ""), ("12 nav 15.", "Latvian", "Citādi.", "12 nav 15."), ("A group of 12 is not 15.", "English", "", "A group of 12 is not 15."),
+    ("2. punktā teikts 12.", "Latvian", "", ""), ("В одном месте 12, а в другом 15.", "Russian", "", "В одном месте 12, а в другом 15.")])
+def test_a_reason_people_can_use(tmp_path, monkeypatch, why, language, other, right):
+    monkeypatch.setattr(clash, "OWN", 0)
+    check = checked(tmp_path)
+    n = {p.text: i for i, p in enumerate(clash.places(check), 1)}
+
+    class Two(Says):
+        def good(self, system, user, schema):
+            data = super().good(system, user, schema)
+            return {"pairs": [{**p, "why": other} for p in data["pairs"]]} if "pairs" in data else data
+    out = clash.find(check, Two([(n["The company employed 12 people during the year."], n["All 15 employees work in Northport."])], why), language)
+    assert [p["why"] for p in out] == [right]
 
 
 def test_a_long_document_is_read_in_parts_and_far_places_meet():
@@ -179,10 +254,10 @@ def test_the_model_reads_only_when_it_is_asked(client, played):
 def test_the_reasons_are_in_the_language_of_the_window(client, played):
     job = run(client, "check", [("Report.docx", report())])
     closer(client, job)
-    assert all('Write "why" in English.' in user for _, user in played.asked)
+    assert all('"why" in English.' in user for _, user in played.asked)
     played.asked.clear()
     closer(client, job, json={"window": "lv"})
-    assert played.asked and all('Write "why" in Latvian.' in user for _, user in played.asked)
+    assert played.asked and all('"why" in Latvian.' in user for _, user in played.asked)
 
 
 def test_a_corrected_sentence_disagrees_no_more(client, played):

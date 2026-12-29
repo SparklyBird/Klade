@@ -94,6 +94,36 @@ def test_the_model_reads_the_other_notes(drawn):
     assert [(p["a"]["text"], p["b"]["part"], p["why"]) for p in out if p["b"].get("part")] == [("J1 is made for a display.", "J1", "The line is called BUZZ.")]
 
 
+class Against(Actor):
+    """Says of every note that it is wrong"""
+
+    def good(self, system, user, schema):
+        if system.startswith("You compare a note"):
+            note = user.split("\nNOTE", 1)[1].split("\n")[1]
+            return {"note_says": "", "drawing_says": "", "fits": "no", "part": ", ".join(clash.drawing._PIN.findall(note)), "why": "IO1, IO2 and IO5 are connected to U2."}
+        return {"note_can_be_right": "no"} if system.startswith("Somebody says") else super().good(system, user, schema)
+
+
+def test_pins_that_go_nowhere_are_free_whatever_the_model_says(drawn):
+    model = Against()
+    out = clash.find(Check(read(drawn["right"])), model, "English")
+    assert not any("free" in p["a"]["text"] for p in out) and any(p["a"]["text"].startswith("SW2") for p in out)
+    (asked,) = [u for s, u in model.asked if s.startswith("You compare a note") and "are free" in u]
+    assert "U2 IO1 \u2013 nothing is connected, its line only has the name IO1" in asked and "IO1: nothing; " in asked and "STAT: nothing, only the name CHARGING; " in asked and "IO4: BUZZ J1 1" in asked
+
+
+@pytest.mark.parametrize("note, free", [("Pins IO1 and IO2 are brought out for general IO.", True), ("IO1 un IO2 ir brīvi.", True), ("Контакты IO1 и IO2 свободны.", True), ("IO1 switches the lamp.", False)])
+def test_notes_that_call_pins_free(note, free):
+    assert bool(drawing._FREE.search(note)) is free
+
+
+@pytest.mark.parametrize("text, language, fine", [
+    ("12 people and 15 employees are not the same number.", "Russian", False), ("12 people and 15 employees are not the same number.", "Latvian", False), ("12 people are not 15.", "English", True), ("12 человек, а не 15.", "Russian", True),
+    ("Линия называется BUZZ.", "Russian", True), ("12 человек, а не 15.", "Latvian", False), ("12 darbinieki nav 15.", "Latvian", True), ("", "Russian", True)])
+def test_a_reason_in_the_wrong_language(text, language, fine):
+    assert drawing.speaks(text, language) is fine
+
+
 @pytest.mark.parametrize("mood", ["wild", "broken"])
 def test_a_model_that_answers_nonsense(drawn, mood):
     check = Check(read(drawn["right"]))

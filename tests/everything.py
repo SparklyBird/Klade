@@ -487,7 +487,7 @@ def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
             s = desk.closer(desk.run("check", name), lang)
             hints = [f for f in s["audit"]["findings"] if f["level"] == "maybe"]
             found, other = planted.judged(lang, [(f["quote"], f["pair"]["quote"]) for f in hints])
-            r.expect(len(found) >= 4 and len(other) <= 1, f"sentences that contradict each other ({lang}): {len(found)} of {len(planted.REPORTS[lang][4])}, and {len(other)} that do not", {"found": found, "wrong": other, "why": [f["why"] for f in hints]}, t, soft=True)
+            r.expect(len(found) >= 5 and len(other) <= 1, f"sentences that contradict each other ({lang}): {len(found)} of {len(planted.REPORTS[lang][4])}, and {len(other)} that do not", {"found": found, "missed": [p for p in planted.REPORTS[lang][4] if p not in found], "wrong": other, "why": [f["why"] for f in hints]}, t, soft=True)
         t = time.time()
         desk.files["Lamp.pdf"] = circuits.remote(TEMP / "Lamp.pdf")
         s = desk.closer(desk.run("check", "Lamp.pdf"))
@@ -578,7 +578,7 @@ def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
         own = lambda s: " ".join(o["formula"] for o in s["helper"]["own"])                # noqa: E731
         for text, right in (("Take the rates of December 2026", lambda s, e: s["helper"]["day"].startswith("2026-12")), ("Pievieno kolonnu ar neto algu par 5% vairāk", lambda s, e: "[Net]" in own(s) and any(x in own(s).replace(" ", "") for x in ("1.05", "5%", "0.05"))),
                             ("Totals by department", lambda s, e: s["helper"]["by"] == 1), ("Everybody has one dependant", lambda s, e: next(f for f in s["helper"]["fields"] if f["id"] == "children")["value"] == "1"),
-                            ("How much is the gross salary of the office together?", lambda s, e: "2,850" in str(e["done"]).replace("\u00a0", ",") or "2 850" in str(e["done"]).replace("\u00a0", " ")), ("рассчитай НДС 21% от колонки Gross salary", lambda s, e: s["helper"]["calc"] == "vat" and s["helper"]["sums"])):
+                            ("How much is the gross salary of the office together?", lambda s, e: "2850" in re.sub(r"[\s,]", "", " ".join(e["done"]))), ("рассчитай НДС 21% от колонки Gross salary", lambda s, e: s["helper"]["calc"] == "vat" and s["helper"]["sums"] or re.search(r"\[Gross salary\]\*(?:0\.21|21(?:%|/100))", own(s).replace("Gross salary", "Gross_salary").replace(" ", "").replace("_", " ")))):
             t = time.time()
             s, e = desk.chat(s, text)
             r.expect(right(s, e), f"chat about a calculation: {text}", {k: e.get(k) for k in ("done", "failed", "answer", "error")}, t, soft=True)

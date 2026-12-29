@@ -406,8 +406,9 @@ def test_nothing_fits_so_it_asks(client):
 
 def test_the_chat_chooses_and_klade_calculates(client, monkeypatch):
     says = [{"actions": [{"do": "day", "day": "2026-06"}, {"do": "set", "field": "children", "value": "1"}]}, {"actions": [{"do": "add", "name": "Pēc avansa", "formula": "c3 - c8", "show": "amount"}, {"do": "by", "column": "Nodaļa"}]},
-            {"actions": [{"do": "count", "rows": "birojs", "from": "", "to": "", "how": "sum", "amount": "Bruto alga"}]}, {"actions": [{"do": "add", "name": "x", "formula": "SHELL(1)", "show": "amount"}]}]
-    script = with_model(monkeypatch, lambda system, user: says.pop(0))
+            {"actions": [{"do": "count", "rows": "birojs", "from": "", "to": "", "how": "sum", "amount": "Bruto alga"}]}, {"actions": [{"do": "add", "name": "x", "formula": "SHELL(1)", "show": "amount"}]},
+            lambda user: {"actions": [{"do": "add", "name": "Vairāk", "formula": re.search(r"(c\d+) Net\b", user)[1] + " * 1.05", "show": "amount"}]}]
+    script = with_model(monkeypatch, lambda system, user: x if isinstance(x := says.pop(0), dict) else x(user))
     s = run(client, "calc", [tabular.listed("salary")])
 
     def ask(text):
@@ -426,3 +427,5 @@ def test_the_chat_chooses_and_klade_calculates(client, monkeypatch):
     assert "3,250.00" in ask("how much does the office earn").get("chat")[-1]["done"][0].replace("\u00a0", ",").replace(",00", ".00")
     now = ask("run something")
     assert "does not know SHELL" in now["chat"][-1]["failed"][0] and len(now["helper"]["own"]) == 1
+    now = ask("a column with 5% more than the net salary")           # what Klade has calculated can be named too
+    assert now["helper"]["own"][-1]["formula"] == "[Net] * 1.05" and not now["helper"]["error"]

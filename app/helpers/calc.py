@@ -316,6 +316,10 @@ def talk(desk: Desk, state: dict) -> Talk:
     heads, calc = data["heads"], CALCS.get(state["calc"])
     ids = [f.id for f in calc.fields] if calc and calc.fields else sorted({f.id for c in CALCS.values() for f in c.fields})
     label = lambda s, f: work.label(f, s["calc"], desk.lang)
+    try:                                                        # "5% more than the net salary": what Klade has calculated can be used too
+        mine = list(work.Result(work.Case({**state, "calc": state["calc"] or "own"}, desk.lang)).names.values())
+    except (work.Missing, UserError, FormulaError):
+        mine = []
 
     def choose(s, a):
         return _choose(s, a["calc"]), said(NAMES, a["calc"], desk.lang)[0]
@@ -345,7 +349,7 @@ def talk(desk: Desk, state: dict) -> Talk:
         return act(desk, s, {"do": "rate", "field": a.get("rate"), "text": a.get("value")}), f"{said(RATES, a['rate'], desk.lang)}: {a['value']}"
 
     def add(s, a):
-        text = by_numbers(str(a.get("formula") or ""), heads)
+        text = by_numbers(str(a.get("formula") or ""), [*heads, *mine])
         return act(desk, s, {"do": "own", "key": a.get("name"), "text": text, "kind": "percent" if a.get("show") == "percent" else "money"}), f"{line(a.get('name'), 40)} = {text}"
 
     def drop(s, a):
@@ -374,5 +378,5 @@ def talk(desk: Desk, state: dict) -> Talk:
     if names:
         dos.append(count(lambda s: desk.cache.get("calc") or [], names[:40]))
     asks = "; ".join(f"{f.id} = {said(work.FIELDS, f.id, 'en')}" for f in calc.fields) if calc else ""
-    more = f"COLUMNS {', '.join(f'c{i + 1} {h}' for i, h in enumerate(heads))}\nCALCULATION {calc.id if calc else 'none yet'}\n" + (f"FIELDS {asks}" if asks else "")
+    more = f"COLUMNS {', '.join(f'c{i + 1} {h}' for i, h in enumerate(heads))}\n" + (f"CALCULATED BY THE PROGRAM, only for \"add\": {', '.join(f'c{len(heads) + i + 1} {h}' for i, h in enumerate(mine))}\n" if mine else "") + f"CALCULATION {calc.id if calc else 'none yet'}\n" + (f"FIELDS {asks}" if asks else "")
     return Talk("A table, and a calculation an accountant makes with its columns. The program calculates, never you.", [r["text"] for r in results[:400]], dos, more)

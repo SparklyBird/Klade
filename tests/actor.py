@@ -185,7 +185,9 @@ class Actor(LLM):
         if system.startswith("You check whether two places"):    # the second look keeps only what is one for sure
             x, y = (re.search(rf"^PLACE {k}.*\n(.+)$", user, re.M)[1] for k in "AB")
             clash = self.against(x, y)
-            return {"a_says": x[:40], "b_says": y[:40], "same_time": "yes", "both_true": "no" if clash else "yes", "why": "One says yes, the other says no." if clash else ""}
+            return {"a_says": x[:40], "b_says": y[:40], "same_time": "yes", "both_true": "no" if clash else "yes", "why": self.why(user) if clash else ""}
+        if system.startswith("Somebody compared two places"):
+            return {"one_is_wrong": "no"}
         if system.startswith("You explain clauses"):
             return {"items": [{"n": n, "plain": "In short: " + " ".join(t.split()[:9]), "unusual": "yes" if n == 1 else "no", "why": "rarely seen"} for n, t in numbered(part("CLAUSES"))]}
         if system.startswith("You look through a part of a contract"):
@@ -216,6 +218,10 @@ class Actor(LLM):
             return "loan" in (y if loans[0] else x)
         people = [re.findall(r"(\d+) (?:people|employees)", t) for t in (x, y)]
         return all(people) and people[0] != people[1] and "2024" not in x + y
+
+    @staticmethod
+    def why(user: str) -> str:
+        return "Viens saka jā, otrs saka nē." if "in Latvian." in user else "Один говорит да, другой говорит нет." if "in Russian." in user else "One says yes, the other says no."
 
     # ── the chat beside a job ────────────────────────────────────────────────────────────────────
     def act(self, user: str) -> list:
