@@ -15,6 +15,7 @@ from docx.shared import Pt, RGBColor
 from reportlab.lib.enums import TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table
 
 from .. import config
@@ -207,6 +208,29 @@ def _sheet(state: dict) -> dict:
             "words": f"{w['words']}: {spoken(s['total'], state['lang'])}" if s["total"] else "", "notes": [x for x in (why, state["note"]) if x], "page": w["page"], "wide": [0, 48, 62, 66, *([42] if taxed else []), 78]}
 
 
+def fit(rows: list, wide: list, room: float, strong=(0,), size=10, pad=10) -> list:
+    """The widths of columns, 0 takes what is left. A date or an amount never breaks into two lines, whatever font this computer has."""
+    need = list(wide)
+    for r, row in enumerate(rows):
+        font = _font("Calibri", r in strong)
+        for c, words in enumerate(row):
+            if wide[c]:
+                need[c] = max(need[c], *(min(150, pdfmetrics.stringWidth(x, font, size) + pad + 1) for x in re.split(r"[ \n]", words)))
+    need = need if room - sum(need) >= 70 else wide
+    rest = (room - sum(need)) / max(1, wide.count(0))
+    return [w or rest for w in need]
+
+
+def _wide(sheet: dict, room: float) -> list:
+    return fit([sheet["heads"], *sheet["rows"]], sheet["wide"], room)
+
+
+def _ends(sheet: dict) -> list:
+    """The sums under the lines, the last one is larger."""
+    most = fit([["", sheet["total"][1]]], [0, 110], 495, size=13, pad=0)[1]
+    return [150, max(most, fit([["", x] for _, x in sheet["totals"]], [0, 110], 495, (), pad=0)[1])]
+
+
 def _pdf(sheet: dict, out: Path):
     plain, bold = _font("Calibri", False), _font("Calibri", True)
     room = A4[0] - 2 * 50
@@ -219,14 +243,14 @@ def _pdf(sheet: dict, out: Path):
     story = [Table([[text(sheet["title"], 21, True), facts]], [room - 200, 200], style=bare), Spacer(0, 22)]
     party = lambda p: [text(p[0], 9.5, color=SOFT, after=2), text(p[1] or "\u00a0", 11.5, True, after=2), *(text(x, 10) for x in p[2])]
     story += [Table([[party(sheet["seller"]), "", party(sheet["buyer"])]], [(room - 24) / 2, 24, (room - 24) / 2], style=bare), Spacer(0, 22)]
-    wide = [room - sum(sheet["wide"]), *sheet["wide"][1:]]
+    wide = _wide(sheet, room)
     line_ = lambda cells, strong=False: [text(c, 10, strong, align=TA_LEFT if i < 2 else TA_RIGHT) for i, c in enumerate(cells)]
     body = [line_(r) for r in sheet["rows"]] or [[text("\u00a0")] * len(wide)]
     story.append(Table([line_(sheet["heads"], True), *body], wide, repeatRows=1, style=[
         ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5), ("LEFTPADDING", (0, 0), (0, -1), 0), ("RIGHTPADDING", (-1, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
         ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, 0), 1.1, f"#{INK}"), ("LINEBELOW", (0, 1), (-1, -1), 0.5, f"#{RULE}")]))
     ends = [[text(k, 10, color=SOFT), text(v, 10, align=TA_RIGHT)] for k, v in sheet["totals"]] + [[text(sheet["total"][0], 13, True), text(sheet["total"][1], 13, True, align=TA_RIGHT)]]
-    last = [Spacer(0, 10), Table(ends, [150, 110], hAlign="RIGHT", style=[*bare, ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("LINEABOVE", (0, -1), (-1, -1), 1.1, f"#{INK}"), ("TOPPADDING", (0, -1), (-1, -1), 6)]), Spacer(0, 16)]
+    last = [Spacer(0, 10), Table(ends, _ends(sheet), hAlign="RIGHT", style=[*bare, ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("LINEABOVE", (0, -1), (-1, -1), 1.1, f"#{INK}"), ("TOPPADDING", (0, -1), (-1, -1), 6)]), Spacer(0, 16)]
     last += [text(sheet["words"], 10.5, after=8)] if sheet["words"] else []
     story += [KeepTogether([*last, *(text(n, 10, color=SOFT, after=4) for n in sheet["notes"])])]
 
@@ -318,7 +342,7 @@ def _word(sheet: dict, out: Path):
         for x in lines:
             put(two[c], x, first=False)
     gap(20)
-    wide = [room - sum(sheet["wide"]), *sheet["wide"][1:]]
+    wide = _wide(sheet, room)
     rows = [sheet["heads"], *(sheet["rows"] or [[""] * len(wide)])]
     t, places = grid(len(rows), wide)
     for r, (words, row) in enumerate(zip(rows, t.rows)):
@@ -334,7 +358,7 @@ def _word(sheet: dict, out: Path):
         if not r:
             pr.append(OxmlElement("w:tblHeader"))
     gap(10)
-    _, ends = grid(len(sheet["totals"]) + 1, [150, 110], WD_TABLE_ALIGNMENT.RIGHT)
+    _, ends = grid(len(sheet["totals"]) + 1, _ends(sheet), WD_TABLE_ALIGNMENT.RIGHT)
     for r, (k, v) in enumerate([*sheet["totals"], sheet["total"]]):
         last = r == len(sheet["totals"])
         for c, x in enumerate((k, v)):

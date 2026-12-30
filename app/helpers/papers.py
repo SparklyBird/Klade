@@ -16,7 +16,7 @@ from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Space
 
 from .. import pdf as pdfs
 from ..convert.paper import _font, _markup
-from .bill import INK, RULE, SOFT, _edge, _zero
+from .bill import INK, RULE, SOFT, _edge, _zero, fit
 
 SIDE, ROOM = 50, A4[0] - 2 * 50
 
@@ -31,8 +31,8 @@ class Grid:
     title: str = ""
 
     def widths(self) -> list:
-        rest = (ROOM - sum(self.wide)) / max(1, self.wide.count(0))
-        return [w or rest for w in self.wide]
+        lead = 1 if self.head else 0
+        return fit([self.head, *self.rows] if self.head else self.rows, self.wide, ROOM, {*range(lead), *(r + lead for r in self.strong)})
 
 
 @dataclass

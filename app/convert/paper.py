@@ -62,6 +62,12 @@ def _others() -> tuple:
                                if (name, False) in measure._installed() and (f := _register(*measure._installed()[name, False]))))
 
 
+@lru_cache(maxsize=20_000)
+def _long(text: str, family: str, size: float, bold: bool = False) -> float:
+    """Points of the longest line, in the very font that is drawn."""
+    return max((pdfmetrics.stringWidth(x, _font(family, bold), size) for x in text.split("\n")), default=0)
+
+
 def _has(font: str, sign: str) -> bool:
     face = pdfmetrics.getFont(font).face
     glyphs = getattr(face, "charToGlyph", None)
@@ -92,16 +98,18 @@ def _table(t, look: Look, marks: str, choices: Choices, room: float, tight) -> l
     size = min(look.size, 10)
     numbers = [c for c, col in enumerate(t.columns) if col.kind != "text" or (c and all(b is None or b.text.strip() in EMPTY for b in (row[c] for row in rows[len(t.header):])))]
 
+    points = lambda b, k: (size if b.size <= look.size else size * b.size / look.size) * k
+    inset = lambda b: 7 * b.indent * (b.align == "left")
+
     def natural(k):
         """Width of the whole text and of its longest word, for every column."""
         full, word = [22.0] * wide, [16.0] * wide
         for r, row in enumerate(rows):
             for c, b in enumerate(row):
                 if b is not None and b.cols == 1 and b.text:
-                    font = measure.width
                     if r >= len(t.header) or c not in numbers:  # names of columns may have two lines, amounts may not
-                        full[c] = max(full[c], *(font(line, look.font, size * k, b.bold) for line in b.text.split("\n")))
-                    word[c] = max(word[c], *(font(w, look.font, size * k, b.bold) for w in (b.text.split() if b.pattern == "" else [b.text])))
+                        full[c] = max(full[c], _long(b.text, look.font, points(b, k), b.bold) + inset(b))
+                    word[c] = max([word[c], *(_long(w, look.font, points(b, k), b.bold) + inset(b) for w in (b.text.split() if b.pattern == "" else [b.text]))])
         return [max(f, w) + 2 * pad + 1 for f, w in zip(full, word)], [w + 2 * pad + 1 for w in word]
     k = 1.0
     full, least = natural(k)
@@ -136,7 +144,7 @@ def _table(t, look: Look, marks: str, choices: Choices, room: float, tight) -> l
     for c in numbers:
         head = next((r[c] for r in reversed(rows[:len(t.header)]) if r[c] is not None and r[c].cols == 1 and r[c].text), None)
         if head is not None and head.align == "center" and not t.columns[c].code:
-            widest = max((measure.width(r[c].text, look.font, size * k, r[c].bold) for r in rows[len(t.header):] if r[c] is not None and r[c].text), default=0)
+            widest = max((_long(r[c].text, look.font, points(r[c], k), r[c].bold) for r in rows[len(t.header):] if r[c] is not None and r[c].text), default=0)
             apart[c] = max(0, (widths[c] - 2 * pad - widest) / 2)
     cells, rules = [], [("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), pad), ("RIGHTPADDING", (0, 0), (-1, -1), pad),
                         ("TOPPADDING", (0, 0), (-1, -1), (2 * k + 0.4) * (0.4 + 0.6 * tight.air)), ("BOTTOMPADDING", (0, 0), (-1, -1), (3 * k + 0.4) * (0.4 + 0.6 * tight.air))]
@@ -150,7 +158,7 @@ def _table(t, look: Look, marks: str, choices: Choices, room: float, tight) -> l
             fill, ink = b.fill, b.ink
             if b.mark:
                 fill, ink = mix(b.mark, "FFFFFF", 0.72), mix(b.mark, "000000", 0.45)
-            line.append(_paragraph(b.text, look, (size if b.size <= look.size else size * b.size / look.size) * k, ink, b.bold, b.align, leftIndent=7 * b.indent * (b.align == "left"), rightIndent=apart.get(c, 0) * (b.align == "right" and r >= len(t.header))) if b.text else "")
+            line.append(_paragraph(b.text, look, points(b, k), ink, b.bold, b.align, leftIndent=inset(b), rightIndent=apart.get(c, 0) * (b.align == "right" and r >= len(t.header))) if b.text else "")
             end = c + b.cols - 1, r + b.rows - 1
             if b.cols > 1 or b.rows > 1:
                 rules.append(("SPAN", (c, r), end))
@@ -194,7 +202,7 @@ def write(content, tables: list, look: Look, marks: str, choices: Choices, out: 
     def least(t):
         """How narrow a table can get before its words break."""
         rows, _ = table_rows(t, look, marks, 0, choices)
-        return sum(max([12, *(measure.width(w, look.font, 8, b.bold) for row in rows if (b := row[c]) is not None and b.cols == 1 for w in (b.text.split() if not b.pattern else [b.text]))]) + 11 for c in range(len(t.columns)))
+        return sum(max([12, *(_long(w, look.font, 8, b.bold) for row in rows if (b := row[c]) is not None and b.cols == 1 for w in (b.text.split() if not b.pattern else [b.text]))]) + 11 for c in range(len(t.columns)))
     page = landscape(A4) if any(least(t) > A4[0] - 2 * MARGIN for t in tables) else A4
     wanted, best = contents_pages(content, tables), None
     for tight in TIGHT:                                         # a bit tighter, when that saves a page with two lines or brings a chapter to the page the contents say

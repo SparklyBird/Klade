@@ -92,7 +92,8 @@ def company(code: str) -> dict:
 def look() -> int:
     bad = 0
     own = "40003032949"                                         # the state's power company, it will still be there next year
-    for name, ask, good in (("VIES, a valid number", lambda: vies("LV" + own), lambda d: d["valid"] is not False), ("VIES, an invalid one", lambda: vies("LV40003032940"), lambda d: d["valid"] is not True),
+    for name, ask, good in (("VIES, a valid number", lambda: vies("LV" + own), lambda d: d["valid"] is not False), ("VIES, a company in Ireland", lambda: vies("IE6388047V"), lambda d: d["valid"] is not False),
+                            ("VIES, an invalid one", lambda: vies("LV40003032940"), lambda d: d["valid"] is not True),
                             ("companies", lambda: company(own), lambda d: d["known"] and d["name"] and not d["ended"] and not d["gaps"]), ("a company that is gone", lambda: company("41202013815"), lambda d: d["known"] and d["ended"] == "2014-04-10"), ("nobody", lambda: company("40000000000"), lambda d: d["known"] is False)):
         t = datetime.datetime.now()
         d = ask()
