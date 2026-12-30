@@ -381,6 +381,8 @@ const GROUPS = [
       { id: 'excel', name: 'Excel', text: 'All tables and text, with real numbers and totals.', exts: CONVERT_EXTS.filter((e) => !BOOK_EXTS.includes(e)), many: ['Excel', 'One workbook for each file.'] },
       { id: 'pdf', name: 'PDF', text: 'To send or print.', exts: CONVERT_EXTS, many: ['PDF', 'One for each file.'] },
       { id: 'restyle', name: 'Another look', text: 'The same content in the style of another file.', exts: SOURCE_EXTS },
+      { id: 'invoices', name: 'Invoice table', text: 'Supplier, date, VAT and total, for one invoice or thirty.', exts: [...CONVERT_EXTS, '.xml'], many: ['Invoice table', 'All invoices in one Excel table.'], files: true },
+      { id: 'receipts', name: 'Receipts', text: 'Photos of receipts become a table of expenses.', exts: CONVERT_EXTS, many: ['Receipts', 'All receipts in one table of expenses.'], files: true },
       { id: 'pages', name: 'PDF pages', text: 'Join, split, turn and reorder pages.', exts: ['.pdf', ...PICTURE_EXTS], many: ['PDF pages', 'Join them into one PDF, in any order.'], files: true },
       { id: 'names', name: 'Name and sort files', text: 'Scans get names with date, partner and amount.', exts: ALL_EXTS, many: ['Name and sort files', 'Date, partner and amount become the name.'], files: true },
     ],
@@ -416,8 +418,6 @@ const GROUPS = [
     name: 'Office work',
     tone: 'result',
     jobs: [
-      { id: 'invoices', name: 'Invoice table', text: 'Supplier, date, VAT and total, for one invoice or thirty.', exts: [...CONVERT_EXTS, '.xml'], many: ['Invoice table', 'All invoices in one Excel table.'], files: true },
-      { id: 'receipts', name: 'Receipts', text: 'Photos of receipts become a table of expenses.', exts: CONVERT_EXTS, many: ['Receipts', 'All receipts in one table of expenses.'], files: true },
       { id: 'bank', name: 'Sort a bank statement', text: 'Payments by category, with the sums of each month.', exts: [...CONVERT_EXTS, '.xml'], many: ['Sort bank statements', 'All payments in one Excel file.'], files: true },
       { id: 'paid', name: 'Paid or not', text: 'Your invoices against the bank statement.', exts: [...CONVERT_EXTS, '.xml'], many: ['Paid or not', 'The invoices against the bank statement.'], files: true },
       { id: 'calc', name: 'Calculate', text: 'Salaries, VAT, late interest and more, from the columns of a table.', exts: CONVERT_EXTS, files: true },
@@ -577,7 +577,7 @@ export default function Start({ only, files, onFiles, single, onSingle, text, on
   const cardOf = (which) => {
     const d = JOBS.find((x) => x.id === which)
     const no = has && !pasting && !fits(d) && !bare(d)
-    return { name: d.name, tone: GROUPS.find((g) => g.jobs.includes(d)).tone, warn: no ? (files.length > 1 ? 'Not from these files' : `Not from ${extOf(files[0].name)} files`) : '' }
+    return { name: d.name, tone: GROUPS.find((g) => g.jobs.includes(d)).tone, warn: bare(d) ? 'Nothing is hidden in this file.' : no ? (files.length > 1 ? 'Not from these files' : `Not from ${extOf(files[0].name)} files`) : '' }
   }
   const door = (d) => {
     const deck = d.id === 'summarize' && !pasting && deckAmong(files)
@@ -616,63 +616,68 @@ export default function Start({ only, files, onFiles, single, onSingle, text, on
       aria-labelledby={`${id}-h`}
     >
       <h1 id={`${id}-h`}>{HEADS[only] || (!has ? 'Drop a file, or pick a job first' : several ? `What should these ${files.length} files become?` : 'What should it become?')}</h1>
-      {pasting ? (
-        <div className="start-paste">
-          <textarea value={text} onChange={(e) => onText(e.target.value)} placeholder="Paste the text here" aria-label="Text" rows={8} autoFocus />
-          <button type="button" className="link" onClick={() => onPasting(false)}>
-            Use a file instead
-          </button>
-        </div>
-      ) : has ? (
-        <>
-          <ul className="start-files">
-            {files.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="start-file">
-                <Page width={files.length > 1 ? 20 : 26} height={files.length > 1 ? 20 : 26} />
-                <span className="start-name" translate="no">{f.name}</span>
-                <span className="chip-meta">{bytes(f.size)}</span>
-                {KINDS[(told.get(f) || {}).kind] && <span className="start-kind">{told.get(f).year ? `${KINDS[told.get(f).kind]} ${told.get(f).year}` : KINDS[told.get(f).kind]}</span>}
-                <button type="button" className="icon-btn" onClick={() => onFiles(files.filter((x) => x !== f))} aria-label={`Remove ${f.name}`} title="Remove">
-                  <Close width={16} height={16} />
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="start-more">
-            <button type="button" className="link" onClick={() => more.current.click()}>
-              Add another file
-            </button>
-            {pictures && (
-              <div className="seg seg-sm" role="radiogroup" aria-label="These pictures are">
-                {[
-                  [true, 'Pages of one document'],
-                  [false, 'Separate documents'],
-                ].map(([v, name]) => (
-                  <label key={name}>
-                    <input type="radio" name={`${id}-single`} checked={single === v} onChange={() => onSingle(v)} />
-                    <span>{name}</span>
-                  </label>
+      <div className="start-in">
+        <div className="start-give">
+          {pasting ? (
+            <div className="start-paste">
+              <textarea value={text} onChange={(e) => onText(e.target.value)} placeholder="Paste the text here" aria-label="Text" rows={8} autoFocus />
+              <button type="button" className="link" onClick={() => onPasting(false)}>
+                Use a file instead
+              </button>
+            </div>
+          ) : has ? (
+            <>
+              <ul className="start-files">
+                {files.map((f, i) => (
+                  <li key={`${f.name}-${i}`} className="start-file">
+                    <Page width={files.length > 1 ? 20 : 26} height={files.length > 1 ? 20 : 26} />
+                    <span className="start-name" translate="no">{f.name}</span>
+                    <span className="chip-meta">{bytes(f.size)}</span>
+                    {KINDS[(told.get(f) || {}).kind] && <span className="start-kind">{told.get(f).year ? `${KINDS[told.get(f).kind]} ${told.get(f).year}` : KINDS[told.get(f).kind]}</span>}
+                    <button type="button" className="icon-btn" onClick={() => onFiles(files.filter((x) => x !== f))} aria-label={`Remove ${f.name}`} title="Remove">
+                      <Close width={16} height={16} />
+                    </button>
+                  </li>
                 ))}
+              </ul>
+              <div className="start-more">
+                <button type="button" className="link" onClick={() => more.current.click()}>
+                  Add another file
+                </button>
+                {pictures && (
+                  <div className="seg seg-sm" role="radiogroup" aria-label="These pictures are">
+                    {[
+                      [true, 'Pages of one document'],
+                      [false, 'Separate documents'],
+                    ].map(([v, name]) => (
+                      <label key={name}>
+                        <input type="radio" name={`${id}-single`} checked={single === v} onChange={() => onSingle(v)} />
+                        <span>{name}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </>
-      ) : (
-        <>
-          <DropZone
-            exts={exts}
-            onFiles={add}
-            row={!only}
-            title={only === 'compare' ? 'Drop both files here' : only === 'check' ? 'Drop the report here' : 'Drop a report, a table or a letter'}
-            hint={only === 'compare' ? 'This year’s and last year’s report, or a draft and the final version.' : 'Word, PDF, Excel, a scan or a photo. One file or several.'}
-          />
-          {only !== 'compare' && (
-            <button type="button" className="link start-link" onClick={() => onPasting(true)}>
-              Paste text instead
-            </button>
+            </>
+          ) : (
+            <div className="start-drop">
+              <DropZone
+                exts={exts}
+                onFiles={add}
+                row={!only}
+                title={only === 'compare' ? 'Drop both files here' : only === 'check' ? 'Drop the report here' : 'Drop a report, a table or a letter'}
+                hint={only === 'compare' ? 'This year’s and last year’s report, or a draft and the final version.' : 'Word, PDF, Excel, a scan or a photo. One file or several.'}
+              />
+              {only !== 'compare' && (
+                <button type="button" className={only ? 'link start-link' : 'btn ghost start-link'} onClick={() => onPasting(true)}>
+                  Paste text instead
+                </button>
+              )}
+            </div>
           )}
-        </>
-      )}
+        </div>
+        {!only && <Say files={files} text={text} pasting={pasting} ready={ready} busy={starting} onOpenSettings={onOpenSettings} onRun={onRun} />}
+      </div>
       <input ref={more} className="vh" type="file" multiple tabIndex={-1} aria-hidden="true" accept={exts.join(',')} onChange={(e) => (add(e.target.files), (e.target.value = ''))} />
       <input
         ref={second}
@@ -697,16 +702,15 @@ export default function Start({ only, files, onFiles, single, onSingle, text, on
         </div>
       ) : (
         <>
-          <Say files={files} text={text} pasting={pasting} ready={ready} busy={starting} onOpenSettings={onOpenSettings} onRun={onRun} />
-        <div className="jobs">
-          {GROUPS.map((g) => (
-            <section key={g.name} data-tone={g.tone} aria-label={g.name}>
-              <h2>{g.name}</h2>
-              <ul>{g.jobs.map(door)}</ul>
-            </section>
-          ))}
-        </div>
-        {tip && !over && !starting && <JobCard {...tip} {...cardOf(tip.id)} cardId={`${id}-tip`} />}
+          <div className="jobs">
+            {GROUPS.map((g) => (
+              <section key={g.name} data-tone={g.tone} aria-label={g.name}>
+                <h2>{g.name}</h2>
+                <ul>{g.jobs.map(door)}</ul>
+              </section>
+            ))}
+          </div>
+          {tip && !over && !starting && <JobCard {...tip} {...cardOf(tip.id)} cardId={`${id}-tip`} />}
         </>
       )}
       {(warn || error) && (

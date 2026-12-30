@@ -57,7 +57,7 @@ def main(only: set):
 
 def of_start(w, page):
     w.home()
-    return 640
+    return 926
 
 
 def of_slides(w, page):

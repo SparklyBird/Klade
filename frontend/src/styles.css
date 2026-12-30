@@ -2544,7 +2544,7 @@ p {
 
 /* ---- last presentations -------------------------------------------------------------------- */
 .recent {
-  margin-top: 30px;
+  margin-top: 20px;
 }
 
 .recent h2 {
@@ -2556,9 +2556,9 @@ p {
 
 .recent ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px 14px;
-  margin: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+  gap: 6px 12px;
+  margin: 0 -5px;
   padding: 0;
   list-style: none;
 }
@@ -2570,10 +2570,12 @@ p {
 
 .recent-open {
   display: grid;
-  gap: 2px;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 0 11px;
   width: 100%;
-  padding: 0;
+  padding: 5px 8px 5px 5px;
   border: 0;
+  border-radius: 4px;
   background: none;
   text-align: left;
   cursor: pointer;
@@ -2582,8 +2584,9 @@ p {
 .recent img,
 .recent-blank {
   display: block;
+  grid-row: 1 / 3;
+  align-self: center;
   width: 100%;
-  margin-bottom: 6px;
   aspect-ratio: 16 / 9;
   border-radius: 3px;
   background: var(--paper);
@@ -2592,12 +2595,13 @@ p {
   object-position: top;
 }
 
-.recent-open:hover img,
-.recent-open:hover .recent-blank {
-  box-shadow: 0 0 0 2px var(--ink-2);
+.recent-open:hover,
+.recent-open:focus-visible {
+  background: var(--paper);
 }
 
 .recent-title {
+  align-self: end;
   overflow: hidden;
   font: 600 15px/1.3 var(--font-doc);
   text-overflow: ellipsis;
@@ -2605,18 +2609,21 @@ p {
 }
 
 .recent-day {
+  align-self: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-2);
   font-size: 13px;
 }
 
 .recent li > .icon-btn {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: calc(50% - 14px);
+  right: 4px;
   width: 28px;
   height: 28px;
-  background: rgb(0 0 0 / 0.6);
-  color: #ffffff;
+  background: var(--desk);
   opacity: 0;
 }
 
@@ -3414,15 +3421,95 @@ p {
   pointer-events: none;
 }
 
+.page:has(.start:not([data-one], .helper-setup)) {
+  max-width: 1880px;
+}
+
+/* files on the left, a sentence on the right */
+.start-in {
+  display: grid;
+  gap: 14px 16px;
+  align-items: start;
+}
+
+.start:not([data-one]) .start-drop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.start:not([data-one]) .start-drop .field-err {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.start-in:has(.start-drop) {
+  align-items: stretch;
+}
+
+.start-in:has(.start-drop) .say > form:only-child {
+  height: 100%;
+}
+
+.start-drop .start-link.btn {
+  margin: 0;
+  background: var(--paper);
+  font-size: 15px;
+}
+
+@media (max-width: 699px) {
+  .start:not([data-one]) .start-drop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .start-drop .start-link.btn {
+    min-height: 40px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .start:not([data-one]) .start-in {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
 .start h1 {
-  margin: 0 0 18px;
-  font-size: 30px;
+  margin: 0 0 16px;
+  font-size: 28px;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
 
 .start .drop {
   background: var(--paper);
+}
+
+.start .drop[data-row] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 14px;
+  min-height: 62px;
+  padding: 7px 12px 7px 16px;
+}
+
+.start .drop[data-row] .drop-icon {
+  grid-row: 1 / 3;
+}
+
+.start .drop[data-row] .drop-title {
+  align-self: end;
+  font-size: 17px;
+}
+
+.start .drop[data-row] .drop-hint {
+  grid-column: 2;
+  align-self: start;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.start .drop[data-row] .drop-action {
+  grid-area: 1 / 3 / 3;
 }
 
 .start .drop:not([data-row]) {
@@ -3474,12 +3561,18 @@ p {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 16px;
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
-@media (min-width: 700px) and (max-width: 1300px) {
+@media (min-width: 700px) and (max-width: 1199px) {
   .jobs {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1200px) {
+  .jobs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -3505,7 +3598,7 @@ p {
 
 .jobs h2 {
   margin: 0;
-  padding: 12px 14px 8px;
+  padding: 10px 14px 5px;
   color: color-mix(in srgb, var(--tone) 78%, var(--ink));
   color: light-dark(color-mix(in srgb, var(--tone) 78%, var(--ink)), color-mix(in srgb, var(--tone) 42%, var(--ink)));
   font-size: 15px;
@@ -3523,8 +3616,8 @@ p {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 66px;
-  padding: 8px;
+  min-height: 70px;
+  padding: 5px 8px;
   border: 0;
   border-radius: 4px;
   background: none;
@@ -3536,7 +3629,7 @@ p {
 
 .jobs svg {
   flex: none;
-  width: 72px;
+  width: 64px;
   border-radius: 2px;
   outline: 1px solid var(--rule);
 }
@@ -3555,7 +3648,39 @@ p {
   margin-top: 1px;
   color: var(--ink-2);
   font-size: 13.5px;
-  line-height: 1.35;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* a low or narrow window: the names stay, what a job does is told when the mouse comes to it */
+@media (max-height: 899px), (max-width: 1199px) {
+  .start {
+    margin-top: 14px;
+  }
+
+  .start h1 {
+    margin-bottom: 12px;
+    font-size: 25px;
+  }
+
+  .jobs {
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .jobs button {
+    gap: 11px;
+    min-height: 38px;
+    padding: 4px 8px;
+  }
+
+  .jobs svg {
+    width: 46px;
+  }
+
+  .jobs small {
+    display: none;
+  }
 }
 
 .jobs button:hover:not(:disabled),
@@ -5360,7 +5485,7 @@ p {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  margin-bottom: 12px;
+  margin-bottom: 6px;
 }
 
 .recent-head h2 {
@@ -6532,7 +6657,7 @@ p {
 
 /* ---- one sentence, several jobs ------------------------------------------------------------- */
 .say {
-  margin-top: 20px;
+  min-width: 0;
 }
 
 .say > form {
@@ -6540,7 +6665,8 @@ p {
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 8px 8px 8px 16px;
+  min-height: 62px;
+  padding: 7px 10px 7px 16px;
   border: 1px solid var(--rule);
   border-radius: 4px;
   background: var(--paper);

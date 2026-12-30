@@ -866,6 +866,7 @@ class Hands:
             self.home()
             self.page.set_viewport_size({"width": size[0], "height": size[1]})
             doors = self.page.locator(".jobs li")
+            self.must(self.page.evaluate("document.querySelector('.jobs').getBoundingClientRect().bottom <= innerHeight"), f"all jobs fit into a window of {size[0]} x {size[1]} without scrolling")
             for k in range(doors.count()):
                 self.page.mouse.move(5, 5)
                 doors.nth(k).scroll_into_view_if_needed()
