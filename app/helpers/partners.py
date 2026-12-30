@@ -1,6 +1,7 @@
 """Are the partners still there, and are their VAT numbers valid? Klade finds the numbers in a list or a text and sees typing mistakes by itself. The registers
 are asked only when the user presses the button, and they get nothing but the numbers."""
 import re
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 from ..calc import rates
@@ -106,13 +107,16 @@ def online(desk: Desk, state: dict, only=None) -> dict:
     if not registers.online():
         raise UserError("Going online is switched off.")
     todo = [i for i, r in enumerate(state["rows"]) if not r["typo"] and (only is None or i in only)]
-    done, said = [0], {}
+    done, said, silent = [0], {}, Counter()                     # after three numbers without an answer a country is left in peace
 
     def one(i):
         r = state["rows"][i]
         if desk.stopped():
             return
-        said[i] = {**({"vat": registers.vies(r["vat"])} if r["vat"] else {}), **({"firm": registers.company(r["reg"])} if r["reg"] else {})}
+        vat = r["vat"] and (registers.vies(r["vat"]) if silent[r["vat"][:2]] < 3 else {"valid": None, "name": "", "address": "", "why": "offline"})
+        if vat:
+            silent[r["vat"][:2]] = silent[r["vat"][:2]] + 1 if vat["why"] == "offline" else 0
+        said[i] = {**({"vat": vat} if vat else {}), **({"firm": registers.company(r["reg"])} if r["reg"] else {})}
         done[0] += 1
         desk.say(done[0] / len(todo), f"Asking the registers, {done[0]} of {len(todo)}")
     with ThreadPoolExecutor(3) as pool:                         # not more at once, they are for everybody

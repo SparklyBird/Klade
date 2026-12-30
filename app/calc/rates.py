@@ -38,9 +38,9 @@ def online() -> bool:
     return os.getenv("KLADE_RATES", "on") != "off"
 
 
-def ask(url: str, body: Optional[str] = None, headers: Optional[dict] = None) -> str:
+def ask(url: str, body: Optional[str] = None, headers: Optional[dict] = None, wait: float = WAIT) -> str:
     import httpx
-    with httpx.Client(timeout=WAIT, follow_redirects=True, headers={"User-Agent": "Klade", **(headers or {})}) as web:
+    with httpx.Client(timeout=wait, follow_redirects=True, headers={"User-Agent": "Klade", **(headers or {})}) as web:
         r = web.post(url, content=body.encode()) if body else web.get(url)
         r.raise_for_status()
         return r.text

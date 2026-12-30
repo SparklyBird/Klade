@@ -15,6 +15,7 @@ log = logging.getLogger("klade.registers")
 VIES = "https://ec.europa.eu/taxation_customs/vies/rest-api/ms/{}/vat/{}"
 DATA = "https://data.gov.lv/dati/api/3/action/datastore_search?"
 COMPANIES, INSOLVENCY, STOPPED = "25e80bf3-f107-4ab4-89ef-251b5b9374e9", "8065ad80-1a4d-4afb-b1d1-d93b9a62b1cc", "074fe277-64a8-47ea-a9f6-12aee57c8964"
+PATIENT = 25                                    # seconds: VIES asks the tax office of that country first, and some of them are slow
 BUSY = ("MS_MAX_CONCURRENT_REQ", "GLOBAL_MAX_CONCURRENT_REQ", "MS_MAX_CONCURRENT_REQ_TIME", "GLOBAL_MAX_CONCURRENT_REQ_TIME", "SERVICE_UNAVAILABLE", "TIMEOUT")
 VAT = {"AT": r"U\d{8}", "BE": r"[01]\d{9}", "BG": r"\d{9,10}", "CY": r"\d{8}[A-Z]", "CZ": r"\d{8,10}", "DE": r"\d{9}", "DK": r"\d{8}", "EE": r"\d{9}", "EL": r"\d{9}", "ES": r"[A-Z0-9]\d{7}[A-Z0-9]", "FI": r"\d{8}", "FR": r"[A-Z0-9]{2}\d{9}", "HR": r"\d{11}", "HU": r"\d{8}",
        "IE": r"\d[A-Z0-9+*]\d{5}[A-Z]{1,2}", "IT": r"\d{11}", "LT": r"(?:\d{12}|\d{9})", "LU": r"\d{8}", "LV": r"\d{11}", "MT": r"\d{8}", "NL": r"[A-Z0-9]{9}B[A-Z0-9]{2}", "PL": r"\d{10}", "PT": r"\d{9}", "RO": r"\d{2,10}", "SE": r"\d{12}", "SI": r"\d{8}", "SK": r"\d{10}", "XI": r"\d{9}(?:\d{3})?"}
@@ -28,7 +29,7 @@ def vies(vat: str) -> dict:
     """{"valid": True | False | None, "name", "address", "why"}"""
     for again in (True, False):
         try:
-            d = json.loads(rates.ask(VIES.format(vat[:2], vat[2:]), headers={"Accept": "application/json"}))
+            d = json.loads(rates.ask(VIES.format(vat[:2], vat[2:]), headers={"Accept": "application/json"}, wait=PATIENT))
         except Exception as e:  # noqa: BLE001 - down, blocked or something new: it is not known then
             log.info("VIES: %r", e)
             return {"valid": None, "name": "", "address": "", "why": "offline"}

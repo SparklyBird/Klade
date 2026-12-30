@@ -27,7 +27,7 @@ class Web:
     def __init__(self):
         self.asked, self.down, self.vies = [], set(), {}
 
-    def __call__(self, url, body=None, headers=None):
+    def __call__(self, url, body=None, headers=None, wait=6):
         self.asked.append(url)
         if any(x in url for x in self.down):
             raise OSError("no connection")
@@ -96,6 +96,14 @@ def test_no_answer_is_no_bad_number(client, web):
     web.down, web.vies = set(), {"DE123456789": {"isValid": False, "userError": "INVALID"}, f"LV{RITS}": {"something": "new"}}
     s = check(client, s)
     assert [r["how"] for r in s["helper"]["rows"]] == ["open", "bad"] and s["helper"]["rows"][1]["text"] == "VAT number is not valid in VIES"
+
+
+def test_a_country_that_is_silent_is_left_in_peace(client, web):
+    web.down = {"/ms/DE/"}
+    s = check(client, run(client, "partners", [book([["Klients", "PVN numurs"], *[[f"Firma {n}", f"DE1234567{n:02}"] for n in range(40)], ["SIA Rīts", f"LV{RITS}"]], "a.xlsx")], window="en"))
+    rows = s["helper"]["rows"]
+    assert len(rows) == 41 and {(r["how"], r["text"]) for r in rows[:40]} == {("open", "VIES did not answer")} and rows[40]["how"] == "good"
+    assert 3 <= sum("/ms/DE/" in u for u in web.asked) <= 6
 
 
 def test_a_busy_register_is_asked_once_more(web, monkeypatch):
