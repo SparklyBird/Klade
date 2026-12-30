@@ -147,6 +147,13 @@ def test_in_the_window(client, drawn, played):  # noqa: F811
     assert "Hints of the AI: read both places (1)" in said and "J1 is made for a display." in said and "R1 is connected to U1 ILIM" in said
 
 
+def test_a_find_survives_a_reason_in_the_wrong_language(drawn):
+    """The played model always gives this reason in English. Nobody sees it in a Latvian window, but the second look needs it."""
+    check = Check(read(drawn["wrong"]))
+    for language, why in (("English", "The line is called BUZZ."), ("Latvian", ""), ("Russian", "")):
+        assert [(x["a"]["text"], x["why"]) for x in drawing.ask(check, Actor(), language, lambda *a: None, lambda: False)] == [("J1 is made for a display.", why)]
+
+
 def test_excel_says_that_notes_do_not_fit(client, drawn):
     job = run(client, "convert", [("Lamp.pdf", drawn["wrong"].read_bytes())])
     assert "5 notes do not seem to fit the drawing. “Check for mistakes” shows them." in job["warnings"]

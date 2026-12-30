@@ -285,14 +285,13 @@ def ask(check: Check, llm, language: str, say, stopped) -> list:
             why = " ".join(str(data.get("why") or "").split())[:300]
             if part is None or part in pins and _FREE.search(note) and all(d.state(*d.pins[n][0]) != "busy" for n in pins):
                 continue                                        # the note calls pins free, and they are
-            why = why if speaks(why, language) else ""
             sure = llm.complete_json(CONFIRM, f"{told}\n\nWHAT IS SAID AGAINST IT: {why or part}\n\nJSON shape: {{\"note_can_be_right\":\"yes\"}}", 60, {"type": "object", "properties": {"note_can_be_right": {"enum": ["yes", "no"]}}, "required": ["note_can_be_right"]})
         except LLMError as e:
             failed.append(e)
             continue
         if isinstance(sure, dict) and sure.get("note_can_be_right") == "no":
             known = {*_PIN.findall(told), *d.known}
-            out.append({"a": {"text": note[:300], "row": False, "head": heading, "mark": note}, "b": {"text": d.about(part), "row": True, "head": "", "mark": "", "part": part}, "why": why if set(_PIN.findall(why)) <= known else ""})
+            out.append({"a": {"text": note[:300], "row": False, "head": heading, "mark": note}, "b": {"text": d.about(part), "row": True, "head": "", "mark": "", "part": part}, "why": why if set(_PIN.findall(why)) <= known and speaks(why, language) else ""})        # a reason in another language still counts for the second look
     if some and len(failed) == len(some):
         raise failed[0]
     return out
