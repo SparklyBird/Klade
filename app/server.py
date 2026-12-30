@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from . import __version__, attach, config, helpers, jobs, kinds, ocr, recent, styles
+from . import __version__, attach, config, examples, helpers, jobs, kinds, ocr, recent, styles
 from . import plan as plans
 from .convert import looks as sheet_looks
 from .convert.suit import EXTS as CONVERT_EXTS
@@ -31,7 +31,7 @@ from .helpers import bank, kept, open_files
 from .jobs import Job, manager, new_job_id
 from .llm import LLMError, PROVIDER_LABELS, detect_provider, gguf, list_models, pick_default_model, runtime
 from .llm.local import find_projector, resolve_model_path
-from .models import DESIGN, Formats, JobOptions, ProviderConfig, SheetOptions
+from .models import DESIGN, CheckOptions, CompareOptions, Formats, JobOptions, ProviderConfig, SheetOptions
 from .render import designs, measure
 from .render.pptx_builder import read_kinds
 from .util import UserError, normalize_ooxml, redact, safe_zip_check, swap
@@ -112,6 +112,10 @@ def _options(text: str) -> dict:
     return d
 
 
+def has_model(cfg: ProviderConfig) -> bool:
+    return bool(cfg.model_path.strip() if cfg.mode == "local" else cfg.api_key or cfg.base_url)
+
+
 async def create_job(source: Optional[UploadFile], text: Optional[str], style: Optional[UploadFile],
                      data: Optional[UploadFile], options: str, cfg: ProviderConfig, style_key: str = "", others: tuple = (), before: Optional[Job] = None) -> dict:
     try:
@@ -121,7 +125,7 @@ async def create_job(source: Optional[UploadFile], text: Optional[str], style: O
     has_source = source is not None and bool(source.filename) or before is not None
     if opts.mode == "write" and not opts.helper.request.strip():
         raise HTTPException(422, "Say what the file should be about.")
-    if helpers.needs_model(opts.mode, opts.helper) and not (cfg.model_path.strip() if cfg.mode == "local" else cfg.api_key or cfg.base_url):
+    if helpers.needs_model(opts.mode, opts.helper) and not has_model(cfg):
         raise HTTPException(400, "This needs the AI. Open Settings and choose a model or enter an API key.")
     if not has_source and not (text and text.strip()) and opts.mode not in ("write", "bill"):
         raise HTTPException(422, "Provide a document or paste text.")
@@ -130,13 +134,17 @@ async def create_job(source: Optional[UploadFile], text: Optional[str], style: O
     others = [o for o in others if o.filename]
     if opts.mode == "compare" and (not has_source or len(others) != 1):
         raise HTTPException(422, "Two files are needed to compare them.")
+    if opts.mode == "check" and len(others) > 1 and not opts.joined:
+        raise HTTPException(422, "Only one report of last year can be added.")
+    if not (opts.compare.numbers or opts.compare.texts):
+        raise HTTPException(422, "Choose what to compare.")
     if len(others) >= MOST_FILES:
         raise HTTPException(422, f"At most {MOST_FILES} files at once.")
-    if others and not (opts.joined or opts.mode in ("compare", "summarize", "ask", "invoices", "bank", "letters", "paid", "next", "pages", "dates", "match", "receipts", "accounts", "explain", "contract", "form", "names", "balance", "partners", "word", "swap", "digest", "minutes")):
+    if others and not (opts.joined or opts.mode in ("check", "compare", "summarize", "ask", "invoices", "bank", "letters", "paid", "next", "pages", "dates", "match", "receipts", "accounts", "explain", "contract", "form", "names", "balance", "partners", "word", "swap", "digest", "minutes")):
         raise HTTPException(422, "Send one file after the other.")
     allowed = CONVERT_EXTS if opts.mode in ("convert", "check", "compare") else HELPER_EXTS.get(opts.mode, config.SOURCE_EXTS)
     allowed = allowed | (config.PICTURES if opts.mode not in ("letters", "proof", "next", "back", "match", "mail", "swap") else set())
-    job = Job(id=new_job_id(), workdir=manager.new_workdir(), opts=opts, cfg=cfg, style_key=style_key)
+    job = Job(id=new_job_id(), workdir=manager.new_workdir(), opts=opts, cfg=cfg, style_key=style_key, closer=opts.mode == "check" and opts.check.closer and has_model(cfg))
     try:
         if before is not None:
             made = before.result
@@ -617,6 +625,26 @@ async def job_okay(job_id: str, body: OkayBody):
     return await _corrected(job_id, manager.okay, body.key, body.off)
 
 
+class AgainBody(BaseModel):
+    check: Optional[CheckOptions] = None
+    compare: Optional[CompareOptions] = None
+    swap: bool = False                                      # the other one is the older file
+
+
+@app.post("/api/jobs/{job_id}/again")
+async def job_again(job_id: str, body: AgainBody):
+    """Looks for something else in the same files."""
+    if body.compare is not None and not (body.compare.numbers or body.compare.texts):
+        raise HTTPException(422, "Choose what to compare.")
+    if body.check is not None:
+        return await _corrected(job_id, manager.again, body.check)
+    job = manager.get(job_id)
+    if not job or job.status != "done" or job.audit is None or job.opts.mode != "compare":
+        raise HTTPException(404, "Result not ready")
+    await _worked(job, manager.again, None, body.compare, body.swap)
+    return manager.public(job)
+
+
 class CloserBody(BaseModel):
     window: Literal["en", "lv", "ru"] = "en"                # the reasons are written in it
 
@@ -866,6 +894,19 @@ def save_all(body: SaveAllBody):
     except OSError as e:
         raise HTTPException(500, f"Could not save the files: {e.strerror or e}")
     return {"path": str(folder), "files": len(done)}
+
+
+# ---- files to try -----------------------------------------------------------------------------------
+@app.get("/api/examples")
+def example_list():
+    return examples.there()
+
+
+@app.get("/api/examples/{name}")
+def example_file(name: str):
+    if not any(name in names for names in examples.there().values()):
+        raise HTTPException(404, "Not found")
+    return FileResponse(examples.FOLDER / name, filename=name)
 
 
 # ---- last files -------------------------------------------------------------------------------------

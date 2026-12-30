@@ -75,6 +75,19 @@ def of_slides(w, page):
     return 640
 
 
+def of_check_start(w, page):
+    w.home()
+    page.locator("input[name=mode][value=check]").evaluate("x => x.click()")
+    page.wait_for_timeout(500)
+    page.set_input_files(".slot .drop input >> nth=0", str(w.files["Annual report 2025.docx"]))
+    for n, words in enumerate(("Anna Miller", "40009999982")):
+        page.locator(".own-words input").nth(n).fill(words)
+        page.keyboard.press("Enter")
+    page.locator(".ready h1").click()
+    page.wait_for_timeout(900)
+    return 745
+
+
 def of_check(w, page):
     w.go("check", "Annual report 2025.docx")
     w.done(".check-list", 3000)

@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from 'react'
 import { Alert, Check, Page, Swap } from './Icons.jsx'
+import { AskAgain, CompareChoices } from './Asked.jsx'
 import { Findings, PagePanel, RunView, many } from './CheckView.jsx'
 import { language } from './i18n.js'
 import { OpenResult } from './Sheets.jsx'
@@ -22,7 +23,7 @@ function Marked({ parts, side }) {
 }
 
 /** Two reports side by side: what does not match, all numbers, and the text. */
-export default function CompareView({ job, onReset, onCancel, onRetry, onSwap }) {
+export default function CompareView({ job, busy, onReset, onCancel, onRetry, onSwap, onAgain }) {
   const [view, setView] = useState('')
   const [order, setOrder] = useState('report')
   const [all, setAll] = useState(false)
@@ -35,21 +36,26 @@ export default function CompareView({ job, onReset, onCancel, onRetry, onSwap })
   }, [audit, order])
   if (!audit) return <RunView job={job} running="Comparing" failure="The files could not be compared" onReset={onReset} onCancel={onCancel} onRetry={onRetry} />
 
-  const { findings, texts, names, years, counts } = audit
+  const { findings, texts, names, years, counts, asked } = audit
   const [manyNumbers, manyTexts] = audit.all
   const twoYears = years.length === 2
   const same = !findings.length && !manyNumbers && !manyTexts
   const tabs = [
     twoYears && ['look', 'To look at', findings.length],
-    ['numbers', twoYears ? 'Year over year' : 'Numbers that changed', manyNumbers],
-    ['text', 'Text that changed', manyTexts],
+    asked.numbers && ['numbers', twoYears ? 'Year over year' : 'Numbers that changed', manyNumbers],
+    asked.texts && ['text', 'Text that changed', manyTexts],
   ].filter(Boolean)
-  const open = view || (twoYears && findings.length ? 'look' : manyNumbers || !manyTexts ? 'numbers' : 'text')
+  const best = twoYears && findings.length ? 'look' : asked.numbers && (manyNumbers || !manyTexts) ? 'numbers' : 'text'
+  const open = tabs.some(([id]) => id === view) ? view : tabs.some(([id]) => id === best) ? best : tabs[0][0]
   const wrong = findings.filter((f) => f.level === 'wrong').length
   const summary = twoYears
     ? wrong
       ? `${many(wrong, 'amount', 'amounts')} of ${years[0]} ${wrong === 1 ? 'differs' : 'differ'} from last year’s report`
-      : `The amounts of ${years[0]} are the same in both reports`
+      : asked.numbers
+        ? `The amounts of ${years[0]} are the same in both reports`
+        : manyTexts
+          ? `${many(manyTexts, 'sentence', 'sentences')} changed`
+          : 'No differences'
     : same
       ? 'No differences'
       : [manyNumbers && many(manyNumbers, 'number', 'numbers'), manyTexts && many(manyTexts, 'sentence', 'sentences')].filter(Boolean).join(' and ') + ' changed'
@@ -68,7 +74,7 @@ export default function CompareView({ job, onReset, onCancel, onRetry, onSwap })
             ))}
           </span>
           {!twoYears && (
-            <button type="button" className="icon-btn" onClick={onSwap} aria-label="Swap the files" title="The other one is the older file">
+            <button type="button" className="icon-btn" disabled={busy} onClick={onSwap} aria-label="Swap the files" title="The other one is the older file">
               <Swap width={16} height={16} />
             </button>
           )}
@@ -81,14 +87,19 @@ export default function CompareView({ job, onReset, onCancel, onRetry, onSwap })
           <b>{summary}</b>
         </section>
         <section className="slim-part slim-result" data-role="result" aria-label="File">
-          <OpenResult key={job.id} job={job} short />
+          <OpenResult key={`${job.id}-${job.version}`} job={job} short />
         </section>
       </div>
       <p className="note check-file">
-        The file is an Excel workbook with everything below. Compared: {many(counts.tables || 0, 'table', 'tables')}, {many(counts.numbers || 0, 'number', 'numbers')}, {many(counts.sentences || 0, 'sentence', 'sentences')}.
+        The file is an Excel workbook with everything below. Compared: {[asked.numbers && many(counts.tables || 0, 'table', 'tables'), asked.numbers && many(counts.numbers || 0, 'number', 'numbers'), asked.texts && many(counts.sentences || 0, 'sentence', 'sentences')].filter(Boolean).join(', ')}.
         {counts.new ? ` ${many(counts.new, 'table is', 'tables are')} only in the second file.` : ''}
         {counts.gone ? ` ${many(counts.gone, 'table is', 'tables are')} only in the first file.` : ''}
+        {counts.slight ? ` ${many(counts.slight, 'small difference is', 'small differences are')} left out.` : ''}
+        {counts.digits ? ` ${many(counts.digits, 'sentence with only another number is', 'sentences with only another number are')} left out.` : ''}
       </p>
+      <AskAgain key={JSON.stringify(asked)} name="Compare something else" start="Compare again" value={asked} busy={busy} onAgain={onAgain}>
+        {(now, set) => <CompareChoices value={now} onChange={set} />}
+      </AskAgain>
       {job.warnings.length > 0 && (
         <div className="notice" data-tone="warn">
           <Alert width={16} height={16} />
@@ -129,7 +140,7 @@ export default function CompareView({ job, onReset, onCancel, onRetry, onSwap })
 
       {open === 'numbers' &&
         (numbers.length === 0 ? (
-          <p className="check-none">All numbers in tables are the same.</p>
+          <p className="check-none">{counts.slight ? 'Apart from small differences, all numbers in tables are the same.' : 'All numbers in tables are the same.'}</p>
         ) : (
           <div className="compare-table">
             <table>

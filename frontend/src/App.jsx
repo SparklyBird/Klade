@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import Chat from './Chat.jsx'
 import { ChevronDown, Gear, Mark, Speech } from './Icons.jsx'
+import { CHECK, CHECK_ALL, COMPARE } from './Asked.jsx'
 import Recent from './Recent.jsx'
 import Start, { ART } from './Start.jsx'
 import CheckView from './CheckView.jsx'
@@ -80,6 +81,21 @@ function readSuit() {
   }
 }
 
+/** What was looked for the last time. Words belong to one report, so they are not kept. */
+function readAsked() {
+  let kept = {}
+  try {
+    kept = JSON.parse(readPref('klade.asked', '{}')) || {}
+  } catch {
+    /* then as in the beginning */
+  }
+  const { rules, rounding } = kept.check || {}
+  return {
+    check: { ...CHECK, ...(Array.isArray(rules) && { rules: CHECK_ALL.filter((r) => rules.includes(r)) }), ...([1, 2, 5, 10].includes(rounding) && { rounding }) },
+    compare: { ...COMPARE, ...Object.fromEntries(Object.entries(kept.compare || {}).filter(([k, v]) => typeof v === typeof COMPARE[k] && k !== 'how')) },
+  }
+}
+
 function writePref(key, value) {
   try {
     localStorage.setItem(key, value)
@@ -145,6 +161,9 @@ export default function App() {
   const [sheetLooks, setSheetLooks] = useState([])
   const [example, setExample] = useState(null) // a workbook whose look is copied
   const [exampleLook, setExampleLook] = useState(null)
+  const [asked, setAsked] = useState(readAsked) // what a check looks for, and how two files are compared
+  const [older, setOlder] = useState(null) // last year's report, beside the one to check
+  const [examples, setExamples] = useState({}) // files to try a job with
 
   const [designs, setDesigns] = useState([])
   const [fonts, setFonts] = useState([])
@@ -177,7 +196,6 @@ export default function App() {
   const [slim, setSlim] = useState(() => readPref('klade.slim', 'on') === 'on')
   const [editing, setEditing] = useState(0) // changes by hand that are on their way
   const lastEdit = useRef(Promise.resolve())
-  const swapped = useRef(false)
   const [chatError, setChatError] = useState('')
 
   /* ---- settings ------------------------------------------------------------------------------ */
@@ -190,6 +208,10 @@ export default function App() {
     api
       .fonts()
       .then((f) => live && setFonts(f))
+      .catch(() => {})
+    api
+      .examples()
+      .then((e) => live && setExamples(e))
       .catch(() => {})
     return () => {
       live = false
@@ -451,6 +473,7 @@ export default function App() {
   function changeMode(next, again) {
     if (next === mode && !home && !again) return
     discardResult()
+    setOlder(null)
     setHome(false)
     setOthers([])
     if (HELPERS[next]) {
@@ -485,10 +508,12 @@ export default function App() {
 
   function goHome() {
     discardResult()
+    setOlder(null)
     setHome(true)
   }
 
   const chosen = source ? [source, ...others] : []
+  const plain = { ...asked.check, rules: asked.check.rules.length ? asked.check.rules : CHECK_ALL, gone: [], there: [], closer: false }
   const joined = single && others.length > 0 && chosen.every((f) => PICTURE_EXTS.includes(extOf(f.name)))
   function pickFiles(list) {
     const pictures = list.length > 1 && list.every((f) => PICTURE_EXTS.includes(extOf(f.name)))
@@ -536,7 +561,30 @@ export default function App() {
     if (door === 'summarize' || door === 'restyle') return
     const wish = next === 'convert' ? { ...suit, kind: door === 'excel' ? 'xlsx' : 'pdf', paper: 'same' } : suit
     setSuit(wish)
-    generate(next, wish, other ? [other] : others)
+    generate(next, wish, other ? [other] : others, home ? { check: plain } : {}) // the first page shows none of these
+  }
+
+  function askFor(part, value) {
+    const next = { ...asked, [part]: value }
+    setAsked(next)
+    writePref('klade.asked', JSON.stringify({ ...next, check: { rules: next.check.rules, rounding: next.check.rounding } }))
+  }
+
+  /** The files of the example go in. A check or a comparison begins at once, the others show first what can be chosen. */
+  async function tryExample(which) {
+    setStartError('')
+    setStarting(true)
+    try {
+      const list = await Promise.all(examples[which].map((n) => api.exampleFile(n)))
+      discardResult()
+      setOlder(null)
+      pickFiles(list)
+      if (which === 'check' || which === 'compare') await generate(which, suit, list.slice(1), {}, false, list[0])
+    } catch (e) {
+      setStartError(e.message)
+    } finally {
+      setStarting(false)
+    }
   }
 
   /* ---- derived state ------------------------------------------------------------------------- */
@@ -627,6 +675,8 @@ export default function App() {
         follow: opts.follow,
         formats: opts.formats,
         joined: more.length > 0 && joined,
+        check: asked.check,
+        compare: asked.compare.numbers || asked.compare.texts ? asked.compare : COMPARE,
         helper: { window: language() }, // what the AI says about a file is said in the language of the window
         ...wordy,
       }),
@@ -648,7 +698,7 @@ export default function App() {
     for (let i = 0; i < list.length; i++) {
       let news
       try {
-        news = { job: await submit(list[i], [], as, wish) }
+        news = { job: await submit(list[i], [], as, wish, home ? { check: plain } : {}) }
       } catch (e) {
         news = { error: e.message }
       }
@@ -672,11 +722,11 @@ export default function App() {
   }
 
   /** alone: without the files that were chosen */
-  async function generate(as = mode, wish = suit, more = others, wordy = {}, alone = false) {
+  async function generate(as = mode, wish = suit, more = others, wordy = {}, alone = false, file = source) {
     setStartError('')
     setStarting(true)
     try {
-      const made = await submit(alone ? null : source, as === 'summarize' || as === 'compare' || joined || HELPERS[as] ? more : [], as, wish, wordy)
+      const made = await submit(alone ? null : file, as === 'summarize' || as === 'compare' || joined || HELPERS[as] ? more : as === 'check' && older && file === source && !pasting ? [older] : [], as, wish, wordy)
       sent.current = `${made.id} ${keyOf(as === 'convert' ? example : style)}`
       setJob(made)
     } catch (e) {
@@ -702,7 +752,7 @@ export default function App() {
     const follow = i ? jobs[i - 1] : ''
     const wish = as === 'convert' ? { ...suit, kind: s.job === 'excel' ? 'xlsx' : 'pdf', paper: 'same' } : suit
     const said = { ...DEFAULT_WISH, language: ['translate', 'digest', 'minutes'].includes(s.job) ? s.language : '', task: s.job === 'translate' ? 'translate' : s.job === 'proof' ? 'proof' : '', request: DIRECT.includes(s.job) || s.job === 'calc' ? s.wish : '', output: s.kind || 'docx', window: language() }
-    const wordy = { ...(HELPERS[as] && { helper: said }), ...(APART.includes(as) && { joined: false }), ...(as === 'summarize' && s.language && { language: s.language }) }
+    const wordy = { ...(HELPERS[as] && { helper: said }), ...(APART.includes(as) && { joined: false }), ...(as === 'summarize' && s.language && { language: s.language }), ...(as === 'check' && { check: plain }) }
     setHome(false)
     setMode(as)
     if (HELPERS[as]) setWish(said)
@@ -847,6 +897,7 @@ export default function App() {
     setText('')
     setPasting(false)
     setStyle(null)
+    setOlder(null)
     setMode(view.mode)
     if (view.mode in HELPERS) setWish(DEFAULT_WISH)
     if (view.suit) setExample(null)
@@ -886,12 +937,7 @@ export default function App() {
   const reset = goHome
 
   /** Of two files the other one is the older one. */
-  function swapFiles() {
-    const next = !swapped.current
-    discardResult()
-    swapped.current = next
-    generate('compare', suit, others, { swap: next })
-  }
+  const swapFiles = () => change((id) => api.again(id, { swap: true }))
 
   function onSaved(view) {
     setSettings(view)
@@ -1009,7 +1055,20 @@ export default function App() {
           )}
           {first ? (
             <Start
+              key={home ? 'start' : `start-${mode}`}
               only={home ? '' : mode}
+              page={
+                home
+                  ? null
+                  : {
+                      asked: asked[mode],
+                      onAsked: (value) => askFor(mode, value),
+                      older,
+                      onOlder: setOlder,
+                      ai: { ready: engine.ready, cloud: engine.ready && settings.mode !== 'local' ? engine.label : '', onOpenSettings: () => setSettingsOpen(true) },
+                      onExample: examples[mode] && (() => tryExample(mode)),
+                    }
+              }
               files={chosen}
               onFiles={pickFiles}
               single={single}
@@ -1066,6 +1125,7 @@ export default function App() {
               onOpts={setWish}
               ready={engine.ready}
               onOpenSettings={() => setSettingsOpen(true)}
+              onExample={examples[mode] && (() => tryExample(mode))}
               starting={starting}
               error={startError}
               job={job}
@@ -1075,7 +1135,7 @@ export default function App() {
               onCancel={cancel}
             />
           ) : comparing ? (
-            <CompareView job={job} onReset={reset} onCancel={cancel} onRetry={() => generate()} onSwap={swapFiles} />
+            <CompareView job={job} onReset={reset} onCancel={cancel} onRetry={() => generate()} onSwap={swapFiles} busy={!!editing} onAgain={(compare) => change((id) => api.again(id, { compare }))} />
           ) : checking ? (
             <CheckView job={job} onJob={setJob} onReset={reset} onCancel={cancel} onRetry={() => generate()} ready={engine.ready} cloud={engine.ready && settings.mode !== 'local' ? engine.label : ''} onOpenSettings={() => setSettingsOpen(true)} />
           ) : sewn ? (
@@ -1204,7 +1264,7 @@ export default function App() {
             />
           </div>
           )}
-          {!job && !batch && (home || !(convert || checking)) && <Recent onOpen={reopen} inert={busy} />}
+          {!job && !batch && (home || (!convert && !starting)) && <Recent key={home ? 'last' : `last-${mode}`} only={home || !checking ? '' : mode} onOpen={reopen} inert={busy} />}
           {lookError && (
             <p className="notice" data-tone="error" role="alert">
               {lookError}

@@ -24,7 +24,7 @@ export const ABOUT = {
   contract: ['Explains each clause in plain words and points at what can cost money: penalties, long notice, a renewal that comes by itself. It also says what the contract leaves open.', 'A contract with its annexes: Word, PDF or photos', 'A summary in Word', 'helps'],
   write: ['Say what you need: a letter, a plan, a recipe. Klade writes a finished file, and you change it by asking.', 'Your wish, and a file if you like', 'Word, PDF, Excel or slides', 'yes'],
   proof: ['Corrects spelling, commas and grammar, or translates into another language. The layout stays, and you can take back every change.', 'A Word file, or pasted text', 'Word, with the changes marked or without', 'both'],
-  letters: ['Write one letter with places like [Name] and add a table. Every row of the table gets its own finished letter.', 'A Word letter, and a table in Excel or CSV', 'All letters in one file, and each on its own', 'no'],
+  letters: ['Write one letter with places like {Name} and add a table. Every row of the table gets its own finished letter.', 'A Word letter, and a table in Excel or CSV', 'All letters in one file, and each on its own', 'no'],
   next: ['Makes the report of next year out of this one. The years change, the amounts move into last year’s column, and the new column is empty.', 'This year’s report in Word, and new amounts in Excel if you have them', 'Word', 'no'],
   form: ['Fills in an empty form from your other files and shows where each answer is from. Signatures stay empty.', 'An empty Word form, and files with the answers', 'The same form, filled in', 'helps'],
   mail: ['Sums up an e-mail, shows what is asked of you, and drafts an answer. Klade itself sends nothing.', 'An e-mail as .msg or .eml, or its text', 'A draft for your mail program', 'yes'],
@@ -45,6 +45,23 @@ export const ABOUT = {
 const WIDE = 380
 const EDGE = 12
 
+export function JobFacts({ id }) {
+  const [what, give, get, ai] = ABOUT[id]
+  return (
+    <>
+      <p>{what}</p>
+      <dl>
+        <dt>Goes in</dt>
+        <dd>{give}</dd>
+        <dt>Comes out</dt>
+        <dd>{get}</dd>
+        <dt>AI</dt>
+        <dd>{AI[ai]}</dd>
+      </dl>
+    </>
+  )
+}
+
 /** Beside the job the mouse is on. It is only there to be read, so clicks go through it. */
 export function JobCard({ id, name, box, warn, tone, cardId }) {
   const card = useRef(null)
@@ -61,19 +78,10 @@ export function JobCard({ id, name, box, warn, tone, cardId }) {
         : { left: Math.max(EDGE, Math.min(box.left, window.innerWidth - EDGE - wide)), top: below ? box.bottom + 8 : Math.max(EDGE, box.top - 8 - high) },
     )
   }, [id, box])
-  const [what, give, get, ai] = ABOUT[id]
   return (
     <div ref={card} id={cardId} role="tooltip" className="job-card" data-tone={tone} style={{ width: WIDE, ...(at || { left: 0, top: 0, visibility: 'hidden' }) }}>
       <b>{name}</b>
-      <p>{what}</p>
-      <dl>
-        <dt>Goes in</dt>
-        <dd>{give}</dd>
-        <dt>Comes out</dt>
-        <dd>{get}</dd>
-        <dt>AI</dt>
-        <dd>{AI[ai]}</dd>
-      </dl>
+      <JobFacts id={id} />
       {warn && <p className="job-card-warn">{warn}</p>}
     </div>
   )

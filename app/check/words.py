@@ -30,6 +30,9 @@ EN = {
     "contents": ("The contents give a wrong page", "\"{item}\" is on page {y}, the contents say {x}."),
     "last_year": ("Last year's amount differs", "{year}: last year's report says {x}, the new one {y}. Difference {off}."),
     "old_year": ("Still the old year?", "This sentence is the same as last year and still says {x}."),
+    "unwanted": ("This should not be in it", "\"{x}\" still stands here."),
+    "unwanted_top": ("This should not be in it", "\"{x}\" still stands in a header, a footer or a footnote."),
+    "absent": ("This is missing", "\"{x}\" is nowhere in the file."),
     "row": "Row", "column": "Period", "what": "What", "numbers": "Numbers", "sentences": "Text", "off": "Difference",
     "text": "text", "fixed": "Corrected. Before: {before}. Now: {after}.", "found": "Klade check", "none": "Nothing found.", "wrong": "Mistakes", "look": "Please look at these", "maybe": "Hints of the AI: read both places", "where": "Where", "checked": "What was checked"}
 LV = {
@@ -61,6 +64,9 @@ LV = {
     "contents": ("Saturā nepareiza lappuse", "\"{item}\" ir {y}. lappusē, saturā norādīta {x}."),
     "last_year": ("Atšķiras iepriekšējā gada summa", "{year}: iepriekšējā gada pārskatā ir {x}, jaunajā {y}. Starpība {off}."),
     "old_year": ("Vai palicis vecais gads?", "Teikums ir tāds pats kā iepriekšējā gadā, un tajā joprojām ir {x}. gads."),
+    "unwanted": ("Tam te nevajadzētu būt", "Šeit joprojām ir \"{x}\"."),
+    "unwanted_top": ("Tam te nevajadzētu būt", "\"{x}\" joprojām ir galvenē, kājenē vai vērē."),
+    "absent": ("Kaut kā trūkst", "\"{x}\" failā nekur nav."),
     "row": "Rinda", "column": "Periods", "what": "Kas", "numbers": "Skaitļi", "sentences": "Teksts", "off": "Starpība",
     "text": "teksts", "fixed": "Labots. Bija: {before}. Tagad: {after}.", "found": "Klades pārbaude", "none": "Nekas nav atrasts.", "wrong": "Kļūdas", "look": "Lūdzu, apskatiet", "maybe": "MI norādes: izlasiet abas vietas", "where": "Kur", "checked": "Kas tika pārbaudīts"}
 RU = {
@@ -92,6 +98,9 @@ RU = {
     "contents": ("В содержании неверная страница", "\"{item}\" на странице {y}, в содержании указана {x}."),
     "last_year": ("Сумма прошлого года отличается", "{year}: в прошлогоднем отчёте {x}, в новом {y}. Разница {off}."),
     "old_year": ("Остался старый год?", "Предложение такое же, как в прошлом году, и в нём всё ещё {x} год."),
+    "unwanted": ("Этого здесь быть не должно", "Здесь всё ещё стоит \"{x}\"."),
+    "unwanted_top": ("Этого здесь быть не должно", "\"{x}\" всё ещё стоит в колонтитуле или сноске."),
+    "absent": ("Этого не хватает", "\"{x}\" нигде в файле нет."),
     "row": "Строка", "column": "Период", "what": "Что", "numbers": "Числа", "sentences": "Текст", "off": "Разница",
     "text": "текст", "fixed": "Исправлено. Было: {before}. Стало: {after}.", "found": "Проверка Klade", "none": "Ничего не найдено.", "wrong": "Ошибки", "look": "Пожалуйста, посмотрите", "maybe": "Подсказки ИИ: прочитайте оба места", "where": "Где", "checked": "Что проверено"}
 

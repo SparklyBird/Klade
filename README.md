@@ -17,7 +17,7 @@
 
 ## Examples
 
-All files are in the [examples](examples) folder, so you can try each one. The company in them is invented. The pictures are taken by a script, and the answers of the model in them are scripted too: real ones differ a little each time.
+All files are in the [examples](examples) folder, so you can try each one. The page of almost every job also has a button that takes them: **Try it with an example** or **Take an example file**. The company in them is invented. The pictures are taken by a script, and the answers of the model in them are scripted too: real ones differ a little each time.
 
 ### Just say it
 
@@ -61,6 +61,16 @@ Drop `Annual report 2025.docx` and choose **Check for mistakes**. It has six mis
 ![Mistakes in an annual report](docs/check.png)
 
 Type the right number and press **Correct in the Word file**. You get a copy with only that number changed, or your document with a comment at every place.
+
+Open **Check** in the header first, and you choose what to look for:
+
+![Before a check](docs/check_start.png)
+
+- Add last year's report, and last year's amounts in the new one are checked against it.
+- Write "Anna Miller" under **Must not be in it any more**, and Klade also looks through headers, footers and footnotes for the name.
+- Write a registration number under **Has to be in it**, and Klade says when it is missing.
+
+**Look for something else** changes all of this on the finished result.
 
 **Read the text** asks the model for what no rule can find: sentences that contradict each other. The example has "The company has no loans." beside loans of 38,000 in the balance sheet, and "All 8 employees live in Northport." beside "On average 6 people worked for the company". Klade shows both places side by side, in a list of their own, because a model is wrong sometimes:
 
@@ -209,7 +219,7 @@ These three need no AI. For the others the model proposes one. You confirm, and 
 
 ### What changed since the draft
 
-Drop `Annual report 2025 - draft.docx` and `Annual report 2025.docx` and choose **Compare**. Three amounts and nine sentences are different.
+Drop `Annual report 2025 - draft.docx` and `Annual report 2025.docx` and choose **Compare**. Three amounts and nine sentences are different. Leave out what you do not need: only amounts, only sentences, no differences up to 1 or up to 5 %.
 
 ![Two versions side by side](docs/compare.png)
 
@@ -320,6 +330,7 @@ app/chat.py        requests in plain words -> actions
 app/plan.py        one sentence -> the jobs it needs
 app/attach.py      files for the chat: clipboard, paths, pictures
 app/recent.py      the last files
+app/examples.py    which example belongs to which job
 app/readers/       PDF, Word, PowerPoint, Excel, text -> blocks
 app/llm/           local .gguf models, cloud APIs
 app/summarize/     extract, check, plan, pictures

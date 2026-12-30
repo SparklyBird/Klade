@@ -14,7 +14,7 @@ from . import config, ocr, recent, styles
 from .attach import shelf, smaller
 from .check import clash
 from .check import compare as comparing
-from .check import edit
+from .check import edit, own
 from .check import words as wording_of
 from .check.notes import Pages, commented, listing, locate
 from .check.notes import contents as find_contents
@@ -103,6 +103,8 @@ class Job:
     drafts: list = field(default_factory=list)    # the Word files before each of them, for "Undo"
     okay: list = field(default_factory=list)      # findings that are right as they are, by their keys
     doubts: Optional[list] = None   # pairs of places the model says contradict each other, None as long as it has not read the text
+    older: Optional[Read] = None    # last year's report, when it came with the one to check
+    closer: bool = False            # the model reads the text as soon as the check is done
     marked: Optional[Path] = None   # the corrected file with comments
     state: Optional[dict] = None    # of a helper: everything it found and the user changed, as plain values
     states: list = field(default_factory=list)    # before each click, for "Undo"
@@ -437,8 +439,8 @@ class JobManager:
     # ── mistakes in a report ─────────────────────────────────────────────────────────────────────
     def _check(self, job: Job):
         """No model is needed. Everything is calculated from what the report says itself."""
-        job.read = self._content(job)
-        checked, say = check(job.read), wording_of.of(job.read.words)
+        job.read, asked = self._content(job), job.opts.check
+        checked, say = check(job.read, tuple(asked.rules), asked.rounding), wording_of.of(job.read.words)
         self._progress(job, "rendering", 0.4, "Looking for the pages")
         pdf = self._pages_of(job, job.source_path, job.source_ext)
         pages = None
@@ -446,10 +448,13 @@ class JobManager:
             pages = Pages(pdf)
             if job.source_ext == ".pdf" and not pages.words:
                 pages = None
-            else:
-                more, n = find_contents(job.read, pages, say)
-                checked.findings = sorted([*checked.findings, *more], key=lambda f: f.level != "wrong")
-                checked.counts["contents"] = n
+            elif "small" in asked.rules:
+                more, checked.counts["contents"] = find_contents(job.read, pages, say)
+                checked.findings += more
+        checked.findings += own.findings(Check(job.read), asked.gone, asked.there, job.source_path, job.source_ext, job.workdir, pages)
+        if job.others:
+            checked.findings += self._last_year(job, checked)
+        checked.findings.sort(key=lambda f: f.level != "wrong")
         checked.findings += clash.findings(Check(job.read), job.doubts or [])
         if pages is not None:
             locate(checked.findings, pages)
@@ -463,7 +468,8 @@ class JobManager:
             commented(job.source_path, job.workdir, checked.findings, say, out, job.fixes)
         else:
             listing(name, checked, say, out)
-        job.audit = {"findings": [f.view() for f in checked.findings], "counts": {k: v for k, v in checked.counts.items() if v}, "comments": job.source_ext == ".docx" and bool(checked.findings), "pages": pdf is not None, "fixes": job.fixes, "okay": [f.view() for f in fine], "read": job.doubts is not None, "plan": bool(job.read.content.plan), "sentences": any(p.kind in ("text", "bullet") and p.text for p in job.read.content.pieces)}
+        job.audit = {"findings": [f.view() for f in checked.findings], "counts": {k: v for k, v in checked.counts.items() if v}, "comments": job.source_ext == ".docx" and bool(checked.findings), "pages": pdf is not None, "fixes": job.fixes, "okay": [f.view() for f in fine], "read": job.doubts is not None, "plan": bool(job.read.content.plan), "sentences": any(p.kind in ("text", "bullet") and p.text for p in job.read.content.pieces),
+                     "asked": asked.model_dump(), "last": job.others[0][2] if job.others else ""}
         job.version, job.stats = job.version + 1, {"ai_used": job.doubts is not None}
         job.result = {"filename": f"{file_name(name, 'result')} - checked.docx", "size": out.stat().st_size, "kind": "docx", "path": out}
         job.saved, job.marked = None, None
@@ -473,6 +479,32 @@ class JobManager:
         if pdf is not None:
             job.preview = "working"
             self.painter.submit(self._leaf, job, job.version, pdf)
+
+    def _last_year(self, job: Job, checked) -> list:
+        """What last year's own report says about last year"""
+        name = job.others[0][2]
+        self._progress(job, "rendering", 0.5, f"Reading {name}")
+        if job.older is None:                                   # a correction does not change it
+            job.older = self._content(job, job.others[0])
+        made = comparing.compare(job.older, job.read, slack=job.opts.check.rounding)
+        if not made.years or made.years[0] > made.years[1]:
+            job.warnings.append(f"{name} is not about an earlier year, so last year\u2019s amounts were not compared.")
+            return []
+        checked.counts["last"], checked.counts["rounded"] = made.counts.get("numbers", 0), checked.counts.get("rounded", 0) + made.counts.get("slight", 0)
+        return made.findings
+
+    def again(self, job: Job, asked=None, how=None, swap: bool = False):
+        """The same files, but something else is looked for. asked: of a check, how: of two files, swap: the other one is the older"""
+        with job.dressing:
+            if job.audit is None or job.opts.mode != ("check" if asked is not None else "compare"):
+                raise UserError("This is not possible here.")
+            was = job.opts
+            job.opts = was.model_copy(update={"check": asked} if asked is not None else {"compare": how or was.compare, "swap": was.swap != swap})
+            try:
+                self.pool.submit(self._again, job).result()
+            except Exception:
+                job.opts = was
+                raise
 
     def fix(self, job: Job, changes: list):
         """Corrects places in a copy of the Word file and checks it again. changes: [(paragraph, new text)]"""
@@ -549,7 +581,7 @@ class JobManager:
 
     def _again(self, job: Job):
         job.warnings = [job.scan_note] if job.scan_note else []
-        self._check(job)
+        (self._check if job.opts.mode == "check" else self._compare)(job)
         self._later(job)
 
     def _pages_of(self, job: Job, path: Optional[Path], ext: str) -> Optional[Path]:
@@ -592,7 +624,8 @@ class JobManager:
                 good.append(f)
             except UserError as e:
                 wrong.append(str(e))
-        if wrong and (not good or job.opts.mode in ("compare", "letters", "next", "match", "pages")):
+        first = job.opts.mode == "check" and not job.opts.joined and good and good[0] is not files[0]      # last year's report alone is no use
+        if wrong and (not good or first or job.opts.mode in ("compare", "letters", "next", "match", "pages")):
             raise UserError(wrong[0])
         if wrong:
             (job.source_path, job.source_ext, job.source_name), job.others = good[0], good[1:]
@@ -835,22 +868,26 @@ class JobManager:
     # ── two files side by side ───────────────────────────────────────────────────────────────────
     def _compare(self, job: Job):
         """No model is needed here either."""
+        o = job.opts.compare
         names, second = [job.source_name, job.others[0][2]], job.others[0]
         self._progress(job, "reading", 0.5, f"Reading {names[0]}")
         reads = [self._content(job), None]
         self._progress(job, "reading", 0.65, f"Reading {names[1]}")
         reads[1] = self._content(job, job.others[0])
         self._progress(job, "rendering", 0.8, "Comparing")
-        years = [comparing.year_of(r) for r in reads]
-        if None not in years and years[0] > years[1] or years[0] == years[1] and job.opts.swap:
+        years = [comparing.year_of(r) for r in reads] if o.how != "versions" else [None, None]
+        apart = None not in years and years[0] != years[1]
+        if o.how == "years" and not apart:
+            job.warnings.append("Klade does not see two different years in these files, so they were compared as two versions of one file.")
+        if years[0] > years[1] if apart else job.opts.swap:
             names, reads, second = names[::-1], reads[::-1], (job.source_path, job.source_ext, job.source_name)
-        made, say = comparing.compare(*reads), wording_of.of(reads[1].words)
+        made, say = comparing.compare(*reads, o), wording_of.of(reads[1].words)
         pdf = self._pages_of(job, *second[:2]) if made.findings else None
         if pdf is not None:
             locate(made.findings, Pages(pdf))
         out = job.workdir / "compared.xlsx"
-        comparing.workbook(tuple(names), made, say, out)
-        job.audit = {**made.view(), "names": names}
+        comparing.workbook(tuple(names), made, say, out, o)
+        job.audit = {**made.view(), "names": names, "asked": o.model_dump()}
         job.version, job.stats = job.version + 1, {"ai_used": False}
         job.result = {"filename": f"{file_name(f'{Path(names[0]).stem[:50]} - {Path(names[1]).stem[:50]}', 'result')} - compared.xlsx", "size": out.stat().st_size, "kind": "xlsx", "path": out}
         if pdf is not None:
@@ -1340,6 +1377,8 @@ class JobManager:
             self._recognise(job)
             if job.opts.mode in ("convert", "check", "compare", *HELPERS):
                 {"convert": self._convert, "check": self._check, "compare": self._compare}.get(job.opts.mode, self._help)(job)
+                if job.closer and job.audit["sentences"]:
+                    self.look_closer(job, job.cfg)
                 job.status, job.stage, job.progress, job.message = "done", "done", 1.0, "Done"
                 self._later(job)
                 return

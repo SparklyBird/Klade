@@ -76,6 +76,13 @@ export const api = {
     form.append('file', file)
     return request('/files', { method: 'POST', form })
   },
+  again: (id, asked) => request(`/jobs/${id}/again`, { method: 'POST', json: asked }),
+  examples: () => request('/examples'),
+  exampleFile: async (name) => {
+    const res = await fetch(`${BASE}/examples/${encodeURIComponent(name)}`)
+    if (!res.ok) throw new Error('The example is not there any more.')
+    return new File([await res.blob()], name)
+  },
   recognise: (file) => {
     const form = new FormData()
     form.append('file', file)

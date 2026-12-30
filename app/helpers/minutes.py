@@ -90,8 +90,27 @@ def _day(text: str, base: str) -> str:
     return ""
 
 
+_WHEN = re.compile(r"\d|(?:pirm|otr|treš|ceturt|piekt|sest|svēt)dien|nedēļ|mēne|\brīt|parīt|pavasar|vasarā|ruden|ziemā|(?:mon|tues|wednes|thurs|fri|satur|sun)day|week|month|tomorrow|spring|summer$|autumn|winter|понедельник|вторник|\bсред[уы]|четверг|пятниц|суббот|воскресень|недел|месяц|завтра|"
+                   r"(?:janvār|februār|mart|aprīl|maij|jūnij|jūlij|august|septembr|oktobr|novembr|decembr)|(?:january|february|march|april|june|july|september|october|november|december)|\bmay\b|(?:январ|феврал|март|апрел|ма[ея]\b|июн|июл|август|сентябр|октябр|ноябр|декабр)", re.I)
+
+
+def _commas(text: str, notes: str) -> str:
+    """Small models drop the comma of "the roof leaks, the builder wants 850 euros". Where the notes have one between two words and never
+    write them without it, it comes back."""
+    low = " ".join(notes.lower().split())
+
+    def back(m):
+        a, b = m[1].lower(), m[2].lower()
+        return f"{m[1]}, " if re.search(rf"(?<!\w){a}, {b}(?!\w)", low) and not re.search(rf"(?<!\w){a} {b}(?!\w)", low) else m[0]
+    return re.sub(r"(?<!\w)([^\W\d_]+) (?=([^\W\d_]+))", back, text)
+
+
 def _big(text: str) -> str:
     return text[:1].upper() + text[1:]
+
+
+def _plain(text: str) -> str:
+    return " ".join(re.findall(r"\w+", text.lower()))
 
 
 def _checked(data: dict, notes: str) -> dict:
@@ -105,8 +124,12 @@ def _checked(data: dict, notes: str) -> dict:
     for k in ("people", "absent"):
         out[k] = list(dict.fromkeys(n for n in (text(x, 80) for x in items(k)) if true.name(n)))
     out["topics"] = [{"name": _big(text(x.get("name"), 160)), "text": text(x.get("text"), 1500)} for x in items("topics") if isinstance(x, dict)]
-    out["topics"] = [t for t in out["topics"] if (t["name"] or t["text"]) and true.numbers(t["name"] + " " + t["text"])]
-    out["decisions"] = [{"text": _big(t)} for t in (text(x if isinstance(x, str) else x.get("text")) for x in items("decisions")) if len(t.split()) > 2 and true.numbers(t)]
+    out["topics"] = [{**t, "text": _commas(t["text"], notes)} for t in out["topics"] if (t["name"] or t["text"]) and true.numbers(t["name"] + " " + t["text"])]
+    if out["next"] and not _WHEN.search(out["next"]):           # not when the next meeting is, but what it will be about
+        if not any(_plain(out["next"]) in _plain(f"{t['name']} {t['text']}") for t in out["topics"]):
+            out["topics"].append({"name": out["next"], "text": ""})
+        out["next"] = ""
+    out["decisions"] = [{"text": _commas(_big(t), notes)} for t in (text(x if isinstance(x, str) else x.get("text")) for x in items("decisions")) if len(t.split()) > 2 and true.numbers(t)]
     out["tasks"] = []
     for x in (x for x in items("tasks") if isinstance(x, dict)):
         what, who, due = text(x.get("what"), 400), text(x.get("who"), 80), text(x.get("due"), 80)

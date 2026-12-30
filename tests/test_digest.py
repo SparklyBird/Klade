@@ -161,3 +161,31 @@ def test_the_page_of_the_minutes(client, monkeypatch, tmp_path):
     if "pdf" in s["helper"]["extra"]:                                       # only where Word or LibreOffice is
         with pdfs.open(got(client, s, "pdf")) as doc:
             assert len(doc) == 1 and "Call the carpenter" in doc[0].text()
+
+
+# ── what a real Gemma 12B said ───────────────────────────────────────────────────────────────────
+def test_the_date_of_an_amount_stands_above_its_column(client, monkeypatch, tmp_path):  # noqa: F811
+    """Four of seven points were thrown away, because "31.12.2025" is not in the row of the total, and "Net turnover" stands a line above."""
+    import annual_report
+    annual_report.build().save(tmp_path / "a.docx")
+    said = [("SIA “Ziemeļu Krasts” 2025. gada peļņa bija 11 905 EUR.", "Pārskata gada peļņa vai zaudējumi | 11 905 | 13 930"), ("Uzņēmuma kopējie aktīvi 31.12.2025. bija 103 955 EUR.", "Aktīvu kopsumma | 103 955 | 97 190"),
+            ("Neto apgrozījums 2025. gadā bija 186 400 EUR.", "Neto apgrozījums | 186 400 | 171 250"), ("Pamatlīdzekļu kopējā vērtība 31.12.2025. bija 54 550 EUR.", "Pamatlīdzekļi kopā | 1 | 54 550 | 60 025")]
+    wrong = [("Pasīvu kopsumma 31.12.2024. bija 103 955 EUR.", "Pasīvu kopsumma | 103 955 | 97 190"), ("Kreditori kopā 31.12.2025. bija 28 995 EUR.", "Kreditori kopā | 27 995 | 33 135")]
+    with_model(monkeypatch, lambda system, user: {"short": "", "best": []} if system.startswith("You get the numbered points") else {"points": [{"text": t, "quote": q, "weight": 2} for t, q in [*said, *wrong]]})
+    s = run(client, "digest", [("Gada pārskats 2025.docx", (tmp_path / "a.docx").read_bytes())], language="Latvian")
+    assert sorted(r["text"] for r in s["helper"]["rows"]) == sorted(t for t, _ in said)
+    assert next(r for r in s["helper"]["rows"] if r["text"].startswith("Uzņēmuma"))["quote"] == "Aktīvu kopsumma | 103 955 | 97 190"
+
+
+SHORT_NOTES = "sapulce 14.01., klāt Anna un Pēteris, Ilze slima\njumts tek, meistars grib 850 EUR. nolēmām ka labojam\npēteris zvana meistaram līdz piektdienai\nvasaras svētki??? nākamreiz"
+
+
+def test_a_topic_for_the_next_time_is_not_the_date_of_it(client, monkeypatch):  # noqa: F811
+    reply = {"title": "Sapulce", "date": "14.01.", "people": ["Anna", "Pēteris"], "absent": ["Ilze"], "topics": [{"name": "Jumts", "text": "Tek meistars grib 850 EUR. Nolēmām ka labojam."}], "decisions": ["Nolēmām, ka jumtu labojam."], "tasks": [{"what": "Zvana meistaram", "who": "Pēteris", "due": "līdz piektdienai"}], "next": "Vasaras svētki"}
+    with_model(monkeypatch, lambda system, user: reply)
+    h = run(client, "minutes", text=SHORT_NOTES)["helper"]
+    assert h["next"] == "" and [(t["name"], t["text"]) for t in h["topics"]] == [("Jumts", "Tek, meistars grib 850 EUR. Nolēmām ka labojam."), ("Vasaras svētki", "")]
+    for when in ("26.01.2026", "Nākamajā pirmdienā", "in two weeks", "в пятницу", "Februārī"):
+        assert minutes._WHEN.search(when), when
+    for what in ("Vasaras svētki", "The budget", "Ремонт крыши", "Jumta remonts"):
+        assert not minutes._WHEN.search(what), what

@@ -15,6 +15,7 @@ const day = (time) => {
 const KINDS = { slides: 'Slides', xlsx: 'Excel', pdf: 'PDF', check: 'Checks', compare: 'Comparisons', ask: 'Questions', invoices: 'Invoices', bank: 'Bank statements', letters: 'Letters', proof: 'Texts', write: 'New files', paid: 'Paid or not', dates: 'Dates', hide: 'Hidden data', back: 'Names back', next: 'Next year', pages: 'PDF pages', match: 'Two lists', calc: 'Calculations', pay: 'Payment files', slips: 'Payslips', balance: 'Reconciliation statements', partners: 'Partners', bill: 'My invoices', receipts: 'Receipts', accounts: 'Accounts', explain: 'Explained numbers', contract: 'Contracts', form: 'Forms', names: 'Named files', mail: 'E-mails', word: 'Word files', digest: 'Summaries', minutes: 'Meeting minutes', swap: 'Changes in many files' }
 const PICTURES = { slides: 'summarize', xlsx: 'excel', pdf: 'pdf', check: 'check', compare: 'compare' }
 const SMALL = { ask: 'Questions', invoices: 'Invoices', bank: 'Bank statement', letters: 'Letters', proof: 'Corrected or translated', write: 'New file', paid: 'Paid or not', dates: 'Dates and deadlines', hide: 'Private data hidden', back: 'Names back', next: 'Next year’s report', pages: 'PDF pages', match: 'Two lists compared', calc: 'Calculation', pay: 'Payment file', slips: 'Payslips', balance: 'Reconciliation statement', partners: 'Partners checked', bill: 'Own invoice', receipts: 'Receipts', accounts: 'Accounts', explain: 'Numbers explained', contract: 'Contract in plain words', form: 'Form filled in', names: 'Files with new names', mail: 'Answer to an e-mail', word: 'PDF as a Word file', digest: 'Summary', minutes: 'Meeting minutes', swap: 'Changed in many files' }
+const LAST = { check: 'Last checks', compare: 'Last comparisons' }
 const FEW = 12
 
 function about(r) {
@@ -28,8 +29,8 @@ function about(r) {
   return look ? `${look} to look at` : 'Nothing found'
 }
 
-/** The last files. They can be opened and changed further, also after a restart. */
-export default function Recent({ onOpen, inert }) {
+/** The last files. They can be opened and changed further, also after a restart. only: those of one job */
+export default function Recent({ only, onOpen, inert }) {
   const [list, setList] = useState([])
   const [kind, setKind] = useState('')
   const [all, setAll] = useState(false)
@@ -39,7 +40,7 @@ export default function Recent({ onOpen, inert }) {
     let live = true
     api
       .recent()
-      .then((r) => live && setList(r))
+      .then((r) => live && setList(only ? r.filter((x) => x.mode === only) : r))
       .catch(() => {})
     return () => {
       live = false
@@ -48,11 +49,11 @@ export default function Recent({ onOpen, inert }) {
   if (list.length === 0) return null
   const kinds = Object.keys(KINDS).filter((k) => list.some((r) => r.mode === k))
   const some = list.filter((r) => !kind || r.mode === kind)
-  const shown = all ? some : some.slice(0, FEW)
+  const shown = all ? some : some.slice(0, only ? 6 : FEW)
   return (
     <section className="recent" aria-label="Last files" inert={inert}>
       <div className="recent-head">
-        <h2>Last files</h2>
+        <h2>{only ? LAST[only] || 'Done before' : 'Last files'}</h2>
         {kinds.length > 1 && (
           <div className="seg seg-sm" role="radiogroup" aria-label="Show">
             {['', ...kinds].map((k) => (
@@ -63,18 +64,20 @@ export default function Recent({ onOpen, inert }) {
             ))}
           </div>
         )}
-        <button
-          type="button"
-          className="link"
-          onBlur={() => setSure(false)}
-          onClick={() => {
-            if (!sure) return setSure(true)
-            setList([])
-            return api.forgetAll().catch((e) => setError(e.message))
-          }}
-        >
-          {sure ? 'Really remove all?' : 'Remove all'}
-        </button>
+        {!only && (
+          <button
+            type="button"
+            className="link"
+            onBlur={() => setSure(false)}
+            onClick={() => {
+              if (!sure) return setSure(true)
+              setList([])
+              return api.forgetAll().catch((e) => setError(e.message))
+            }}
+          >
+            {sure ? 'Really remove all?' : 'Remove all'}
+          </button>
+        )}
       </div>
       {error && (
         <p className="field-err" role="alert">

@@ -80,7 +80,11 @@ def _points(f, llm, language: str, wish: str, say, stopped) -> tuple:
             continue
         for x in data.get("points", []) if isinstance(data, dict) and isinstance(data.get("points"), list) else []:
             text_, quote = (line(x.get(k), 600) for k in ("text", "quote")) if isinstance(x, dict) else ("", "")
-            if len(text_.split()) < 4 or idle(text_) or not f.material.index.quote_found(quote) or not numbers_in(text_, [quote, *f.names]):
+            if len(text_.split()) < 4 or idle(text_):
+                continue
+            if row := f.material.index.row(text_, quote):       # "assets on 31.12.2025": the date stands above the amount, not in its row
+                quote = line(row, 600)
+            elif not f.material.index.quote_found(quote) or not numbers_in(text_, [quote, *f.names]):
                 continue
             if any(_same_fact(text_, r["text"]) or quote == r["quote"] and numbers_in(text_, [r["text"]]) for r in rows):
                 continue

@@ -3,6 +3,7 @@ import { api } from './api.js'
 import { ALL_EXTS, BOOK_EXTS, CONVERT_EXTS, MAIL_EXTS, PICTURE_EXTS, SOURCE_EXTS, SWAP_EXTS, bytes, deckAmong, extOf, isAllowed, writingIn } from './format.js'
 import { Alert, Close, Page } from './Icons.jsx'
 import { JobCard } from './JobCard.jsx'
+import Ready from './Ready.jsx'
 import Say from './Say.jsx'
 import { DropZone } from './Sheets.jsx'
 
@@ -518,12 +519,12 @@ const suited = (files) => {
   return kinds.length > 2 ? ['names'] : []
 }
 
-const HEADS = { check: 'Check a report for mistakes', compare: 'Compare two files' }
 const MOST = 30
 
 /** The first page: files go in, then Klade asks what they should become. only: one of the doors, when it was chosen above.
     single: several pictures are the pages of one document. */
-export default function Start({ only, files, onFiles, single, onSingle, text, onText, pasting, onPasting, onChoose, starting, error, ready, onOpenSettings, onRun }) {
+/** only: the page of one job, "check" or "compare". page: what it needs besides. */
+export default function Start({ only, page, files, onFiles, single, onSingle, text, onText, pasting, onPasting, onChoose, starting, error, ready, onOpenSettings, onRun }) {
   const id = useId()
   const second = useRef(null)
   const more = useRef(null)
@@ -548,8 +549,9 @@ export default function Start({ only, files, onFiles, single, onSingle, text, on
   // Klade looks into every new file for a moment
   const [, seen] = useState(0)
   useEffect(() => {
-    if (only || pasting) return
-    files.filter((f) => !told.has(f) && f.size < LOOKED).forEach((f) => {
+    if (pasting) return
+    const older = page && page.older
+    ;[...files, ...(older ? [older] : [])].filter((f) => !told.has(f) && f.size < LOOKED).forEach((f) => {
       told.set(f, {})
       api.recognise(f).then(
         (d) => {
@@ -559,7 +561,7 @@ export default function Start({ only, files, onFiles, single, onSingle, text, on
         () => {},
       )
     })
-  }, [files, only, pasting])
+  }, [files, page && page.older, pasting])
   const best = pasting || starting ? [] : suited(files)
 
   const add = (list) => {
@@ -676,77 +678,114 @@ export default function Start({ only, files, onFiles, single, onSingle, text, on
       </li>
     )
   }
+  const kindOfFile = (f) => {
+    const { kind, year } = (f && told.get(f)) || {}
+    return KINDS[kind] ? (year ? `${KINDS[kind]} ${year}` : KINDS[kind]) : ''
+  }
+  const written = (
+    <div className="start-paste">
+      <textarea value={text} onChange={(e) => onText(e.target.value)} placeholder="Paste the text here" aria-label="Text" rows={8} autoFocus />
+      <button type="button" className="link" onClick={() => onPasting(false)}>
+        Use a file instead
+      </button>
+    </div>
+  )
+  const list = (
+    <>
+      <ul className="start-files">
+        {files.map((f, i) => (
+          <li key={`${f.name}-${i}`} className="start-file">
+            <Page width={files.length > 1 ? 20 : 26} height={files.length > 1 ? 20 : 26} />
+            <span className="start-name" translate="no">{f.name}</span>
+            <span className="chip-meta">{bytes(f.size)}</span>
+            {kindOfFile(f) && <span className="start-kind">{kindOfFile(f)}</span>}
+            <button type="button" className="icon-btn" onClick={() => onFiles(files.filter((x) => x !== f))} aria-label={`Remove ${f.name}`} title="Remove">
+              <Close width={16} height={16} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="start-more">
+        <button type="button" className="link" onClick={() => more.current.click()}>
+          Add another file
+        </button>
+        {pictures && (
+          <div className="seg seg-sm" role="radiogroup" aria-label="These pictures are">
+            {[
+              [true, 'Pages of one document'],
+              [false, 'Separate documents'],
+            ].map(([v, name]) => (
+              <label key={name}>
+                <input type="radio" name={`${id}-single`} checked={single === v} onChange={() => onSingle(v)} />
+                <span>{name}</span>
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  )
+  const adder = <input ref={more} className="vh" type="file" multiple tabIndex={-1} aria-hidden="true" accept={exts.join(',')} onChange={(e) => (add(e.target.files), (e.target.value = ''))} />
+  if (only)
+    return (
+      <>
+        <Ready
+          only={only}
+          id={id}
+          over={over}
+          files={files}
+          onFiles={(l) => (setWarn(''), onFiles(l))}
+          add={add}
+          onMore={() => more.current.click()}
+          list={pasting ? written : list}
+          has={has}
+          several={several}
+          pasting={pasting}
+          paste={
+            <button type="button" className="link start-link" onClick={() => onPasting(true)}>
+              Paste text instead
+            </button>
+          }
+          about={kindOfFile}
+          starting={starting}
+          onStart={() => onChoose(only, several)}
+          problem={warn || error}
+          {...page}
+        />
+        {adder}
+      </>
+    )
   return (
     <section
       className="start"
       data-over={over || undefined}
-      data-one={only || undefined}
       aria-labelledby={`${id}-h`}
     >
-      <h1 id={`${id}-h`}>{HEADS[only] || (!has ? 'Drop a file, or pick a job first' : several ? `What should these ${files.length} files become?` : 'What should it become?')}</h1>
+      <h1 id={`${id}-h`}>{!has ? 'Drop a file, or pick a job first' : several ? `What should these ${files.length} files become?` : 'What should it become?'}</h1>
       <div className="start-in">
         <div className="start-give">
           {pasting ? (
-            <div className="start-paste">
-              <textarea value={text} onChange={(e) => onText(e.target.value)} placeholder="Paste the text here" aria-label="Text" rows={8} autoFocus />
-              <button type="button" className="link" onClick={() => onPasting(false)}>
-                Use a file instead
-              </button>
-            </div>
+            written
           ) : has ? (
-            <>
-              <ul className="start-files">
-                {files.map((f, i) => (
-                  <li key={`${f.name}-${i}`} className="start-file">
-                    <Page width={files.length > 1 ? 20 : 26} height={files.length > 1 ? 20 : 26} />
-                    <span className="start-name" translate="no">{f.name}</span>
-                    <span className="chip-meta">{bytes(f.size)}</span>
-                    {KINDS[(told.get(f) || {}).kind] && <span className="start-kind">{told.get(f).year ? `${KINDS[told.get(f).kind]} ${told.get(f).year}` : KINDS[told.get(f).kind]}</span>}
-                    <button type="button" className="icon-btn" onClick={() => onFiles(files.filter((x) => x !== f))} aria-label={`Remove ${f.name}`} title="Remove">
-                      <Close width={16} height={16} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <div className="start-more">
-                <button type="button" className="link" onClick={() => more.current.click()}>
-                  Add another file
-                </button>
-                {pictures && (
-                  <div className="seg seg-sm" role="radiogroup" aria-label="These pictures are">
-                    {[
-                      [true, 'Pages of one document'],
-                      [false, 'Separate documents'],
-                    ].map(([v, name]) => (
-                      <label key={name}>
-                        <input type="radio" name={`${id}-single`} checked={single === v} onChange={() => onSingle(v)} />
-                        <span>{name}</span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
+            list
           ) : (
             <div className="start-drop">
               <DropZone
                 exts={exts}
                 onFiles={add}
-                row={!only}
-                title={only === 'compare' ? 'Drop both files here' : only === 'check' ? 'Drop the report here' : 'Drop a report, a table or a letter'}
-                hint={only === 'compare' ? 'This year’s and last year’s report, or a draft and the final version.' : 'Word, PDF, Excel, a scan or a photo. One file or several.'}
+                row
+                title="Drop a report, a table or a letter"
+                hint="Word, PDF, Excel, a scan or a photo. One file or several."
               />
-              {only !== 'compare' && (
-                <button type="button" className={only ? 'link start-link' : 'btn ghost start-link'} onClick={() => onPasting(true)}>
-                  Paste text instead
-                </button>
-              )}
+              <button type="button" className="btn ghost start-link" onClick={() => onPasting(true)}>
+                Paste text instead
+              </button>
             </div>
           )}
         </div>
-        {!only && <Say files={files} text={text} pasting={pasting} ready={ready} busy={starting} onOpenSettings={onOpenSettings} onRun={onRun} />}
+        <Say files={files} text={text} pasting={pasting} ready={ready} busy={starting} onOpenSettings={onOpenSettings} onRun={onRun} />
       </div>
-      <input ref={more} className="vh" type="file" multiple tabIndex={-1} aria-hidden="true" accept={exts.join(',')} onChange={(e) => (add(e.target.files), (e.target.value = ''))} />
+      {adder}
       <input
         ref={second}
         className="vh"
@@ -762,25 +801,15 @@ export default function Start({ only, files, onFiles, single, onSingle, text, on
           else setWarn('Klade cannot read this kind of file.')
         }}
       />
-      {only ? (
-        <div className="row start-go">
-          <button type="button" className="btn primary" disabled={!has || starting} onClick={() => open(JOBS.find((d) => d.id === only))}>
-            {only === 'check' ? 'Check now' : files.length === 1 ? 'Choose the second file' : 'Compare now'}
-          </button>
-        </div>
-      ) : (
-        <>
-          <div className="jobs">
-            {GROUPS.map((g) => (
-              <section key={g.name} data-tone={g.tone} aria-label={g.name}>
-                <h2>{g.name}</h2>
-                <ul>{g.jobs.map(door)}</ul>
-              </section>
-            ))}
-          </div>
-          {tip && !over && !starting && <JobCard {...tip} {...cardOf(tip.id)} cardId={`${id}-tip`} />}
-        </>
-      )}
+      <div className="jobs">
+        {GROUPS.map((g) => (
+          <section key={g.name} data-tone={g.tone} aria-label={g.name}>
+            <h2>{g.name}</h2>
+            <ul>{g.jobs.map(door)}</ul>
+          </section>
+        ))}
+      </div>
+      {tip && !over && !starting && <JobCard {...tip} {...cardOf(tip.id)} cardId={`${id}-tip`} />}
       {(warn || error) && (
         <p className="notice" data-tone="error" role="alert">
           <Alert width={16} height={16} />

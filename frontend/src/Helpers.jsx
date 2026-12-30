@@ -7,11 +7,13 @@ import { Alert, Bin, Check, Close, Copy, Page, Undo } from './Icons.jsx'
 import BillView from './BillView.jsx'
 import CalcView from './CalcView.jsx'
 import { Balance, Partners, Pay, Slips } from './Ledger.jsx'
+import { JobFacts } from './JobCard.jsx'
 import MatchView from './MatchView.jsx'
 import { Accounts, Contract, Explain, FormView, Mail, Names, Receipts } from './Office.jsx'
 import PageBoard from './PageBoard.jsx'
 import { Digest, Minutes, Swap, ToWord } from './Paper.jsx'
 import { DropZone, OpenResult } from './Sheets.jsx'
+import { ART } from './Start.jsx'
 import { Workbook } from './SheetPreview.jsx'
 
 /** The small jobs besides slides, workbooks and checks. ai: works only with a model. exts: what goes in. quiet: no chat beside it. */
@@ -260,7 +262,7 @@ function HowBack() {
   )
 }
 
-function Setup({ mode, files, onFiles, text, onText, pasting, onPasting, opts, onOpts, ready, onOpenSettings, starting, error, onStart }) {
+function Setup({ mode, files, onFiles, text, onText, pasting, onPasting, opts, onOpts, ready, onOpenSettings, onExample, starting, error, onStart }) {
   const id = useId()
   const h = HELPERS[mode]
   const set = (more) => onOpts({ ...opts, ...more })
@@ -280,97 +282,136 @@ function Setup({ mode, files, onFiles, text, onText, pasting, onPasting, opts, o
   return (
     <section className="start helper-setup" aria-labelledby={`${id}-h`}>
       <h1 id={`${id}-h`}>{h.head}</h1>
-      {SLOTS[mode] ? (
-        <TwoFiles mode={mode} files={files} onFiles={onFiles} />
-      ) : mode === 'write' ? (
-        <>
-          <textarea
-            className="helper-wish"
-            value={opts.request}
-            maxLength={4000}
-            rows={4}
-            autoFocus
-            aria-label="What should the file be about?"
-            placeholder="For example: how to make an apple pie with cinnamon, for 8 people"
-            onChange={(e) => set({ request: e.target.value })}
-            onKeyDown={onEnter(go)}
-          />
-          {!opts.request.trim() && (
-            <div className="helper-ideas">
-              {(files.length ? FROM_FILE : EXAMPLES).map((x) => (
-                <button key={x} type="button" className="btn ghost" onClick={(e) => set({ request: e.currentTarget.textContent })}>
-                  {x}
-                </button>
-              ))}
+      <div className="ready-in">
+        <div className="ready-main">
+          {SLOTS[mode] ? (
+            <TwoFiles mode={mode} files={files} onFiles={onFiles} />
+          ) : mode === 'write' ? (
+            <>
+              <textarea
+                className="helper-wish"
+                value={opts.request}
+                maxLength={4000}
+                rows={4}
+                autoFocus
+                aria-label="What should the file be about?"
+                placeholder="For example: how to make an apple pie with cinnamon, for 8 people"
+                onChange={(e) => set({ request: e.target.value })}
+                onKeyDown={onEnter(go)}
+              />
+              {!opts.request.trim() && (
+                <div className="helper-ideas">
+                  {(files.length ? FROM_FILE : EXAMPLES).map((x) => (
+                    <button key={x} type="button" className="btn ghost" onClick={(e) => set({ request: e.currentTarget.textContent })}>
+                      {x}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="helper-source">
+                <h2>From a file (optional)</h2>
+                <Files files={files} exts={h.exts} onFiles={(list) => onFiles(list.slice(0, 1))} one title="Drop a file here" hint="Names and numbers are then taken from it, for example from a report or a contract." />
+              </div>
+            </>
+          ) : pasting ? (
+            <div className="start-paste">
+              <textarea value={text} onChange={(e) => onText(e.target.value)} placeholder="Paste the text here" aria-label="Text" rows={8} autoFocus />
+              <button type="button" className="link" onClick={() => onPasting(false)}>
+                Use a file instead
+              </button>
             </div>
+          ) : (
+            <Files
+              files={files}
+              exts={h.exts}
+              onFiles={onFiles}
+              one={['proof', 'hide', 'back', 'explain', 'mail'].includes(mode)}
+              title={{ proof: 'Drop the Word file here', receipts: 'Drop all receipts here', accounts: 'Drop invoices and statements here', explain: 'Drop the report here', contract: 'Drop the contract here', form: 'Drop the form and your files here', names: 'Drop all files here', mail: 'Drop the e-mail here', invoices: 'Drop all invoices here', bank: 'Drop the statement here', paid: 'Drop the invoices and the statement here', pages: 'Drop the files here', swap: 'Drop all files here', minutes: 'Drop your notes here' }[mode] || 'Drop the file here'}
+              hint={
+                {
+                  ask: 'A contract, a report, a manual. One file or several.',
+                  proof: 'A copy is made, your own file stays as it is.',
+                  invoices: 'PDF, scans, photos, Word or XML. Up to 30 at once.',
+                  bank: 'Excel, CSV or XML from the online bank works best. A PDF works too.',
+                  paid: 'Invoices as PDF, photos, XML or one Excel list. The statement as Excel, CSV or XML. Klade sees which is which.',
+                  dates: 'A contract, a letter, a decision. One file or several.',
+                  pay: 'A list with names, accounts and amounts, in Excel, CSV, Word or PDF.',
+                  slips: 'The list you calculate salaries from: name, gross pay, dependants, hours.',
+                  balance: 'An account card with debit and credit, or invoices and the bank statement.',
+                  partners: 'A list of customers or suppliers with VAT or registration numbers.',
+                  hide: 'Word, PDF, text or a photo. A copy is made, your own file stays as it is.',
+                  pages: 'PDFs and photos, up to 30 files.',
+                  back: 'Word or text with places like [Person 1], or with black bars.',
+                  receipts: 'Photos from your phone, scans or PDFs. Up to 30 at once.',
+                  accounts: 'Invoices, and the bank statement as Excel, CSV or XML. Your own list of accounts can be among them.',
+                  explain: 'An annual report as Word, PDF or Excel. Any table with two years or two months works too.',
+                  contract: 'Word, PDF or photos. One contract, with its annexes if there are any.',
+                  form: 'The empty form as a Word file, and the files the answers stand in.',
+                  names: 'Invoices, receipts, contracts, statements, letters. Up to 30 at once.',
+                  word: 'PDFs, scans or photos, up to 30 files.',
+                  digest: 'A report, a contract, a law, a manual. One file or several.',
+                  minutes: 'Rough notes in any order, as text, Word, PDF or a photo.',
+                  swap: 'Word, Excel, PowerPoint and text files, up to 30 at once.',
+                  mail: 'Save it from Outlook or your mail program as .msg or .eml, or paste its text.',
+                }[mode]
+              }
+            />
           )}
-          <div className="helper-source">
-            <h2>From a file (optional)</h2>
-            <Files files={files} exts={h.exts} onFiles={(list) => onFiles(list.slice(0, 1))} one title="Drop a file here" hint="Names and numbers are then taken from it, for example from a report or a contract." />
-          </div>
-        </>
-      ) : pasting ? (
-        <div className="start-paste">
-          <textarea value={text} onChange={(e) => onText(e.target.value)} placeholder="Paste the text here" aria-label="Text" rows={8} autoFocus />
-          <button type="button" className="link" onClick={() => onPasting(false)}>
-            Use a file instead
-          </button>
-        </div>
-      ) : (
-        <Files
-          files={files}
-          exts={h.exts}
-          onFiles={onFiles}
-          one={['proof', 'hide', 'back', 'explain', 'mail'].includes(mode)}
-          title={{ proof: 'Drop the Word file here', receipts: 'Drop all receipts here', accounts: 'Drop invoices and statements here', explain: 'Drop the report here', contract: 'Drop the contract here', form: 'Drop the form and your files here', names: 'Drop all files here', mail: 'Drop the e-mail here', invoices: 'Drop all invoices here', bank: 'Drop the statement here', paid: 'Drop the invoices and the statement here', pages: 'Drop the files here', swap: 'Drop all files here', minutes: 'Drop your notes here' }[mode] || 'Drop the file here'}
-          hint={
-            {
-              ask: 'A contract, a report, a manual. One file or several.',
-              proof: 'A copy is made, your own file stays as it is.',
-              invoices: 'PDF, scans, photos, Word or XML. Up to 30 at once.',
-              bank: 'Excel, CSV or XML from the online bank works best. A PDF works too.',
-              paid: 'Invoices as PDF, photos, XML or one Excel list. The statement as Excel, CSV or XML. Klade sees which is which.',
-              dates: 'A contract, a letter, a decision. One file or several.',
-              pay: 'A list with names, accounts and amounts, in Excel, CSV, Word or PDF.',
-              slips: 'The list you calculate salaries from: name, gross pay, dependants, hours.',
-              balance: 'An account card with debit and credit, or invoices and the bank statement.',
-              partners: 'A list of customers or suppliers with VAT or registration numbers.',
-              hide: 'Word, PDF, text or a photo. A copy is made, your own file stays as it is.',
-              pages: 'PDFs and photos, up to 30 files.',
-              back: 'Word or text with places like [Person 1], or with black bars.',
-              receipts: 'Photos from your phone, scans or PDFs. Up to 30 at once.',
-              accounts: 'Invoices, and the bank statement as Excel, CSV or XML. Your own list of accounts can be among them.',
-              explain: 'An annual report as Word, PDF or Excel. Any table with two years or two months works too.',
-              contract: 'Word, PDF or photos. One contract, with its annexes if there are any.',
-              form: 'The empty form as a Word file, and the files the answers stand in.',
-              names: 'Invoices, receipts, contracts, statements, letters. Up to 30 at once.',
-              word: 'PDFs, scans or photos, up to 30 files.',
-              digest: 'A report, a contract, a law, a manual. One file or several.',
-              minutes: 'Rough notes in any order, as text, Word, PDF or a photo.',
-              swap: 'Word, Excel, PowerPoint and text files, up to 30 at once.',
-              mail: 'Save it from Outlook or your mail program as .msg or .eml, or paste its text.',
-            }[mode]
-          }
-        />
-      )}
-      {!pasting && !files.length && CAN_PASTE.includes(mode) && (
-        <button type="button" className="link start-link" onClick={() => onPasting(true)}>
-          Paste text instead
-        </button>
-      )}
-      {mode === 'back' && <HowBack />}
-      {mode === 'proof' && !translating && <NeverAgain />}
-      <div className="helper-form">
-        {mode === 'proof' && (
-          <>
-            <Choice name="What to do" options={[['proof', 'Correct mistakes'], ['translate', 'Translate']]} value={translating ? 'translate' : 'proof'} onChange={(task) => set({ task })} />
-            {translating && (
+          {!pasting && !files.length && CAN_PASTE.includes(mode) && (
+            <button type="button" className="link start-link" onClick={() => onPasting(true)}>
+              Paste text instead
+            </button>
+          )}
+          {mode === 'back' && <HowBack />}
+          {mode === 'proof' && !translating && <NeverAgain />}
+          <div className="helper-form">
+            {mode === 'proof' && (
+              <>
+                <Choice name="What to do" options={[['proof', 'Correct mistakes'], ['translate', 'Translate']]} value={translating ? 'translate' : 'proof'} onChange={(task) => set({ task })} />
+                {translating && (
+                  <label className="field">
+                    <span className="label">Into which language?</span>
+                    <select value={LANGUAGES.includes(opts.language) ? opts.language : ''} onChange={(e) => set({ language: e.target.value })}>
+                      <option value="" disabled>
+                        Choose
+                      </option>
+                      {LANGUAGES.map((l) => (
+                        <option key={l} value={l}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label className="field helper-grow">
+                  <span className="label">Anything special? (optional)</span>
+                  <input value={opts.request} maxLength={400} onChange={(e) => set({ request: e.target.value })} onKeyDown={onEnter(go)} placeholder={translating ? 'For example: polite form, keep the names of the departments' : 'For example: more formal, use “you” instead of “we”'} />
+                </label>
+              </>
+            )}
+            {(mode === 'form' || mode === 'mail') && (
+              <label className="field helper-grow">
+                <span className="label">{mode === 'form' ? 'What Klade cannot find in the files (optional)' : 'What should the answer say? (optional)'}</span>
+                <textarea value={opts.request} rows={3} maxLength={2000} onChange={(e) => set({ request: e.target.value })} placeholder={mode === 'form' ? 'For example: Contact person: Anna Miller' : 'For example: yes, but only after Wednesday'} />
+              </label>
+            )}
+            {mode === 'digest' && (
+              <>
+                <div className="field">
+                  <span className="label">Length</span>
+                  <Choice name="Length" options={[['short', 'Short'], ['normal', 'Normal'], ['long', 'Long']]} value={opts.task || 'normal'} onChange={(task) => set({ task })} />
+                </div>
+                <label className="field helper-grow">
+                  <span className="label">What matters most to you? (optional)</span>
+                  <input value={opts.request} maxLength={300} onChange={(e) => set({ request: e.target.value })} onKeyDown={onEnter(go)} placeholder="For example: costs and deadlines" />
+                </label>
+              </>
+            )}
+            {(mode === 'digest' || mode === 'minutes') && (
               <label className="field">
-                <span className="label">Into which language?</span>
-                <select value={LANGUAGES.includes(opts.language) ? opts.language : ''} onChange={(e) => set({ language: e.target.value })}>
-                  <option value="" disabled>
-                    Choose
-                  </option>
+                <span className="label">Language</span>
+                <select value={opts.tongue || ''} onChange={(e) => set({ tongue: e.target.value })}>
+                  <option value="">{mode === 'digest' ? 'Like this window' : 'Like the notes'}</option>
                   {LANGUAGES.map((l) => (
                     <option key={l} value={l}>
                       {l}
@@ -379,77 +420,53 @@ function Setup({ mode, files, onFiles, text, onText, pasting, onPasting, opts, o
                 </select>
               </label>
             )}
-            <label className="field helper-grow">
-              <span className="label">Anything special? (optional)</span>
-              <input value={opts.request} maxLength={400} onChange={(e) => set({ request: e.target.value })} onKeyDown={onEnter(go)} placeholder={translating ? 'For example: polite form, keep the names of the departments' : 'For example: more formal, use “you” instead of “we”'} />
-            </label>
-          </>
-        )}
-        {(mode === 'form' || mode === 'mail') && (
-          <label className="field helper-grow">
-            <span className="label">{mode === 'form' ? 'What Klade cannot find in the files (optional)' : 'What should the answer say? (optional)'}</span>
-            <textarea value={opts.request} rows={3} maxLength={2000} onChange={(e) => set({ request: e.target.value })} placeholder={mode === 'form' ? 'For example: Contact person: Anna Miller' : 'For example: yes, but only after Wednesday'} />
-          </label>
-        )}
-        {mode === 'digest' && (
-          <>
-            <div className="field">
-              <span className="label">Length</span>
-              <Choice name="Length" options={[['short', 'Short'], ['normal', 'Normal'], ['long', 'Long']]} value={opts.task || 'normal'} onChange={(task) => set({ task })} />
-            </div>
-            <label className="field helper-grow">
-              <span className="label">What matters most to you? (optional)</span>
-              <input value={opts.request} maxLength={300} onChange={(e) => set({ request: e.target.value })} onKeyDown={onEnter(go)} placeholder="For example: costs and deadlines" />
-            </label>
-          </>
-        )}
-        {(mode === 'digest' || mode === 'minutes') && (
-          <label className="field">
-            <span className="label">Language</span>
-            <select value={opts.tongue || ''} onChange={(e) => set({ tongue: e.target.value })}>
-              <option value="">{mode === 'digest' ? 'Like this window' : 'Like the notes'}</option>
-              {LANGUAGES.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {mode === 'write' && (
-          <>
-            <div className="field">
-              <span className="label">Make it</span>
-              <Choice name="Make it" options={OUTPUTS} value={opts.output} onChange={(output) => set({ output })} />
-            </div>
-            <div className="field">
-              <span className="label">Length</span>
-              <Choice name="Length" options={[['short', 'Short'], ['normal', 'Normal'], ['long', 'Detailed']]} value={opts.task || 'normal'} onChange={(task) => set({ task })} />
-            </div>
-          </>
-        )}
+            {mode === 'write' && (
+              <>
+                <div className="field">
+                  <span className="label">Make it</span>
+                  <Choice name="Make it" options={OUTPUTS} value={opts.output} onChange={(output) => set({ output })} />
+                </div>
+                <div className="field">
+                  <span className="label">Length</span>
+                  <Choice name="Length" options={[['short', 'Short'], ['normal', 'Normal'], ['long', 'Detailed']]} value={opts.task || 'normal'} onChange={(task) => set({ task })} />
+                </div>
+              </>
+            )}
+          </div>
+          <div className="row">
+            <button type="button" className="btn primary" disabled={!!missing || starting} onClick={go}>
+              {mode === 'proof' ? (translating ? 'Translate' : 'Find mistakes') : h.start}
+            </button>
+            {missing && <span className="reason">{missing}</span>}
+            {needs && (
+              <button type="button" className="link" onClick={onOpenSettings}>
+                Open settings
+              </button>
+            )}
+          </div>
+          {mode === 'write' && <p className="note">{files.length ? 'Numbers that do not stand in your file will be marked. Read the result before you use it.' : 'The AI writes from what it knows. Klade cannot check that, so read the file before you use it.'}</p>}
+          {mode === 'proof' && !translating && !ready && <p className="note">Without AI only words are looked up in a dictionary, in Latvian, English and Russian. Commas and endings need the AI.</p>}
+          {!h.ai && !NO_AI[mode] && <p className="note">{ready ? 'The AI helps where the rules of Klade are not enough. Amounts and dates are always copied from the file.' : 'Works without AI. With a model it finds more.'}</p>}
+          {NO_AI[mode] && <p className="note">{NO_AI[mode]}</p>}
+          {error && (
+            <p className="notice" data-tone="error" role="alert">
+              <Alert width={16} height={16} />
+              <span>{error}</span>
+            </p>
+          )}
+        </div>
+        <aside className="ready-side job-facts" aria-label="About this job">
+          <svg viewBox="0 0 64 40" aria-hidden="true">
+            {ART[mode]}
+          </svg>
+          <JobFacts id={mode} />
+          {onExample && !files.length && !pasting && (
+            <button type="button" className="btn ghost" disabled={starting} onClick={onExample}>
+              Take an example file
+            </button>
+          )}
+        </aside>
       </div>
-      <div className="row">
-        <button type="button" className="btn primary" disabled={!!missing || starting} onClick={go}>
-          {mode === 'proof' ? (translating ? 'Translate' : 'Find mistakes') : h.start}
-        </button>
-        {missing && <span className="reason">{missing}</span>}
-        {needs && (
-          <button type="button" className="link" onClick={onOpenSettings}>
-            Open settings
-          </button>
-        )}
-      </div>
-      {mode === 'write' && <p className="note">{files.length ? 'Numbers that do not stand in your file will be marked. Read the result before you use it.' : 'The AI writes from what it knows. Klade cannot check that, so read the file before you use it.'}</p>}
-      {mode === 'proof' && !translating && !ready && <p className="note">Without AI only words are looked up in a dictionary, in Latvian, English and Russian. Commas and endings need the AI.</p>}
-      {!h.ai && !NO_AI[mode] && <p className="note">{ready ? 'The AI helps where the rules of Klade are not enough. Amounts and dates are always copied from the file.' : 'Works without AI. With a model it finds more.'}</p>}
-      {NO_AI[mode] && <p className="note">{NO_AI[mode]}</p>}
-      {error && (
-        <p className="notice" data-tone="error" role="alert">
-          <Alert width={16} height={16} />
-          <span>{error}</span>
-        </p>
-      )}
     </section>
   )
 }
@@ -1647,7 +1664,7 @@ function summary(mode, v) {
 const VIEWS = { ask: Ask, letters: Letters, proof: Language, write: Write, dates: Dates, hide: Hide, back: Back, next: Next, pages: PageBoard, match: MatchView, calc: CalcView, pay: Pay, slips: Slips, balance: Balance, partners: Partners, bill: BillView, receipts: Receipts, accounts: Accounts, explain: Explain, contract: Contract, form: FormView, names: Names, mail: Mail, word: ToWord, swap: Swap, digest: Digest, minutes: Minutes }
 
 /** One helper from the first question to the finished file. */
-export default function Helpers({ mode, files, onFiles, text, onText, pasting, onPasting, opts, onOpts, ready, onOpenSettings, starting, error, job, onStart, onJob, onReset, onCancel }) {
+export default function Helpers({ mode, files, onFiles, text, onText, pasting, onPasting, opts, onOpts, ready, onOpenSettings, onExample, starting, error, job, onStart, onJob, onReset, onCancel }) {
   const [busy, setBusy] = useState(false)
   const [wrong, setWrong] = useState('')
   const [tab, setTab] = useState('list')
@@ -1681,7 +1698,7 @@ export default function Helpers({ mode, files, onFiles, text, onText, pasting, o
     )
   if (mode === 'bill' && !job) return null
   if (!job && !starting)
-    return <Setup mode={mode} files={files} onFiles={onFiles} text={text} onText={onText} pasting={pasting} onPasting={onPasting} opts={opts} onOpts={onOpts} ready={ready} onOpenSettings={onOpenSettings} starting={starting} error={error} onStart={onStart} />
+    return <Setup mode={mode} files={files} onFiles={onFiles} text={text} onText={onText} pasting={pasting} onPasting={onPasting} opts={opts} onOpts={onOpts} ready={ready} onOpenSettings={onOpenSettings} onExample={onExample} starting={starting} error={error} onStart={onStart} />
   if (!view) return <RunView job={job} running={h.running} failure={h.failure} onReset={onReset} onCancel={onCancel} onRetry={() => onStart(opts)} />
 
   const send = (body) => run(() => api.help(job.id, body))

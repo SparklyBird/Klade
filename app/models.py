@@ -58,6 +58,28 @@ class HelperOptions(BaseModel):
     window: Literal["en", "lv", "ru"] = "en"               # the language Klade speaks: names of columns and categories
 
 
+RULES = ("sums", "statements", "text", "small", "typing")
+Said = Annotated[str, Field(max_length=120)]
+
+
+class CheckOptions(BaseModel):
+    """What a check looks for."""
+    rules: list[Literal["sums", "statements", "text", "small", "typing"]] = Field(list(RULES), max_length=5)
+    rounding: int = Field(0, ge=0, le=100)                 # a sum that is off by no more is only rounded
+    gone: list[Said] = Field([], max_length=20)            # words that must not be in the file any more: the old name, the old board
+    there: list[Said] = Field([], max_length=20)           # and words that have to be
+    closer: bool = False                                   # the model reads the text afterwards
+
+
+class CompareOptions(BaseModel):
+    """How two files are compared, and what of it is shown."""
+    how: Literal["", "years", "versions"] = ""             # "" = the years in the tables say it
+    numbers: bool = True
+    texts: bool = True
+    digits: bool = True                                    # also sentences in which only a number or a date is another one
+    skip: Literal["", "1", "10", "1%", "5%", "10%"] = ""   # differences up to this are left out
+
+
 class JobOptions(BaseModel):
     mode: Literal["summarize", "restyle", "convert", "check", "compare", "ask", "invoices", "bank", "letters", "proof", "write", "paid", "next", "hide", "back", "pages", "dates", "bill", "match", "calc", "pay", "slips", "balance", "partners", "receipts", "accounts", "explain", "contract", "form", "names", "mail", "word", "swap", "digest", "minutes"] = "summarize"
     helper: HelperOptions = HelperOptions()
@@ -72,5 +94,7 @@ class JobOptions(BaseModel):
     formats: Formats = {}                   # fonts, sizes and colors chosen in the window
     joined: bool = False                    # several photos are the pages of one document
     swap: bool = False                      # of two files to compare, the second one is the older
+    check: CheckOptions = CheckOptions()
+    compare: CompareOptions = CompareOptions()
     pictures: bool = True                   # reuse pictures from the report
     finance: bool = True                    # profit statement, balance sheet and ratios of an annual report get slides of their own

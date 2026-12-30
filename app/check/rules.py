@@ -11,6 +11,7 @@ from typing import Optional
 from .. import spelling
 from ..convert.suit import Read
 from ..convert.values import shown
+from ..models import RULES
 from . import words as W
 from .words import EN
 
@@ -86,8 +87,9 @@ def _one_off(a: str, b: str) -> bool:
 class Check:
     ASSETS, FUNDS = _ASSETS, _FUNDS
 
-    def __init__(self, read: Read):
-        self.read, self.content, self.tables = read, read.content, read.tables
+    def __init__(self, read: Read, slack: float = 0):
+        """slack: differences up to this come from rounding"""
+        self.read, self.content, self.tables, self.slack = read, read.content, read.tables, slack
         self.say, self.out, self.counts = W.of(read.words), [], {}
         self.years = {id(t): [self._year(h) for h in t.heads] for t in self.tables}
         self.note_col = {id(t): next((c for c, h in enumerate(t.heads) if c and _NOTE_HEAD.search(h) and t.columns[c].kind in ("number", "text")), None) for t in self.tables}
@@ -121,7 +123,10 @@ class Check:
         cell = t.body[r][c] or next((x for x in t.body[r] if x is not None and x.text), None)
         return cell.src if cell is not None else -1
 
-    def add(self, level, kind, place="", quote="", src=-1, page=None, mark="", spots=(), sure=False, pair=None, **values):
+    def add(self, level, kind, place="", quote="", src=-1, page=None, mark="", spots=(), sure=False, pair=None, gap=None, **values):
+        """gap: how much an amount is off"""
+        if gap is not None and self.slack and gap <= self.slack + 0.005:
+            return self.count("rounded")
         title, detail = self.say[kind]
         f = Finding(level, kind, title, detail.format(**values), " ".join(place.split())[:120], " ".join(quote.split())[:300], src, page, mark or quote, spots=[s for s in spots if s and s["src"] >= 0], sure=bool(sure), values=values, pair=pair or None)
         if not any((g.kind, g.detail, g.place) == (f.kind, f.detail, f.place) and (g.quote == f.quote or kind not in ("rose", "fell")) for g in self.out):
@@ -183,7 +188,7 @@ class Check:
                 parts = t.parts.get((r, c), [])
                 sure = kind == "sum" and self.elsewhere(t, c, said)       # then a row is wrong, not the total
                 spots = [self.spot(t, r, c, None if sure else right), *([self.spot(t, x, c, self.number(t, x, c) + said - right if sure else None) for x in parts] if kind == "sum" else [self.spot(t, r, x) for x in parts])]
-                self.add(WRONG, "sum" if kind == "sum" else "product", self.place(t), self.words(t, r, c), self.src(t, r, c), t.page, spots=spots, sure=sure, right=self.show(right, d), said=self.show(said, d), off=self.show(abs(right - said), d))
+                self.add(WRONG, "sum" if kind == "sum" else "product", self.place(t), self.words(t, r, c), self.src(t, r, c), t.page, spots=spots, sure=sure, gap=abs(right - said), right=self.show(right, d), said=self.show(said, d), off=self.show(abs(right - said), d))
 
     def rows(self):
         """Opening balance + added - paid = closing balance. The table shows by itself how its rows are calculated."""
@@ -209,7 +214,7 @@ class Check:
             for r in rows:
                 if r not in fits:
                     right, said, d = sum(s * x for s, x in zip(best, tell[r])), self.number(t, r, last), self.digits(t, last)
-                    self.add(WRONG, "line", self.place(t), self.words(t, r, last), self.src(t, r, last), t.page, spots=[self.spot(t, r, last, right), *[self.spot(t, r, c) for s, c in zip(best, first) if s]], right=self.show(right, d), said=self.show(said, d), off=self.show(abs(right - said), d))
+                    self.add(WRONG, "line", self.place(t), self.words(t, r, last), self.src(t, r, last), t.page, spots=[self.spot(t, r, last, right), *[self.spot(t, r, c) for s, c in zip(best, first) if s]], gap=abs(right - said), right=self.show(right, d), said=self.show(said, d), off=self.show(abs(right - said), d))
 
     def balance(self):
         found = {}
@@ -229,7 +234,7 @@ class Check:
                 x, z = self.number(t, r, c), self.number(u, s, d)
                 self.count("balance")
                 if abs(x - z) > 0.005:
-                    self.add(WRONG, "balance", self.place(u), self.words(u, s, d), self.src(u, s, d), u.page, spots=[self.spot(t, r, c), self.spot(u, s, d)], year=y, a=t.label(r), b=u.label(s), x=self.show(x), y=self.show(z), off=self.show(abs(x - z)))
+                    self.add(WRONG, "balance", self.place(u), self.words(u, s, d), self.src(u, s, d), u.page, spots=[self.spot(t, r, c), self.spot(u, s, d)], gap=abs(x - z), year=y, a=t.label(r), b=u.label(s), x=self.show(x), y=self.show(z), off=self.show(abs(x - z)))
 
     def statements_agree(self):
         """The profit of the year stands in the balance sheet and in the profit statement."""
@@ -246,7 +251,7 @@ class Check:
                         z = self.number(u, s, d)
                         self.count("same")
                         if abs(abs(x) - abs(z)) > 0.005:
-                            self.add(WRONG, "same", self.place(t), self.words(t, r, c), self.src(t, r, c), t.page, spots=[self.spot(t, r, c, z if x * z > 0 else -z), self.spot(u, s, d, x if x * z > 0 else -x)], year=y, item=t.label(r), x=self.show(z), y=self.show(x), a=self.place(u), b=self.place(t))
+                            self.add(WRONG, "same", self.place(t), self.words(t, r, c), self.src(t, r, c), t.page, spots=[self.spot(t, r, c, z if x * z > 0 else -z), self.spot(u, s, d, x if x * z > 0 else -x)], gap=abs(abs(x) - abs(z)), year=y, item=t.label(r), x=self.show(z), y=self.show(x), a=self.place(u), b=self.place(t))
                     seen.setdefault((key, y), (t, r, c))
 
     def carried_over(self):
@@ -262,7 +267,7 @@ class Check:
                 have, right = self.number(t, r, c), self.number(*kept[y - 1]) + self.number(*profit[y - 1])
                 self.count("carried")
                 if abs(have - right) > 1:
-                    self.add(LOOK, "carried", self.place(t), self.words(t, r, c), self.src(t, r, c), t.page, spots=[self.spot(t, r, c, right)], year=y, x=self.show(have), y=self.show(right), off=self.show(abs(have - right)))
+                    self.add(LOOK, "carried", self.place(t), self.words(t, r, c), self.src(t, r, c), t.page, spots=[self.spot(t, r, c, right)], gap=abs(have - right), year=y, x=self.show(have), y=self.show(right), off=self.show(abs(have - right)))
 
     def notes_agree(self):
         """An amount in a statement has to turn up in the note it refers to: as an amount, or as the sum of what is owed and what is
@@ -289,7 +294,7 @@ class Check:
                             if values and len(cols) == 1 and (values[-1][0] in u.totals or len(values) == 1):
                                 total, there = (values[-1][1], (u, values[-1][0], d)) if total is None else (total, there)
                     self.count("notes")
-                    if any(abs(abs(x) - v) < 0.5 for v in pool):
+                    if any(abs(abs(x) - v) < max(0.5, self.slack + 0.005) for v in pool):
                         continue
                     ref = ", ".join(str(n) for n in refs if n in self.notes)
                     if total is not None:
@@ -404,12 +409,14 @@ class Check:
             from .drawing import compare
             compare(self)
 
-    def run(self) -> Checked:
-        for rule in (self.drawing, self.totals, self.rows, self.balance, self.statements_agree, self.carried_over, self.notes_agree, self.text_agrees, self.ways_agree, self.small_things, self.typing):
+    def run(self, groups: tuple = RULES) -> Checked:
+        self.drawing()
+        rules = {"sums": (self.totals, self.rows), "statements": (self.balance, self.statements_agree, self.carried_over, self.notes_agree), "text": (self.text_agrees, self.ways_agree), "small": (self.small_things,), "typing": (self.typing,)}
+        for rule in (rule for group in RULES if group in groups for rule in rules[group]):
             rule()
         self.out.sort(key=lambda f: f.level != WRONG)
         return Checked(self.out, self.counts)
 
 
-def check(read: Read) -> Checked:
-    return Check(read).run()
+def check(read: Read, groups: tuple = RULES, slack: float = 0) -> Checked:
+    return Check(read, slack).run(groups)

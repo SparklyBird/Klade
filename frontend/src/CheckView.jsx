@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { api } from './api.js'
+import { AskAgain, CHECK_ALL, CheckChoices } from './Asked.jsx'
 import { language } from './i18n.js'
 import { Alert, Check, ChevronLeft, ChevronRight, Download, Page, Undo } from './Icons.jsx'
 import { OpenResult } from './Sheets.jsx'
@@ -17,6 +18,7 @@ const COUNTED = [
   ['dates', 'date', 'dates'],
   ['words', 'word', 'words'],
   ['contents', 'page number in the contents', 'page numbers in the contents'],
+  ['last', 'amount of last year against last year’s report', 'amounts of last year against last year’s report'],
 ]
 
 export const many = (n, one, more) => `${n} ${n === 1 ? one : more}`
@@ -325,6 +327,11 @@ export default function CheckView({ job, onJob, onReset, onCancel, onRetry, read
       <p className="note check-file">
         {fixes.length ? 'The file is a copy of your Word document with your corrections. Your own file is not changed.' : audit.comments ? 'The file is your Word document with a comment at every place. Nothing else in it is changed.' : found.length ? 'The file is a list of these places in Word.' : 'The file says what was checked.'}
       </p>
+      {!audit.plan && (
+        <AskAgain key={JSON.stringify(audit.asked)} name="Look for something else" start="Check again" value={audit.asked} busy={busy || reading || job.chatting} onAgain={(check) => correct(() => api.again(job.id, { check }))}>
+          {(asked, set) => <CheckChoices value={asked} onChange={set} />}
+        </AskAgain>
+      )}
       <div className="check" data-pages={job.slides > 0 || job.preview === 'working' || undefined}>
         <div className="check-list">
           {fixes.length > 0 && (
@@ -354,7 +361,7 @@ export default function CheckView({ job, onJob, onReset, onCancel, onRetry, read
             </p>
           )}
           {audit.sentences && <Closer job={job} audit={audit} ready={ready} cloud={cloud} busy={busy} onOpenSettings={onOpenSettings} onRead={() => correct(() => api.closer(job.id, language()))} onStop={() => api.stopChat(job.id).catch(() => {})} />}
-          {sure.length === 0 && <p className="check-none">{fixes.length ? 'Nothing is left to correct.' : audit.okay && audit.okay.length ? 'Nothing else was found.' : 'All numbers that could be compared agree with each other.'}</p>}
+          {sure.length === 0 && <p className="check-none">{fixes.length ? 'Nothing is left to correct.' : audit.okay && audit.okay.length ? 'Nothing else was found.' : audit.asked.rules.length < CHECK_ALL.length ? 'Nothing was found of what Klade looked for.' : 'All numbers that could be compared agree with each other.'}</p>}
           {sure.length > 0 && <Findings found={sure} {...list} />}
           {maybe.length > 0 && (
             <>
@@ -381,6 +388,12 @@ export default function CheckView({ job, onJob, onReset, onCancel, onRetry, read
           <div className="check-done">
             <h3>What was checked</h3>
             <p>{counted.length ? `${counted.join(', ')}.` : 'There are no totals, balance sheets or amounts to compare in this file.'}</p>
+            {audit.last && (
+              <p>
+                Last year’s report: <span translate="no">{audit.last}</span>
+              </p>
+            )}
+            {audit.counts.rounded > 0 && <p>{`Taken for rounding: ${many(audit.counts.rounded, 'difference', 'differences')}.`}</p>}
             <p>{audit.read ? 'Klade compares numbers with each other, and the AI has read the text. Neither of them can know whether a number is true.' : 'Klade compares numbers with each other. It cannot know whether a number is true, and it does not read for grammar.'}</p>
           </div>
           {job.warnings && job.warnings.length > 0 && (

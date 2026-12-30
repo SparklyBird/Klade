@@ -3406,11 +3406,6 @@ p {
   margin: 24px auto 0;
 }
 
-.start[data-one],
-.start.helper-setup {
-  max-width: 1080px;
-}
-
 .start[data-over]::after {
   content: '';
   position: fixed;
@@ -3554,6 +3549,339 @@ p {
 
 .start-go {
   margin-top: 16px;
+}
+
+/* the page of a check and of a comparison: files, what to look for, and beside it what comes out */
+.ready-in {
+  display: grid;
+  gap: 28px 32px;
+}
+
+.ready h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.ready .ready-ask {
+  margin-top: 26px;
+}
+
+.slots {
+  display: grid;
+  gap: 16px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.slot[data-wide] {
+  grid-column: 1 / -1;
+}
+
+.slot .drop {
+  flex: 1;
+  border-radius: 4px;
+}
+
+.slot .drop[data-row] {
+  min-height: 104px;
+}
+
+.slot .start-file {
+  min-height: 66px;
+  padding: 9px 12px 9px 16px;
+}
+
+.slot-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.slot-name .start-name {
+  font-size: 17px;
+}
+
+.slot-name .start-kind {
+  margin-left: 10px;
+}
+
+.slots-swap {
+  justify-self: center;
+  align-self: center;
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 10px;
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 11px;
+  padding: 11px 14px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.pick:hover {
+  border-color: var(--ink-2);
+}
+
+.pick[data-off] {
+  cursor: default;
+}
+
+.pick:not([data-on]) {
+  background: none;
+}
+
+.pick input {
+  width: 17px;
+  height: 17px;
+  margin: 3px 0 0;
+  accent-color: var(--source);
+}
+
+.pick > span {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2px;
+}
+
+.pick b {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.pick b i {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--field);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-style: normal;
+}
+
+.pick small {
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.42;
+}
+
+.asked-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 22px;
+  margin-top: 18px;
+}
+
+.own-words {
+  flex: 1 1 225px;
+  min-width: 0;
+}
+
+.words-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 4px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--field);
+}
+
+.words-in:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.words-in input {
+  flex: 1 1 150px;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 0;
+  background: none;
+  outline: 0;
+}
+
+.word {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px 2px 2px 9px;
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--rule);
+  font-size: 15px;
+}
+
+.word > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.word button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.word button:hover {
+  color: var(--ink);
+}
+
+.ready-side p {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.ready-side .btn {
+  margin-top: 16px;
+}
+
+.job-facts > svg {
+  display: block;
+  width: 144px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.job-facts dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 16px;
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.job-facts dt {
+  color: var(--ink-2);
+}
+
+.job-facts dd {
+  margin: 0;
+}
+
+.ready-side.job-facts p {
+  color: var(--ink);
+}
+
+.sample {
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  font: 15px/1.4 var(--font-doc);
+}
+
+.sample table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sample td {
+  padding: 5px 8px 5px 0;
+  border-bottom: 1px solid var(--rule-2);
+}
+
+.sample .num {
+  padding-right: 0;
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sample tr[data-mark] {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+  font-weight: 600;
+}
+
+.sample [data-sign] {
+  color: var(--danger);
+}
+
+.sample mark {
+  padding: 0 3px;
+  border-radius: 2px;
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.sample mark:first-of-type {
+  text-decoration: line-through;
+}
+
+.ready-side .sample p {
+  margin: 12px 0 0;
+  color: var(--ink);
+}
+
+.sample-says {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  font: 15px/1.45 var(--font-ui);
+}
+
+.sample-says b {
+  color: var(--danger);
+}
+
+.other-look .picks {
+  margin-top: 12px;
+}
+
+.other-look .row {
+  margin-top: 16px;
+}
+
+@media (min-width: 760px) {
+  .slots {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .slots[data-swap] {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .slots-swap {
+    margin-top: 28px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .ready-in {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  }
 }
 
 /* everything Klade can do, by what it is for */
@@ -5685,7 +6013,7 @@ p {
   line-height: 1.35;
 }
 
-.helper-setup > * + * {
+.helper-setup .ready-main > * + * {
   margin-top: 16px;
 }
 

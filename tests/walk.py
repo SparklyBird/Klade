@@ -265,6 +265,17 @@ class Walk(Hands):
     def at_check(self):
         self.go("check")
         self.see("check, empty")
+        self.page.set_input_files(".slot .drop input >> nth=1", str(self.files["Report.docx"]))
+        self.page.set_input_files(".slot .drop input >> nth=0", str(self.files["Gada pārskats 2025.docx"]))
+        for n, words in enumerate(("Zilais Vilnis, Jūras iela 5", "40009999982")):
+            self.page.locator(".own-words input").nth(n).fill(words)
+            self.page.keyboard.press("Enter")
+        self.rest(900)
+        self.see("check, chosen")
+        self.click(".start-go .btn.primary")
+        self.done(".check-list", 2500)
+        self.click(".other-look summary")
+        self.see("check, look for something else")
         self.go("check", "Gada pārskats 2025.docx")
         self.done(".check-list", 2500)
         self.see("check, done")
@@ -283,9 +294,14 @@ class Walk(Hands):
     def at_compare(self):
         self.go("compare")
         self.see("compare, empty")
+        self.page.set_input_files(".slot .drop input >> nth=1", str(self.files["Report.docx"]))
+        self.rest(700)
+        self.see("compare, one file")
         self.go("compare", "Report.docx", "Report draft.docx")
         self.done(".check-top", 1200)
         self.see("compare, done")
+        self.click(".other-look summary")
+        self.see("compare, something else")
 
     def at_restyle(self):
         self.go("restyle")

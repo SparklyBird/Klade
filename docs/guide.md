@@ -55,12 +55,24 @@ The list shows every finding with its page, and the whole page beside it with th
 
 **Correct it there.** Open a finding, type the right number and press "Correct in the Word file". The result is a copy of your document with that number changed and everything else as it was. The check runs again at once, so you see whether it agrees now. A number is written like the old one: `915` over `(3 450)` becomes `(915)`. Undo takes a correction back, and "With comments" gives the corrected file with the remaining findings. Where one number would make a sum right Klade offers it. It cannot know which number is the wrong one, so look at the original. This works for `.docx` files.
 
+**Choose what to look for.** On the page **Check** every group of rules has a tick: sums and totals, balance sheet and notes, amounts in sentences, dates and gaps, typing mistakes. The ticks and the rounding are remembered for the next time.
+
+- **Last year's report:** last year's amounts in the new report have to be the ones of last year's own report, and sentences that still name the old year are listed. In a Word file the right amount is offered. Klade says so when the second file is not about an earlier year.
+- **Must not be in it any more:** the name of an old auditor, an old address, the old name of the company. Klade also reads headers, footers, footnotes and text boxes. Capital letters make no difference, other endings do: "Annas Kalnas" is not found by "Anna Kalna".
+- **Has to be in it:** a registration number, a date, a name. Klade says when it is nowhere.
+- **Rounding:** reports in full euros are often off by one. Differences up to the number you choose are left out, and Klade says how many.
+- **Contradictions:** with this tick the model reads the text as soon as the rules are done, the same as "Read the text".
+
+A file from the first page is checked with the same ticks, but without the words, because those belong to one report. **Look for something else** opens the choices on the finished result and checks the same file again.
+
 ## Compare two files
 
-Drop two files, or choose "Compare" for one and pick the second. Klade sees by the years in them what kind of comparison it is:
+On the page **Compare** the older file goes to the left and the newer one to the right. Or drop two files on the first page. Klade sees by the years in them what kind of comparison it is:
 
 - **Two years:** last year's amounts in the new report are checked against last year's own report. Sentences that still name the old year are listed. All amounts stand side by side with their difference in percent.
 - **A draft and the final version:** every number and every sentence that changed, with the changed words marked.
+
+You can say it yourself: two years, or two versions of one file. You can also compare only amounts or only sentences, leave out sentences in which only a number or a date changed, and leave out differences up to 1, 10, 1 %, 5 % or 10 %. New rows and rows that are gone always stay in the list. A small percentage is never left out when last year's amounts are checked against last year's report, because those have to be the same. **Compare something else** changes this on the finished result, and the arrows beside the names swap the files.
 
 Rows are matched by their names, so it does not matter when a table got new rows or moved. The result is an Excel workbook. Word, PDF, Excel and scans can be mixed. No AI is used.
 
@@ -98,7 +110,7 @@ Drop a Word file, or a PDF, PowerPoint, HTML, Markdown or text file. Excel and C
 
 ## Office jobs
 
-They are on the first page, and in the header under **More**. All of them can be opened again from the list of last files, with everything that was changed.
+They are on the first page, and in the header under **More**. The page of a job says what goes in and what comes out, takes an example file when you press the button, and lists what you did there before. All of them can be opened again from the list of last files, with everything that was changed.
 
 | Job | What goes in | What comes out | AI |
 |---|---|---|---|

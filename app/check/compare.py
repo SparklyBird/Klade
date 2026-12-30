@@ -9,6 +9,7 @@ from typing import Optional
 import xlsxwriter
 
 from ..convert.suit import Read
+from ..models import CompareOptions
 from . import words as W
 from .rules import _YEAR, LOOK, WRONG, Check, Finding
 
@@ -141,13 +142,20 @@ def _sentences(check: Check) -> list:
     return out[:MOST]
 
 
-def compare(first: Read, second: Read) -> Compared:
-    """first: last year's report, or the draft"""
+def _slight(x, z, most: float, share: float = 0) -> bool:
+    """Whether two amounts differ so little that nobody wants to read it. A new amount and one that is gone always count."""
+    return bool(most or share) and x is not None and z is not None and abs(z - x) <= max(most, share / 100 * abs(x)) + 0.005
+
+
+def compare(first: Read, second: Read, o: CompareOptions = CompareOptions(), slack: float = 0) -> Compared:
+    """first: last year's report, or the draft. slack: how far last year's amounts may be apart, because of rounding"""
     a, b, say = Check(first), Check(second), W.of(second.words)
     ya, yb = _main_year(a), _main_year(b)
-    out = Compared((ya, yb) if ya and yb and ya != yb else ())
+    out = Compared((ya, yb) if ya and yb and ya != yb and o.how != "versions" else ())
+    share, most = (float(o.skip[:-1]), 0) if o.skip.endswith("%") else (0, float(o.skip or 0))
+    slack = max(slack, most)                                    # last year's amounts have to be the same, not nearly
     shift = yb - ya if out.years else 0
-    pairs = _pairs(a, b)
+    pairs = _pairs(a, b) if o.numbers else []
     for t, u in pairs:
         place = " ".join(b.place(u).split())
         cols = _columns(a, t, b, u, shift)
@@ -162,10 +170,13 @@ def compare(first: Read, second: Read) -> Compared:
                 digits, same = max(t.columns[c].digits, u.columns[d].digits), x is not None and z is not None and abs(x - z) < 0.005
                 if same:
                     continue
+                if _slight(x, z, slack) if shift else _slight(x, z, most, share):
+                    out.counts["slight"] = out.counts.get("slight", 0) + 1
+                    continue
                 if shift and x is not None and z is not None:
                     title, detail = say["last_year"]
                     values = dict(year=year, x=b.show(x, digits), y=b.show(z, digits), off=b.show(abs(x - z), digits))
-                    out.findings.append(Finding(WRONG, "last_year", title, detail.format(**values), place[:120], label, b.src(u, s, d), u.page, " ".join(k.text for k in u.body[s][:d + 1] if k is not None and k.text), values=values))
+                    out.findings.append(Finding(WRONG, "last_year", title, detail.format(**values), place[:120], label, b.src(u, s, d), u.page, " ".join(k.text for k in u.body[s][:d + 1] if k is not None and k.text), spots=[p for p in [b.spot(u, s, d, x)] if p], values=values))
                 elif not shift and (x or z):
                     out.numbers.append({"table": place, "row": label, "column": str(year), "a": b.show(x, digits), "b": b.show(z, digits), "x": x, "z": z})
         if shift:                                               # how much every amount grew
@@ -173,18 +184,28 @@ def compare(first: Read, second: Read) -> Compared:
             before = [c for c, y in enumerate(a.years[id(t)]) if y == ya and t.columns[c].kind == "number"]
             for r, s in rows if len(now) == len(before) == 1 else ():
                 x, z = (a.number(t, r, before[0]) if r is not None else None), (b.number(u, s, now[0]) if s is not None else None)
-                if x is not None or z is not None:
+                if _slight(x, z, most, share):
+                    out.counts["slight"] = out.counts.get("slight", 0) + 1
+                elif x is not None or z is not None:
                     digits = max(t.columns[before[0]].digits, u.columns[now[0]].digits)
                     out.numbers.append({"table": place, "row": " ".join((u.label(s) if s is not None else t.label(r)).split()), "column": f"{ya} \u2192 {yb}", "a": b.show(x, digits), "b": b.show(z, digits), "x": x, "z": z})
     out.counts["tables"] = len(pairs)
-    _texts(a, b, out, shift, say)
+    if o.texts:
+        _texts(a, b, out, shift, say, o.digits)
+    if not o.numbers:
+        return out
     paired = {id(u) for _, u in pairs}, {id(t) for t, _ in pairs}
     out.counts["new"] = sum(id(u) not in paired[0] for u in b.tables)
     out.counts["gone"] = sum(id(t) not in paired[1] for t in a.tables)
     return out
 
 
-def _texts(a: Check, b: Check, out: Compared, shift: int, say: dict):
+def _wordy(text: str) -> str:
+    """Without its numbers and dates"""
+    return " ".join(re.sub(r"\d[\d\s\u00a0\u202f.,/:-]*", " 0 ", text.lower()).split())
+
+
+def _texts(a: Check, b: Check, out: Compared, shift: int, say: dict, digits: bool = True):
     left, right = _sentences(a), _sentences(b)
     out.counts["sentences"] = len(right)
 
@@ -209,11 +230,14 @@ def _texts(a: Check, b: Check, out: Compared, shift: int, say: dict):
                     continue
                 if re.sub(r"\d", "", x[i]) == re.sub(r"\d", "", y[k]) and shift and not re.search(r"\d", _YEAR.sub("", after[0])):
                     continue
+                if not digits and _wordy(before[0]) == _wordy(after[0]):
+                    out.counts["digits"] = out.counts.get("digits", 0) + 1
+                    continue
                 out.texts.append({"kind": "changed", "a": before[0], "b": after[0], "place": after[1]})
         out.texts += [{"kind": "gone", "a": left[i][0], "b": "", "place": left[i][1]} for i in old] + [{"kind": "new", "a": "", "b": right[k][0], "place": right[k][1]} for k in new]
 
 
-def workbook(names: tuple, made: Compared, say: dict, out: Path):
+def workbook(names: tuple, made: Compared, say: dict, out: Path, o: CompareOptions = CompareOptions()):
     """Everything in Excel: what does not match, all numbers with their difference, and the text."""
     book = xlsxwriter.Workbook(str(out), {"strings_to_numbers": False, "strings_to_formulas": False, "strings_to_urls": False})
     head = book.add_format({"bold": True, "bg_color": "#2F3B52", "font_color": "#FFFFFF", "text_wrap": True, "valign": "vcenter", "border": 1, "border_color": "#D0D5DB"})
@@ -236,19 +260,21 @@ def workbook(names: tuple, made: Compared, say: dict, out: Path):
         ws = sheet(say["look"], [say["where"], say["row"], say["what"]], (44, 50, 70))
         for r, f in enumerate(made.findings, 1):
             ws.write_row(r, 0, [f.place, f.quote, f"{f.title}. {f.detail}"], cell)
-    ws = sheet(say["numbers"], [say["where"], say["row"], say["column"], names[0][:60], names[1][:60], say["off"], "%"], (44, 50, 18, 18, 18, 16, 10))
-    for r, n in enumerate(made.numbers, 1):
-        ws.write_row(r, 0, [n["table"], n["row"], n["column"]], cell)
-        for c, v in ((3, n["x"]), (4, n["z"])):
-            ws.write_number(r, c, v, number) if v is not None else ws.write_blank(r, c, None, cell)
-        x, z = n["x"] or 0, n["z"] or 0
-        ws.write_formula(r, 5, f"=E{r + 1}-D{r + 1}", number, z - x)
-        ws.write_formula(r, 6, f'=IF(D{r + 1}=0,"",(E{r + 1}-D{r + 1})/ABS(D{r + 1}))', share, (z - x) / abs(x) if x else "")
-    if made.numbers:
-        ws.autofilter(0, 0, len(made.numbers), 6)
-    ws = sheet(say["sentences"], [say["where"], names[0][:60], names[1][:60]], (40, 70, 70))
-    for r, t in enumerate(made.texts, 1):
-        ws.write_string(r, 0, t["place"], cell)
-        ws.write_string(r, 1, t["a"], red if t["kind"] == "gone" else cell)
-        ws.write_string(r, 2, t["b"], green if t["kind"] == "new" else cell)
+    if o.numbers:
+        ws = sheet(say["numbers"], [say["where"], say["row"], say["column"], names[0][:60], names[1][:60], say["off"], "%"], (44, 50, 18, 18, 18, 16, 10))
+        for r, n in enumerate(made.numbers, 1):
+            ws.write_row(r, 0, [n["table"], n["row"], n["column"]], cell)
+            for c, v in ((3, n["x"]), (4, n["z"])):
+                ws.write_number(r, c, v, number) if v is not None else ws.write_blank(r, c, None, cell)
+            x, z = n["x"] or 0, n["z"] or 0
+            ws.write_formula(r, 5, f"=E{r + 1}-D{r + 1}", number, z - x)
+            ws.write_formula(r, 6, f'=IF(D{r + 1}=0,"",(E{r + 1}-D{r + 1})/ABS(D{r + 1}))', share, (z - x) / abs(x) if x else "")
+        if made.numbers:
+            ws.autofilter(0, 0, len(made.numbers), 6)
+    if o.texts:
+        ws = sheet(say["sentences"], [say["where"], names[0][:60], names[1][:60]], (40, 70, 70))
+        for r, t in enumerate(made.texts, 1):
+            ws.write_string(r, 0, t["place"], cell)
+            ws.write_string(r, 1, t["a"], red if t["kind"] == "gone" else cell)
+            ws.write_string(r, 2, t["b"], green if t["kind"] == "new" else cell)
     book.close()

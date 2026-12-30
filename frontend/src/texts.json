@@ -7638,9 +7638,9 @@
   "Word ar iezīmētiem labojumiem vai bez tiem",
   "Word с отмеченными изменениями или без них"
  ],
- "Write one letter with places like [Name] and add a table. Every row of the table gets its own finished letter.": [
-  "Uzrakstiet vienu vēstuli ar vietām kā [Vārds] un pievienojiet tabulu. Katrai tabulas rindai ir sava gatava vēstule.",
-  "Напишите одно письмо с местами вида [Имя] и добавьте таблицу. Для каждой строки таблицы будет своё готовое письмо."
+ "Write one letter with places like {x} and add a table. Every row of the table gets its own finished letter.": [
+  "Uzrakstiet vienu vēstuli ar vietām kā {x} un pievienojiet tabulu. Katrai tabulas rindai ir sava gatava vēstule.",
+  "Напишите одно письмо с местами вида {x} и добавьте таблицу. Для каждой строки таблицы будет своё готовое письмо."
  ],
  "A Word letter, and a table in Excel or CSV": [
   "Word vēstule un tabula Excel vai CSV formātā",
@@ -10238,6 +10238,366 @@
   "Redzamas tikai pirmās {n} lappuses. Word failā ir visas.",
   "Показаны только первые {n} страниц. В файле Word есть все."
  ],
+ "Choose what to look for.": [
+  "Izvēlieties, ko meklēt.",
+  "Выберите, что искать."
+ ],
+ "Only two files can be compared.": [
+  "Salīdzināt var tikai divus failus.",
+  "Сравнить можно только два файла."
+ ],
+ "Add the other file.": [
+  "Pievienojiet otru failu.",
+  "Добавьте второй файл."
+ ],
+ "Add both files.": [
+  "Pievienojiet abus failus.",
+  "Добавьте оба файла."
+ ],
+ "Choose what to compare.": [
+  "Izvēlieties, ko salīdzināt.",
+  "Выберите, что сравнивать."
+ ],
+ "The reports": [
+  "Pārskati",
+  "Отчёты"
+ ],
+ "The report": [
+  "Pārskats",
+  "Отчёт"
+ ],
+ "Last year’s report (optional)": [
+  "Iepriekšējā gada pārskats (nav obligāti)",
+  "Отчёт за прошлый год (необязательно)"
+ ],
+ "Last year’s report": [
+  "Iepriekšējā gada pārskats",
+  "Отчёт за прошлый год"
+ ],
+ "Drop last year’s report here": [
+  "Ievelciet iepriekšējā gada pārskatu šeit",
+  "Перетащите отчёт за прошлый год сюда"
+ ],
+ "Last year’s amounts are checked against it, and sentences nobody updated are found.": [
+  "Ar to salīdzina iepriekšējā gada summas un atrod teikumus, kurus neviens nav atjaunojis.",
+  "С ним сверяются суммы прошлого года, и находятся предложения, которые никто не обновил."
+ ],
+ "Drop the older file here": [
+  "Ievelciet vecāko failu šeit",
+  "Перетащите более старый файл сюда"
+ ],
+ "Last year’s report, or the draft.": [
+  "Iepriekšējā gada pārskats vai melnraksts.",
+  "Отчёт за прошлый год или черновик."
+ ],
+ "Drop the newer file here": [
+  "Ievelciet jaunāko failu šeit",
+  "Перетащите более новый файл сюда"
+ ],
+ "This year’s report, or the final version.": [
+  "Šī gada pārskats vai galīgā versija.",
+  "Отчёт за этот год или окончательная версия."
+ ],
+ "Choose both files at once": [
+  "Izvēlēties abus failus uzreiz",
+  "Выбрать оба файла сразу"
+ ],
+ "What should Klade look for?": [
+  "Ko Kladei meklēt?",
+  "Что искать?"
+ ],
+ "What should be compared?": [
+  "Ko salīdzināt?",
+  "Что сравнивать?"
+ ],
+ "What you get": [
+  "Kas iznāks",
+  "Что получится"
+ ],
+ "A list of every place, marked on its page. In a Word file you can correct it here, or take the file with a comment at every place.": [
+  "Saraksts ar visām vietām, katra atzīmēta savā lappusē. Word failā tās var labot turpat vai paņemt failu ar komentāru pie katras vietas.",
+  "Список всех мест, каждое отмечено на своей странице. В файле Word их можно исправить здесь же или взять файл с примечанием у каждого места."
+ ],
+ "Every changed amount and sentence side by side, and an Excel workbook with all of it. Of two years also how much every amount has grown.": [
+  "Visas mainītās summas un teikumi blakus, un Excel fails ar visu kopā. Diviem gadiem arī tas, cik katra summa pieaugusi.",
+  "Все изменённые суммы и предложения рядом и файл Excel со всем этим. Для двух лет ещё и рост каждой суммы."
+ ],
+ "Klade compares what the report says itself. It cannot know whether a number is true.": [
+  "Klade salīdzina to, kas rakstīts pašā pārskatā. Vai skaitlis ir patiess, tā nevar zināt.",
+  "Klade сравнивает то, что написано в самом отчёте. Верно ли число на самом деле, она знать не может."
+ ],
+ "Your files stay as they are.": [
+  "Jūsu faili paliek, kā ir.",
+  "Ваши файлы не меняются."
+ ],
+ "Try it with an example": [
+  "Izmēģināt ar piemēru",
+  "Попробовать на примере"
+ ],
+ "Take an example file": [
+  "Ņemt parauga failu",
+  "Взять файл для примера"
+ ],
+ "About this job": [
+  "Par šo darbu",
+  "Об этой задаче"
+ ],
+ "Sums and totals": [
+  "Summas un kopsummas",
+  "Суммы и итоги"
+ ],
+ "Every column and every row is added up again.": [
+  "Katru sleju un katru rindu saskaita no jauna.",
+  "Каждый столбец и каждая строка складываются заново."
+ ],
+ "Balance sheet and notes": [
+  "Bilance un pielikumi",
+  "Баланс и примечания"
+ ],
+ "Both sides are equal, every amount is the same in its note, last year’s profit is carried over.": [
+  "Aktīvs ir vienāds ar pasīvu, katra summa sakrīt ar pielikumu, iepriekšējā gada peļņa ir pārnesta.",
+  "Обе стороны равны, каждая сумма совпадает с примечанием, прибыль прошлого года перенесена."
+ ],
+ "Amounts in sentences": [
+  "Summas teikumos",
+  "Суммы в предложениях"
+ ],
+ "Years, amounts and words like “rose” or “fell” fit the tables.": [
+  "Gadi, summas un vārdi kā “pieauga” vai “samazinājās” sakrīt ar tabulām.",
+  "Годы, суммы и слова вроде «выросла» или «снизилась» соответствуют таблицам."
+ ],
+ "Dates and gaps": [
+  "Datumi un tukšas vietas",
+  "Даты и пропуски"
+ ],
+ "Dates that do not exist, wrong page numbers, places nobody filled in, a word that stands twice.": [
+  "Neesoši datumi, nepareizi lappušu numuri, neaizpildītas vietas, vārds, kas atkārtojas.",
+  "Несуществующие даты, неверные номера страниц, незаполненные места, повторённое слово."
+ ],
+ "Typing mistakes": [
+  "Pārrakstīšanās kļūdas",
+  "Опечатки"
+ ],
+ "Words that no dictionary has, in Latvian, English and Russian.": [
+  "Vārdi, kuru nav vārdnīcā, latviešu, angļu un krievu valodā.",
+  "Слова, которых нет в словаре, на латышском, английском и русском."
+ ],
+ "Contradictions": [
+  "Pretrunas",
+  "Противоречия"
+ ],
+ "The AI reads the text and shows places that cannot both be true. This takes a few minutes.": [
+  "MI izlasa tekstu un parāda vietas, kas abas nevar būt patiesas. Tas aizņem dažas minūtes.",
+  "ИИ читает текст и показывает места, которые не могут быть верны оба. Это займёт несколько минут."
+ ],
+ "Amounts in tables": [
+  "Summas tabulās",
+  "Суммы в таблицах"
+ ],
+ "Every row that stands in both files, with the difference and how much that is in %.": [
+  "Katra rinda, kas ir abos failos, ar starpību un cik tas ir %.",
+  "Каждая строка, которая есть в обоих файлах, с разницей и сколько это в %."
+ ],
+ "Sentences": [
+  "Teikumi",
+  "Предложения"
+ ],
+ "What is new, what is gone, and which words are different.": [
+  "Kas ir jauns, kas pazudis un kuri vārdi atšķiras.",
+  "Что появилось, что исчезло и какие слова отличаются."
+ ],
+ "Sentences with another number": [
+  "Teikumi ar citu skaitli",
+  "Предложения с другим числом"
+ ],
+ "Also those where only a number, a date or a year is different.": [
+  "Arī tie, kuros atšķiras tikai skaitlis, datums vai gads.",
+  "И те, где отличается только число, дата или год."
+ ],
+ "One more": [
+  "Vēl viens",
+  "Ещё одно"
+ ],
+ "Must not be in it any more": [
+  "Tur vairs nedrīkst būt",
+  "Этого там быть уже не должно"
+ ],
+ "For example last year’s auditor": [
+  "Piemēram, iepriekšējais revidents",
+  "Например, прошлогодний аудитор"
+ ],
+ "Has to be in it": [
+  "Tur jābūt",
+  "Это там должно быть"
+ ],
+ "For example the registration number": [
+  "Piemēram, reģistrācijas numurs",
+  "Например, регистрационный номер"
+ ],
+ "Rounding": [
+  "Noapaļošana",
+  "Округление"
+ ],
+ "Every difference counts": [
+  "Svarīga katra starpība",
+  "Важна каждая разница"
+ ],
+ "Up to {n} is only rounding": [
+  "Līdz {n} ir tikai noapaļošana",
+  "До {n} это только округление"
+ ],
+ "What are they?": [
+  "Kas tie ir?",
+  "Что это за файлы?"
+ ],
+ "Klade decides": [
+  "Lai izlemj Klade",
+  "Пусть решит Klade"
+ ],
+ "Two years": [
+  "Divi gadi",
+  "Два года"
+ ],
+ "Two versions of one file": [
+  "Viena faila divas versijas",
+  "Две версии одного файла"
+ ],
+ "Small differences": [
+  "Mazas starpības",
+  "Небольшие различия"
+ ],
+ "Show all": [
+  "Rādīt visas",
+  "Показать все"
+ ],
+ "Leave out up to {n}": [
+  "Izlaist līdz {n}",
+  "Пропускать до {n}"
+ ],
+ "Leave out up to {n} %": [
+  "Izlaist līdz {n} %",
+  "Пропускать до {n} %"
+ ],
+ "Look for something else": [
+  "Meklēt ko citu",
+  "Искать что-то другое"
+ ],
+ "Compare something else": [
+  "Salīdzināt ko citu",
+  "Сравнить что-то другое"
+ ],
+ "Compare again": [
+  "Salīdzināt vēlreiz",
+  "Сравнить ещё раз"
+ ],
+ "Nothing was found of what Klade looked for.": [
+  "No tā, ko Klade meklēja, nekas nav atrasts.",
+  "Из того, что искала Klade, ничего не найдено."
+ ],
+ "{n} amount of last year against last year’s report|{n} amounts of last year against last year’s report": [
+  [
+   "{n} iepriekšējā gada summa pret iepriekšējā gada pārskatu",
+   "{n} iepriekšējā gada summas pret iepriekšējā gada pārskatu"
+  ],
+  [
+   "{n} сумма прошлого года против прошлогоднего отчёта",
+   "{n} суммы прошлого года против прошлогоднего отчёта",
+   "{n} сумм прошлого года против прошлогоднего отчёта"
+  ]
+ ],
+ "Taken for rounding: {n} difference.|Taken for rounding: {n} differences.": [
+  [
+   "Uzskatīta par noapaļošanu: {n} starpība.",
+   "Uzskatītas par noapaļošanu: {n} starpības."
+  ],
+  [
+   "Принято за округление: {n} различие.",
+   "Принято за округление: {n} различия.",
+   "Принято за округление: {n} различий."
+  ]
+ ],
+ "{n} small difference is left out.|{n} small differences are left out.": [
+  [
+   "Izlaista {n} maza starpība.",
+   "Izlaistas {n} mazas starpības."
+  ],
+  [
+   "Пропущено {n} небольшое различие.",
+   "Пропущены {n} небольших различия.",
+   "Пропущено {n} небольших различий."
+  ]
+ ],
+ "{n} sentence with only another number is left out.|{n} sentences with only another number are left out.": [
+  [
+   "Izlaists {n} teikums, kurā atšķiras tikai skaitlis.",
+   "Izlaisti {n} teikumi, kuros atšķiras tikai skaitlis."
+  ],
+  [
+   "Пропущено {n} предложение, где отличается только число.",
+   "Пропущены {n} предложения, где отличается только число.",
+   "Пропущено {n} предложений, где отличается только число."
+  ]
+ ],
+ "Apart from small differences, all numbers in tables are the same.": [
+  "Ja neskaita mazas starpības, visi skaitļi tabulās ir vienādi.",
+  "Если не считать небольших различий, все числа в таблицах одинаковы."
+ ],
+ "Last checks": [
+  "Pēdējās pārbaudes",
+  "Последние проверки"
+ ],
+ "Last comparisons": [
+  "Pēdējie salīdzinājumi",
+  "Последние сравнения"
+ ],
+ "Done before": [
+  "Darīts iepriekš",
+  "Сделано раньше"
+ ],
+ "{x} is not about an earlier year, so last year’s amounts were not compared.": [
+  "{x} nav par agrāku gadu, tāpēc iepriekšējā gada summas nav salīdzinātas.",
+  "{x} не за более ранний год, поэтому суммы прошлого года не сравнивались."
+ ],
+ "Klade does not see two different years in these files, so they were compared as two versions of one file.": [
+  "Klade šajos failos neredz divus dažādus gadus, tāpēc tie salīdzināti kā viena faila divas versijas.",
+  "Klade не видит в этих файлах двух разных лет, поэтому они сравнены как две версии одного файла."
+ ],
+ "Only one report of last year can be added.": [
+  "Var pievienot tikai vienu iepriekšējā gada pārskatu.",
+  "Можно добавить только один отчёт за прошлый год."
+ ],
+ "The example is not there any more.": [
+  "Parauga vairs nav.",
+  "Этого примера больше нет."
+ ],
+ "Inventories": [
+  "Krājumi",
+  "Запасы"
+ ],
+ "Trade receivables": [
+  "Pircēju un pasūtītāju parādi",
+  "Долги покупателей"
+ ],
+ "Cash": [
+  "Nauda",
+  "Деньги"
+ ],
+ "Total current assets": [
+  "Apgrozāmie līdzekļi kopā",
+  "Оборотные активы, всего"
+ ],
+ "On average": [
+  "Uzņēmumā 2025. gadā vidēji strādāja",
+  "В 2025 году в компании в среднем работало"
+ ],
+ "people worked for the company in 2025.": [
+  "cilvēki.",
+  "человек."
+ ],
+ "Last year’s report:": [
+  "Iepriekšējā gada pārskats:",
+  "Отчёт за прошлый год:"
+ ],
  "A total does not add up": [
   "Summa nesakrīt",
   "Сумма не сходится"
@@ -10449,5 +10809,25 @@
  "This sentence is the same as last year and still says {x1}.": [
   "Teikums ir tāds pats kā iepriekšējā gadā, un tajā joprojām ir {x1}. gads.",
   "Предложение такое же, как в прошлом году, и в нём всё ещё {x1} год."
+ ],
+ "This should not be in it": [
+  "Tam te nevajadzētu būt",
+  "Этого здесь быть не должно"
+ ],
+ "\"{x1}\" still stands here.": [
+  "Šeit joprojām ir \"{x1}\".",
+  "Здесь всё ещё стоит \"{x1}\"."
+ ],
+ "\"{x1}\" still stands in a header, a footer or a footnote.": [
+  "\"{x1}\" joprojām ir galvenē, kājenē vai vērē.",
+  "\"{x1}\" всё ещё стоит в колонтитуле или сноске."
+ ],
+ "This is missing": [
+  "Kaut kā trūkst",
+  "Этого не хватает"
+ ],
+ "\"{x1}\" is nowhere in the file.": [
+  "\"{x1}\" failā nekur nav.",
+  "\"{x1}\" нигде в файле нет."
  ]
 }
