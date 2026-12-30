@@ -8,10 +8,10 @@
 
 ![The first page of Klade](docs/start.png)
 
-- **28 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit. Or just say what you want.
+- **32 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit. Or just say what you want.
 - **A chat beside the result.** "A chart of turnover and costs", "all Rimi payments are groceries", "how much was spent on fuel?", "take out the second invoice".
 - **Numbers are checked, not trusted.** A small model invents things. Every statement on a slide needs a sentence of the report behind it, with the same numbers. What does not fit is thrown away.
-- **Most jobs need no AI at all:** checking, comparing, converting, calculating salaries and VAT, matching lists, PDF pages, invoices.
+- **Most jobs need no AI at all:** checking, comparing, converting, calculating salaries and VAT, payslips, payment files for the bank, matching lists, PDF pages, invoices.
 - **English, Latvian and Russian** window, 12 color themes.
 - **Real Office files come out:** PowerPoint with editable charts, Excel with formulas, Word with tracked changes.
 
@@ -161,6 +161,24 @@ The result is Excel with live formulas, and the rates stand on a sheet of their 
 
 **The rates are checked once a day** against the official sources: VAT at the European Commission, interest and exchange rates at the ECB, the exempt minimum at VID, social contributions and the minimum wage at likumi.lv. Every rate shows its source, and you can type another one. Klade only downloads, your file stays on the computer.
 
+### Payday: payslips and the payment file
+
+Drop `Salaries January 2027.xlsx` and choose **Payslips**. Every employee gets a page with pay, taxes, social contributions and hours, as one PDF, as one file each, and in Word.
+
+Then drop `Payments January 2027.xlsx` and choose **Payment file**. Fill in once who pays. Klade checks every account number, so the payment to Mary Baker stays out until her account is corrected:
+
+![A payment with a typing mistake in the account number](docs/payments.png)
+
+The file is ISO 20022 XML (pain.001), which the internet banks in Latvia take. You upload and sign it there. Klade itself pays nothing.
+
+### Who owes whom
+
+Drop `Account card.xlsx` and choose **Reconciliation statements**. Morning Ltd owes 121.00, Evening Ltd has paid 39.50 too much, and Noon Ltd owes nothing. Each partner gets a page both sides can sign:
+
+![Balances of the partners and the statement for one of them](docs/statements.png)
+
+Invoices and a bank statement work too. **Check partners** looks through a list of customers or suppliers: typing mistakes in VAT and registration numbers at once, and when you press the button also VIES of the European Union and the Latvian registers.
+
 ### Which account
 
 Drop `Bank statement.csv` and both invoices and choose **Accounts**. Every row gets debit and credit from the usual accounts in Latvia, or from your own list of accounts:
@@ -269,6 +287,7 @@ Klade asks the server how much text the model can hold and cuts files into fitti
 ## Privacy
 
 - With a local model, or a server on your own computer, nothing leaves it. With a cloud key the text of your file goes to that company.
+- **Check partners** asks public registers online, but only when you press the button, and only with VAT and registration numbers.
 - The server listens on 127.0.0.1 only. There is no account and no statistics.
 - Settings, last files and learned words are in `.klade` in your user folder. An API key is stored there in plain text.
 

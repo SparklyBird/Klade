@@ -4240,6 +4240,160 @@ p {
   }
 }
 
+/* ---- payments, payslips, statements, partners ---------------------------------------------------- */
+.ledger-tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.ledger-tick input {
+  flex: none;
+  margin-top: 3px;
+}
+
+.ledger-label,
+.calc-part > small {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.calc-result .helper-table td small,
+.ledger-partners .helper-table td small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.calc-result .helper-table tr[data-off] td:not(:first-child) {
+  opacity: 0.5;
+}
+
+.ledger-pay table {
+  min-width: 760px;
+}
+
+.ledger-pay td {
+  vertical-align: top;
+}
+
+.helper-table td input[type='checkbox'] {
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ledger-iban {
+  min-width: 232px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-sum {
+  min-width: 96px !important;
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-result .helper-table .ledger-why {
+  display: flex;
+  gap: 5px;
+  padding-top: 3px;
+}
+
+.ledger-why svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--attn);
+}
+
+.calc-result .helper-table .ledger-why[data-stop] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ledger-why span span {
+  display: block;
+}
+
+.ledger-slips h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.ledger-loose summary {
+  color: var(--link);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ledger-loose ul {
+  max-height: 340px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ledger-loose li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto minmax(120px, 190px);
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule-2);
+  font-size: 15px;
+}
+
+.ledger-loose li > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ledger-loose b {
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-partners {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.ledger-partners .calc-box header {
+  align-items: center;
+}
+
+.ledger-partners .seg {
+  justify-self: start;
+}
+
+.ledger-bar {
+  display: block;
+  height: 6px;
+  margin-top: 8px;
+  background: var(--rule-2);
+}
+
+.ledger-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+@media (max-width: 700px) {
+  .ledger-loose li {
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+  }
+
+  .ledger-loose select {
+    grid-column: 2 / -1;
+  }
+}
+
 .never {
   margin: 8px 0 0;
   padding: 0;

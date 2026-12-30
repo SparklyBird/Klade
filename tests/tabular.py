@@ -9,6 +9,11 @@ D = datetime.date
 PAYROLL = [["Name", "Department", "Gross salary", "Dependants", "Tax book", "Advance"], ["Anna Miller", "Office", 1650, 2, "yes", 200], ["Tom Fisher", "Workshop", 820, 0, "yes", None], ["Mary Baker", "Office", 1200, 1, "no", None],
            ["Peter Stone", "Workshop", 1430.5, None, "yes", 100], ["Olga Smith", "Harbour", 980, 0, "yes", None]]
 
+PAYMENTS = [["Employee", "Account", "Net pay"], ["Anna Miller", "LV31UNLA0050000000002", 1173.03], ["Tom Fisher", "LV21PARX0000000000003", 692.11], ["Mary Baker", "LV18RIKO0002000000005", 800.13], ["Peter Stone", "LV18RIKO0002000000004", 1000.55]]          # Mary's account has a typing mistake
+CARD = [["Customer", "Date", "Document", "Debit", "Credit"], ["Morning Ltd", D(2025, 11, 20), "HT-60", 300, None], ["Morning Ltd", D(2026, 1, 10), "HT-81", 121, None], ["Morning Ltd", D(2026, 1, 25), "Payment", None, 300], ["Evening Ltd", D(2026, 2, 1), "HT-82", 60.5, None],
+        ["Evening Ltd", D(2026, 3, 1), "Payment", None, 100], ["Noon Ltd", D(2026, 4, 1), "HT-90", 10, None], ["Noon Ltd", D(2026, 4, 2), "Payment", None, 10]]
+PARTNERS = [["Customer", "Reg. no.", "VAT number"], ["Morning Ltd", "40003999003", "LV40003999003"], ["Evening Ltd", "40003999018", ""], ["Hafen GmbH", "", "DE123456789"], ["Noon Ltd", "", "LV40003000001"]]                                             # the last one is typed wrong
+
 LISTS = {                                           # calculation: (file name, rows)
     "salary": ("Algas 2027-01.xlsx", [["Darbinieks", "Nodaļa", "Bruto alga", "Apgādājamie", "Algas nodokļa grāmatiņa", "Pensija", "Invaliditāte", "Avanss"],
                                       ["Anna Bērziņa", "Birojs", 1650, 2, "jā", None, None, 200], ["Jānis Kalns", "Noliktava", 820, 0, "jā", None, None, None], ["Līga Ozola", "Birojs", 1200, 1, "nē", None, None, None],

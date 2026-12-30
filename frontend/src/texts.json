@@ -8787,6 +8787,816 @@
   "Jauna kolonna “{x}” = {x2}",
   "Новая колонка «{x}» = {x2}"
  ],
+ "Reg. no.": [
+  "Reģ. Nr.",
+  "Рег. №"
+ ],
+ "Street": [
+  "Iela",
+  "Улица"
+ ],
+ "City": [
+  "Pilsēta",
+  "Город"
+ ],
+ "Name of the company": [
+  "Uzņēmuma nosaukums",
+  "Название компании"
+ ],
+ "BIC of the bank": [
+  "Bankas BIC",
+  "BIC банка"
+ ],
+ "No account number": [
+  "Nav konta numura",
+  "Нет номера счёта"
+ ],
+ "The account number has a typing mistake": [
+  "Konta numurā ir kļūda",
+  "В номере счёта ошибка"
+ ],
+ "This country does not take part in SEPA": [
+  "Šī valsts nepiedalās SEPA",
+  "Эта страна не участвует в SEPA"
+ ],
+ "No amount": [
+  "Nav summas",
+  "Нет суммы"
+ ],
+ "The amount is not above zero": [
+  "Summa nav lielāka par nulli",
+  "Сумма не больше нуля"
+ ],
+ "No name of the receiver": [
+  "Nav saņēmēja vārda",
+  "Нет имени получателя"
+ ],
+ "No details of the payment": [
+  "Nav maksājuma mērķa",
+  "Нет назначения платежа"
+ ],
+ "The BIC of the bank is not right": [
+  "Bankas BIC nav pareizs",
+  "BIC банка неверный"
+ ],
+ "Rounded to whole cents": [
+  "Noapaļots līdz centiem",
+  "Округлено до центов"
+ ],
+ "This is your own account": [
+  "Tas ir jūsu pašu konts",
+  "Это ваш собственный счёт"
+ ],
+ "The same payment stands here twice": [
+  "Šis maksājums ir divreiz",
+  "Этот платёж встречается дважды"
+ ],
+ "Several people have this account": [
+  "Šis konts ir vairākiem saņēmējiem",
+  "Этот счёт у нескольких получателей"
+ ],
+ "The details do not say what is paid": [
+  "Maksājuma mērķis nepasaka, par ko maksā",
+  "Назначение не говорит, за что платёж"
+ ],
+ "Who pays": [
+  "Maksātājs",
+  "Плательщик"
+ ],
+ "What is paid": [
+  "Par ko maksā",
+  "За что платят"
+ ],
+ "Salaries": [
+  "Algas",
+  "Зарплаты"
+ ],
+ "Bills": [
+  "Rēķini",
+  "Счета"
+ ],
+ "Day of the payment": [
+  "Maksājuma diena",
+  "День платежа"
+ ],
+ "Details, when the table has none": [
+  "Maksājuma mērķis, ja tabulā tā nav",
+  "Назначение, если его нет в таблице"
+ ],
+ "The number of the invoice comes in place of the braces.": [
+  "Iekavu vietā būs rēķina numurs.",
+  "Вместо скобок будет номер счёта."
+ ],
+ "One amount on the bank statement": [
+  "Viena summa konta izrakstā",
+  "Одна сумма в выписке"
+ ],
+ "For banks that still ask for pain.001.001.03": [
+  "Bankām, kas vēl prasa pain.001.001.03",
+  "Для банков, которым ещё нужен pain.001.001.03"
+ ],
+ "Older file format": [
+  "Vecākais faila formāts",
+  "Старый формат файла"
+ ],
+ "Columns": [
+  "Kolonnas",
+  "Колонки"
+ ],
+ "Receiver": [
+  "Saņēmējs",
+  "Получатель"
+ ],
+ "Details": [
+  "Maksājuma mērķis",
+  "Назначение"
+ ],
+ "Number of the invoice": [
+  "Rēķina numurs",
+  "Номер счёта"
+ ],
+ "Choose the columns with the account and the amount.": [
+  "Izvēlieties kolonnas ar kontu un summu.",
+  "Выберите колонки со счётом и суммой."
+ ],
+ "The day of the payment is over.": [
+  "Maksājuma diena jau ir pagājusi.",
+  "День платежа уже прошёл."
+ ],
+ "Fill in who pays. Klade remembers it.": [
+  "Ierakstiet maksātāju. Klade to atcerēsies.",
+  "Впишите плательщика. Klade его запомнит."
+ ],
+ "There is nothing to pay yet.": [
+  "Vēl nav ko maksāt.",
+  "Пока нечего платить."
+ ],
+ "The file is ready. Upload it in your internet bank and sign it there. Klade itself pays nothing.": [
+  "Fails ir gatavs. Augšupielādējiet to internetbankā un parakstiet tur. Klade pati neko nemaksā.",
+  "Файл готов. Загрузите его в интернет-банк и подпишите там. Сам Klade ничего не платит."
+ ],
+ "Payments": [
+  "Maksājumi",
+  "Платежи"
+ ],
+ "Together": [
+  "Kopā",
+  "Всего"
+ ],
+ "All: {n}": [
+  "Visi: {n}",
+  "Все: {n}"
+ ],
+ "Not in the file: {n}": [
+  "Nav failā: {n}",
+  "Не в файле: {n}"
+ ],
+ "To look at: {n}": [
+  "Jāapskata: {n}",
+  "Посмотреть: {n}"
+ ],
+ "In the file": [
+  "Failā",
+  "В файле"
+ ],
+ "Monthly salaries": [
+  "Mēneša algas",
+  "Месячные оклады"
+ ],
+ "Pay by hours": [
+  "Alga pēc stundām",
+  "Оплата по часам"
+ ],
+ "Net pay is known": [
+  "Zināma neto alga",
+  "Известна сумма на руки"
+ ],
+ "On the payslip": [
+  "Algas lapiņā",
+  "В расчётном листе"
+ ],
+ "Employee": [
+  "Darbinieks",
+  "Работник"
+ ],
+ "Personal code": [
+  "Personas kods",
+  "Персональный код"
+ ],
+ "Position or department": [
+  "Amats vai nodaļa",
+  "Должность или отдел"
+ ],
+ "Hours in total": [
+  "Nostrādātās stundas kopā",
+  "Всего отработано часов"
+ ],
+ "Overtime hours": [
+  "Virsstundas",
+  "Сверхурочные часы"
+ ],
+ "Night hours": [
+  "Nakts stundas",
+  "Ночные часы"
+ ],
+ "Hours on public holidays": [
+  "Stundas svētku dienās",
+  "Часы в праздничные дни"
+ ],
+ "Language of the payslips": [
+  "Algas lapiņu valoda",
+  "Язык расчётных листов"
+ ],
+ "A payslip needs the taxes. Turn on “taxes and net pay too”.": [
+  "Algas lapiņai vajag nodokļus. Ieslēdziet “arī nodokļi un neto alga”.",
+  "Для расчётного листа нужны налоги. Включите «также налоги и нетто»."
+ ],
+ "By law a payslip also shows the hours worked. Choose the column with them under “On the payslip”.": [
+  "Pēc likuma algas lapiņā jābūt arī nostrādātajām stundām. Izvēlieties to kolonnu sadaļā “Algas lapiņā”.",
+  "По закону в расчётном листе должны быть и отработанные часы. Выберите их колонку в разделе «В расчётном листе»."
+ ],
+ "Who gets a payslip": [
+  "Kas saņem algas lapiņu",
+  "Кто получит расчётный лист"
+ ],
+ "Statement": [
+  "Akts",
+  "Акт"
+ ],
+ "The partners are": [
+  "Partneri ir",
+  "Партнёры – это"
+ ],
+ "From": [
+  "No",
+  "С"
+ ],
+ "To, the day of the balance": [
+  "Līdz, atlikuma diena",
+  "По, день остатка"
+ ],
+ "Language of the statements": [
+  "Aktu valoda",
+  "Язык актов"
+ ],
+ "Empty columns for the numbers of the partner": [
+  "Tukšas kolonnas partnera datiem",
+  "Пустые колонки для данных партнёра"
+ ],
+ "Partners owe you": [
+  "Partneri ir parādā jums",
+  "Партнёры должны вам"
+ ],
+ "You owe partners": [
+  "Jūs esat parādā partneriem",
+  "Вы должны партнёрам"
+ ],
+ "No entries in this period.": [
+  "Šajā periodā nav ierakstu.",
+  "В этом периоде нет записей."
+ ],
+ "Make a statement": [
+  "Sagatavot aktu",
+  "Сделать акт"
+ ],
+ "Open before": [
+  "Atlikums sākumā",
+  "Остаток в начале"
+ ],
+ "Debit": [
+  "Debets",
+  "Дебет"
+ ],
+ "Credit": [
+  "Kredīts",
+  "Кредит"
+ ],
+ "Open now": [
+  "Atlikums tagad",
+  "Остаток сейчас"
+ ],
+ "With the amount you typed": [
+  "Ar jūsu ierakstīto summu",
+  "С вашей суммой"
+ ],
+ "Type an amount that was open before the first entry of your files": [
+  "Ierakstiet atlikumu, kas bija pirms pirmā ieraksta jūsu failos",
+  "Впишите остаток, который был до первой записи в ваших файлах"
+ ],
+ "owes you": [
+  "ir parādā jums",
+  "должен вам"
+ ],
+ "you owe": [
+  "jūs esat parādā",
+  "вы должны"
+ ],
+ "settled": [
+  "nokārtots",
+  "расчёты закрыты"
+ ],
+ "Only this one": [
+  "Tikai šo",
+  "Только этот"
+ ],
+ "Make one for everybody": [
+  "Sagatavot visiem",
+  "Сделать для всех"
+ ],
+ "1 statement.": [
+  "1 akts.",
+  "1 акт."
+ ],
+ "{n} statements.": [
+  [
+   "{n} akts.",
+   "{n} akti."
+  ],
+  [
+   "{n} акт.",
+   "{n} акта.",
+   "{n} актов."
+  ]
+ ],
+ "1 payment belongs to nobody in the list": [
+  "1 maksājums nepieder nevienam sarakstā",
+  "1 платёж ни к кому в списке не относится"
+ ],
+ "{n} payments belong to nobody in the list": [
+  [
+   "{n} maksājums nepieder nevienam sarakstā",
+   "{n} maksājumi nepieder nevienam sarakstā"
+  ],
+  [
+   "{n} платёж ни к кому в списке не относится",
+   "{n} платежа ни к кому в списке не относятся",
+   "{n} платежей ни к кому в списке не относятся"
+  ]
+ ],
+ "Belongs to": [
+  "Pieder",
+  "Относится к"
+ ],
+ "Belongs to…": [
+  "Pieder…",
+  "Относится к…"
+ ],
+ "In order": [
+  "Kārtībā",
+  "В порядке"
+ ],
+ "Look at it": [
+  "Pārbaudiet",
+  "Проверьте"
+ ],
+ "Not in order": [
+  "Nav kārtībā",
+  "Не в порядке"
+ ],
+ "Not checked": [
+  "Nav pārbaudīts",
+  "Не проверено"
+ ],
+ "In order: {n}": [
+  "Kārtībā: {n}",
+  "В порядке: {n}"
+ ],
+ "Look at it: {n}": [
+  "Pārbaudiet: {n}",
+  "Проверьте: {n}"
+ ],
+ "Not in order: {n}": [
+  "Nav kārtībā: {n}",
+  "Не в порядке: {n}"
+ ],
+ "Not checked: {n}": [
+  "Nav pārbaudīts: {n}",
+  "Не проверено: {n}"
+ ],
+ "Checked on {x}": [
+  "Pārbaudīts {x}",
+  "Проверено {x}"
+ ],
+ "Typing mistakes are checked. The registers are not asked yet.": [
+  "Drukas kļūdas ir pārbaudītas. Reģistriem vēl nav jautāts.",
+  "Опечатки проверены. Реестры ещё не запрошены."
+ ],
+ "Check again": [
+  "Pārbaudīt vēlreiz",
+  "Проверить снова"
+ ],
+ "Check online": [
+  "Pārbaudīt tiešsaistē",
+  "Проверить онлайн"
+ ],
+ "Klade asks VIES of the European Union for the VAT number, and the open data of the Latvian company register and VID for the company. Only the numbers are sent, no names and no amounts.": [
+  "Klade PVN numuru pārbauda Eiropas Savienības VIES sistēmā, bet uzņēmumu – Uzņēmumu reģistra un VID atvērtajos datos. Tiek nosūtīti tikai numuri, bez nosaukumiem un summām.",
+  "Klade проверяет номер НДС в системе VIES Европейского союза, а компанию – в открытых данных Регистра предприятий Латвии и СГД. Отправляются только номера, без названий и сумм."
+ ],
+ "Name in your list": [
+  "Nosaukums jūsu sarakstā",
+  "Название в вашем списке"
+ ],
+ "In the register": [
+  "Reģistrā",
+  "В реестре"
+ ],
+ "Klade takes the first 300 partners.": [
+  "Klade ņem pirmos 300 partnerus.",
+  "Klade берёт первых 300 партнёров."
+ ],
+ "Payment file": [
+  "Maksājumu fails",
+  "Файл платежей"
+ ],
+ "Payment files": [
+  "Maksājumu faili",
+  "Файлы платежей"
+ ],
+ "Make a payment file for your bank": [
+  "Sagatavojiet maksājumu failu bankai",
+  "Сделайте файл платежей для банка"
+ ],
+ "Salaries or bills in one file for the internet bank. Every account is checked.": [
+  "Algas vai rēķini vienā failā internetbankai. Katrs konts tiek pārbaudīts.",
+  "Зарплаты или счета в одном файле для интернет-банка. Каждый счёт проверяется."
+ ],
+ "Salaries or bills in one file for the internet bank.": [
+  "Algas vai rēķini vienā failā internetbankai.",
+  "Зарплаты или счета в одном файле для интернет-банка."
+ ],
+ "Read the list": [
+  "Nolasīt sarakstu",
+  "Прочитать список"
+ ],
+ "Payslips": [
+  "Algas lapiņas",
+  "Расчётные листы"
+ ],
+ "Make payslips": [
+  "Sagatavojiet algas lapiņas",
+  "Сделайте расчётные листы"
+ ],
+ "One page for each employee, from a list of salaries.": [
+  "Viena lapa katram darbiniekam no algu saraksta.",
+  "По странице на каждого работника из списка зарплат."
+ ],
+ "Make the payslips": [
+  "Sagatavot algas lapiņas",
+  "Сделать расчётные листы"
+ ],
+ "Making the payslips": [
+  "Gatavo algas lapiņas",
+  "Готовлю расчётные листы"
+ ],
+ "Writing the payslips": [
+  "Raksta algas lapiņas",
+  "Записываю расчётные листы"
+ ],
+ "Reconciliation statements": [
+  "Salīdzināšanas akti",
+  "Акты сверки"
+ ],
+ "Reconciliation statement": [
+  "Salīdzināšanas akts",
+  "Акт сверки"
+ ],
+ "Make reconciliation statements": [
+  "Sagatavojiet salīdzināšanas aktus",
+  "Сделайте акты сверки"
+ ],
+ "Invoices, payments and the balance of every partner, ready to sign.": [
+  "Rēķini, maksājumi un katra partnera atlikums, gatavs parakstīšanai.",
+  "Счета, платежи и остаток по каждому партнёру, готово к подписи."
+ ],
+ "Make the statements": [
+  "Sagatavot aktus",
+  "Сделать акты"
+ ],
+ "Adding up the accounts": [
+  "Skaita kopā norēķinus",
+  "Подсчитываю расчёты"
+ ],
+ "From invoices and the bank statement.": [
+  "No rēķiniem un konta izraksta.",
+  "Из счетов и банковской выписки."
+ ],
+ "Check partners": [
+  "Pārbaudīt partnerus",
+  "Проверить партнёров"
+ ],
+ "Partners": [
+  "Partneri",
+  "Партнёры"
+ ],
+ "Partners checked": [
+  "Pārbaudīti partneri",
+  "Проверенные партнёры"
+ ],
+ "Are the VAT numbers of your partners valid?": [
+  "Vai jūsu partneru PVN numuri ir derīgi?",
+  "Действительны ли номера НДС ваших партнёров?"
+ ],
+ "VAT numbers and Latvian companies, against the public registers.": [
+  "PVN numuri un Latvijas uzņēmumi pēc publiskajiem reģistriem.",
+  "Номера НДС и компании Латвии по публичным реестрам."
+ ],
+ "VAT numbers and companies, against the public registers.": [
+  "PVN numuri un uzņēmumi pēc publiskajiem reģistriem.",
+  "Номера НДС и компании по публичным реестрам."
+ ],
+ "The numbers from all files in one list.": [
+  "Numuri no visiem failiem vienā sarakstā.",
+  "Номера из всех файлов в одном списке."
+ ],
+ "Find the numbers": [
+  "Atrast numurus",
+  "Найти номера"
+ ],
+ "Looking for the numbers": [
+  "Meklē numurus",
+  "Ищу номера"
+ ],
+ "Asking the registers": [
+  "Jautā reģistriem",
+  "Запрашиваю реестры"
+ ],
+ "Asking the registers, {n} of {n2}": [
+  "Jautā reģistriem, {n} no {n2}",
+  "Запрашиваю реестры, {n} из {n2}"
+ ],
+ "No AI takes part here. Klade only writes the file, you upload and sign it in your bank.": [
+  "Šeit MI nepiedalās. Klade tikai izveido failu, jūs to augšupielādējat un parakstāt bankā.",
+  "ИИ здесь не участвует. Klade только пишет файл, загружаете и подписываете его в банке вы."
+ ],
+ "No AI takes part here. Klade calculates with the official rates.": [
+  "Šeit MI nepiedalās. Klade rēķina ar oficiālajām likmēm.",
+  "ИИ здесь не участвует. Klade считает по официальным ставкам."
+ ],
+ "No AI takes part here. The registers are asked only when you press the button for it.": [
+  "Šeit MI nepiedalās. Reģistriem jautā tikai tad, kad nospiežat pogu.",
+  "ИИ здесь не участвует. Реестры запрашиваются, только когда вы нажмёте кнопку."
+ ],
+ "A list with names, accounts and amounts, in Excel, CSV, Word or PDF.": [
+  "Saraksts ar vārdiem, kontiem un summām: Excel, CSV, Word vai PDF.",
+  "Список с именами, счетами и суммами: Excel, CSV, Word или PDF."
+ ],
+ "The list you calculate salaries from: name, gross pay, dependants, hours.": [
+  "Saraksts, no kura rēķināt algas: vārds, bruto alga, apgādājamie, stundas.",
+  "Список, по которому считаете зарплаты: имя, брутто, иждивенцы, часы."
+ ],
+ "An account card with debit and credit, or invoices and the bank statement.": [
+  "Konta kartīte ar debetu un kredītu vai rēķini un konta izraksts.",
+  "Карточка счёта с дебетом и кредитом или счета и выписка банка."
+ ],
+ "A list of customers or suppliers with VAT or registration numbers.": [
+  "Klientu vai piegādātāju saraksts ar PVN vai reģistrācijas numuriem.",
+  "Список клиентов или поставщиков с номерами НДС или регистрационными номерами."
+ ],
+ "{n} payments, {n2} not in the file": [
+  [
+   "{n} maksājums, nav failā: {n2}",
+   "{n} maksājumi, nav failā: {n2}"
+  ],
+  [
+   "{n} платёж, не в файле: {n2}",
+   "{n} платежа, не в файле: {n2}",
+   "{n} платежей, не в файле: {n2}"
+  ]
+ ],
+ "1 payment, {n} not in the file": [
+  "1 maksājums, nav failā: {n}",
+  "1 платёж, не в файле: {n}"
+ ],
+ "{n} payments, {n2} to look at": [
+  [
+   "{n} maksājums, jāapskata: {n2}",
+   "{n} maksājumi, jāapskata: {n2}"
+  ],
+  [
+   "{n} платёж, посмотреть: {n2}",
+   "{n} платежа, посмотреть: {n2}",
+   "{n} платежей, посмотреть: {n2}"
+  ]
+ ],
+ "1 payment, {n} to look at": [
+  "1 maksājums, jāapskata: {n}",
+  "1 платёж, посмотреть: {n}"
+ ],
+ "1 payslip": [
+  "1 algas lapiņa",
+  "1 расчётный лист"
+ ],
+ "{n} payslips": [
+  [
+   "{n} algas lapiņa",
+   "{n} algas lapiņas"
+  ],
+  [
+   "{n} расчётный лист",
+   "{n} расчётных листа",
+   "{n} расчётных листов"
+  ]
+ ],
+ "1 statement": [
+  "1 akts",
+  "1 акт"
+ ],
+ "{n} statements": [
+  [
+   "{n} akts",
+   "{n} akti"
+  ],
+  [
+   "{n} акт",
+   "{n} акта",
+   "{n} актов"
+  ]
+ ],
+ "Not checked yet": [
+  "Vēl nav pārbaudīts",
+  "Ещё не проверено"
+ ],
+ "All in order": [
+  "Viss kārtībā",
+  "Всё в порядке"
+ ],
+ "Makes one file with all payments, which you upload and sign in your internet bank. Klade checks every account number, the amounts and whether something stands there twice. Klade itself pays nothing.": [
+  "Izveido vienu failu ar visiem maksājumiem, ko augšupielādējat un parakstāt internetbankā. Klade pārbauda katru konta numuru, summas un vai kaut kas nav divreiz. Klade pati neko nemaksā.",
+  "Делает один файл со всеми платежами, который вы загружаете и подписываете в интернет-банке. Klade проверяет каждый номер счёта, суммы и нет ли повторов. Сам Klade ничего не платит."
+ ],
+ "A list with names, accounts and amounts": [
+  "Saraksts ar vārdiem, kontiem un summām",
+  "Список с именами, счетами и суммами"
+ ],
+ "A payment file for the bank (ISO 20022 XML), and Excel": [
+  "Maksājumu fails bankai (ISO 20022 XML) un Excel",
+  "Файл платежей для банка (ISO 20022 XML) и Excel"
+ ],
+ "Makes a payslip for each employee with what the law asks for: pay, taxes, social contributions and hours. The amounts are calculated with the official rates of the month.": [
+  "Katram darbiniekam sagatavo algas lapiņu ar to, ko prasa likums: alga, nodokļi, sociālās iemaksas un stundas. Summas aprēķina ar attiecīgā mēneša oficiālajām likmēm.",
+  "Делает каждому работнику расчётный лист с тем, что требует закон: оплата, налоги, социальные взносы и часы. Суммы рассчитываются по официальным ставкам месяца."
+ ],
+ "A list of salaries or hours in Excel, CSV, Word or PDF": [
+  "Algu vai stundu saraksts: Excel, CSV, Word vai PDF",
+  "Список зарплат или часов: Excel, CSV, Word или PDF"
+ ],
+ "PDF, one for each person too, Word and Excel": [
+  "PDF, arī katram atsevišķi, Word un Excel",
+  "PDF, также отдельно каждому, Word и Excel"
+ ],
+ "Puts the invoices and payments of each partner on one page, with what was open before and what is open now. Both sides can sign it.": [
+  "Saliek katra partnera rēķinus un maksājumus vienā lapā ar atlikumu sākumā un tagad. Abas puses to var parakstīt.",
+  "Помещает счета и платежи каждого партнёра на одну страницу с остатком в начале и сейчас. Обе стороны могут её подписать."
+ ],
+ "An account card, or invoices and the bank statement": [
+  "Konta kartīte vai rēķini un konta izraksts",
+  "Карточка счёта или счета и выписка банка"
+ ],
+ "PDF, one for each partner too, Word and Excel": [
+  "PDF, arī katram partnerim atsevišķi, Word un Excel",
+  "PDF, также отдельно каждому партнёру, Word и Excel"
+ ],
+ "Finds typing mistakes in VAT and registration numbers. When you press the button, it asks the public registers whether they are valid and whether a Latvian company still exists.": [
+  "Atrod drukas kļūdas PVN un reģistrācijas numuros. Kad nospiežat pogu, jautā publiskajiem reģistriem, vai tie ir derīgi un vai Latvijas uzņēmums vēl pastāv.",
+  "Находит опечатки в номерах НДС и регистрационных номерах. Когда вы нажмёте кнопку, спрашивает публичные реестры, действительны ли они и существует ли ещё компания в Латвии."
+ ],
+ "A list of partners, or pasted text": [
+  "Partneru saraksts vai ielīmēts teksts",
+  "Список партнёров или вставленный текст"
+ ],
+ "Excel, with the names from the registers": [
+  "Excel ar nosaukumiem no reģistriem",
+  "Excel с названиями из реестров"
+ ],
+ "Leave out the first payment": [
+  "Izlaid pirmo maksājumu",
+  "Пропусти первый платёж"
+ ],
+ "Pay on 10 January": [
+  "Maksāt 10. janvārī",
+  "Заплатить 10 января"
+ ],
+ "Payslips in Russian": [
+  "Algas lapiņas krievu valodā",
+  "Расчётные листы на русском"
+ ],
+ "None for the second person": [
+  "Otrajam cilvēkam nevajag",
+  "Второму человеку не нужно"
+ ],
+ "Take December 2026": [
+  "Ņem 2026. gada decembri",
+  "Возьми декабрь 2026"
+ ],
+ "Only for the first partner": [
+  "Tikai pirmajam partnerim",
+  "Только для первого партнёра"
+ ],
+ "Up to 31 December 2026": [
+  "Līdz 2026. gada 31. decembrim",
+  "По 31 декабря 2026"
+ ],
+ "Who owes the most?": [
+  "Kurš ir visvairāk parādā?",
+  "Кто должен больше всех?"
+ ],
+ "Take the first one out": [
+  "Izņem pirmo",
+  "Убери первого"
+ ],
+ "How many are not in order?": [
+  "Cik nav kārtībā?",
+  "Сколько не в порядке?"
+ ],
+ "Klade found no invoices and no account card with debit and credit in these files.": [
+  "Šajos failos Klade neatrada ne rēķinus, ne konta kartīti ar debetu un kredītu.",
+  "В этих файлах Klade не нашёл ни счетов, ни карточки счёта с дебетом и кредитом."
+ ],
+ "Rows in other currencies are left out.": [
+  "Rindas citās valūtās ir izlaistas.",
+  "Строки в других валютах пропущены."
+ ],
+ "The first day is after the last one.": [
+  "Pirmā diena ir pēc pēdējās.",
+  "Первый день позже последнего."
+ ],
+ "This is no number.": [
+  "Tas nav skaitlis.",
+  "Это не число."
+ ],
+ "Klade found no VAT number and no registration number here.": [
+  "Klade šeit neatrada ne PVN numuru, ne reģistrācijas numuru.",
+  "Klade не нашёл здесь ни номера НДС, ни регистрационного номера."
+ ],
+ "Going online is switched off.": [
+  "Tiešsaiste ir izslēgta.",
+  "Доступ в сеть выключен."
+ ],
+ "At least one row has to stay.": [
+  "Jāpaliek vismaz vienai rindai.",
+  "Должна остаться хотя бы одна строка."
+ ],
+ "This is no VAT number and no registration number.": [
+  "Tas nav ne PVN numurs, ne reģistrācijas numurs.",
+  "Это не номер НДС и не регистрационный номер."
+ ],
+ "There is no table in this file.": [
+  "Šajā failā nav tabulas.",
+  "В этом файле нет таблицы."
+ ],
+ "There are more than 2000 payments. Many banks take only 2000 in one file.": [
+  "Maksājumu ir vairāk nekā 2000. Daudzas bankas vienā failā pieņem tikai 2000.",
+  "Платежей больше 2000. Многие банки принимают в одном файле только 2000."
+ ],
+ "The day is more than 90 days ahead. Some banks do not take that.": [
+  "Līdz šai dienai ir vairāk nekā 90 dienu. Dažas bankas to nepieņem.",
+  "До этого дня больше 90 дней. Некоторые банки это не принимают."
+ ],
+ "Write the BIC of your own bank. Most banks in Latvia ask for it.": [
+  "Ierakstiet savas bankas BIC. Vairums banku Latvijā to prasa.",
+  "Впишите BIC своего банка. Большинство банков Латвии его требует."
+ ],
+ "Banks do not work on this day.": [
+  "Šajā dienā bankas nestrādā.",
+  "В этот день банки не работают."
+ ],
+ "Klade makes payslips for the first 400 people of a table.": [
+  "Klade sagatavo algas lapiņas pirmajiem 400 cilvēkiem tabulā.",
+  "Klade делает расчётные листы для первых 400 человек в таблице."
+ ],
+ "In the file: {t}": [
+  "Failā: {t}",
+  "В файле: {t}"
+ ],
+ "Text of all payments: {t}": [
+  "Visu maksājumu mērķis: {t}",
+  "Назначение всех платежей: {t}"
+ ],
+ "With a payslip: {t}": [
+  "Ar algas lapiņu: {t}",
+  "С расчётным листом: {t}"
+ ],
+ "With a statement: {t}": [
+  "Ar aktu: {t}",
+  "С актом: {t}"
+ ],
+ "Only: {t}": [
+  "Tikai: {t}",
+  "Только: {t}"
+ ],
+ "From {x}": [
+  "No {x}",
+  "С {x}"
+ ],
+ "To {x}": [
+  "Līdz {x}",
+  "По {x}"
+ ],
+ "VAT or reg. no.": [
+  "PVN vai reģ. numurs",
+  "Номер НДС или рег. №"
+ ],
  "A total does not add up": [
   "Summa nesakrīt",
   "Сумма не сходится"

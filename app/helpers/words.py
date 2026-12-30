@@ -81,3 +81,51 @@ DATES = {
     "lv": dict(sheet="Termiņi", date="Datums", name="Kas", repeats="Atkārtojas", monthly="Katru mēnesi, {day}. datumā", text="Teikums", file="Fails", page="Lappuse"),
     "ru": dict(sheet="Сроки", date="Дата", name="Что", repeats="Повтор", monthly="Каждый месяц, {day} числа", text="Предложение", file="Файл", page="Страница"),
 }
+
+PAY = {
+    "en": dict(sheet="Payments", rest="Not in the file", file="Payments", name="Receiver", iban="Account", amount="Amount, EUR", text="Details", state="Remark", total="Total", wage="Salary {month}", bill="Invoice {nr}", off="Left out by you",
+               no_iban="No account number", typo="The account number has a typing mistake", country="This country does not take part in SEPA", no_amount="No amount", zero="The amount is not above zero", no_name="No name of the receiver", no_text="No details of the payment",
+               bic="The BIC of the bank is not right", rounded="Rounded to whole cents", self="This is your own account", twice="The same payment stands here twice", shared="Several people have this account", bare="The details do not say what is paid"),
+    "lv": dict(sheet="Maksājumi", rest="Nav failā", file="Maksājumi", name="Saņēmējs", iban="Konts", amount="Summa, EUR", text="Maksājuma mērķis", state="Piezīme", total="Kopā", wage="Alga {month}", bill="Rēķins {nr}", off="Jūs to izņēmāt",
+               no_iban="Nav konta numura", typo="Konta numurā ir kļūda", country="Šī valsts nepiedalās SEPA", no_amount="Nav summas", zero="Summa nav lielāka par nulli", no_name="Nav saņēmēja vārda", no_text="Nav maksājuma mērķa",
+               bic="Bankas BIC kods nav pareizs", rounded="Noapaļots līdz centiem", self="Tas ir jūsu pašu konts", twice="Šis maksājums ir divreiz", shared="Šis konts ir vairākiem saņēmējiem", bare="Maksājuma mērķis nepasaka, par ko maksā"),
+    "ru": dict(sheet="Платежи", rest="Не в файле", file="Платежи", name="Получатель", iban="Счёт", amount="Сумма, EUR", text="Назначение", state="Примечание", total="Итого", wage="Зарплата {month}", bill="Счёт {nr}", off="Вы это убрали",
+               no_iban="Нет номера счёта", typo="В номере счёта ошибка", country="Эта страна не участвует в SEPA", no_amount="Нет суммы", zero="Сумма не больше нуля", no_name="Нет имени получателя", no_text="Нет назначения платежа",
+               bic="BIC банка неверный", rounded="Округлено до центов", self="Это ваш собственный счёт", twice="Этот платёж встречается дважды", shared="Этот счёт у нескольких получателей", bare="Назначение не говорит, за что платёж"),
+}
+
+SLIPS = {
+    "en": dict(title="Payslip", file="Payslips", one="Payslip", page="Page {n} of {all}", employer="Employer", employee="Employee", reg="Reg. no.", code="Personal code", row="Row {n}", earned="Earned", withheld="Withheld", firm="Paid by the employer on top", time="Hours worked",
+               agreed="Agreed pay", days="{a} of {b} working days", bonus="Bonus", gross="Gross pay", times="{n} h", of="{a} of {b}", deduct="Other deductions, advance", held="Withheld together", cost="Costs of the employer in total", paid="Paid out",
+               hours="Hours in total", overtime="Overtime hours", night="Night hours", holiday="Hours on public holidays", free="Not taxed with IIN this month: {a} EUR (minimum and reliefs)."),
+    "lv": dict(title="Darba samaksas aprēķins", file="Algas lapiņas", one="Algas lapiņa", page="{n}. lapa no {all}", employer="Darba devējs", employee="Darbinieks", reg="Reģ. Nr.", code="Personas kods", row="{n}. rinda", earned="Aprēķināts", withheld="Ieturēts", firm="Darba devējs maksā papildus",
+               time="Nostrādātais laiks", agreed="Nolīgtā alga", days="{a} no {b} darba dienām", bonus="Prēmija", gross="Bruto alga", times="{n} st.", of="{a} no {b}", deduct="Citi ieturējumi, avanss", held="Ieturēts kopā", cost="Darba devēja izmaksas kopā", paid="Izmaksai",
+               hours="Nostrādātās stundas kopā", overtime="Virsstundas", night="Nakts stundas", holiday="Stundas svētku dienās", free="Šajā mēnesī ar IIN neapliek: {a} EUR (minimums un atvieglojumi)."),
+    "ru": dict(title="Расчётный лист", file="Расчётные листы", one="Расчётный лист", page="Страница {n} из {all}", employer="Работодатель", employee="Работник", reg="Рег. №", code="Персональный код", row="Строка {n}", earned="Начислено", withheld="Удержано", firm="Работодатель платит сверх этого",
+               time="Отработанное время", agreed="Оклад по договору", days="{a} из {b} рабочих дней", bonus="Премия", gross="Зарплата брутто", times="{n} ч", of="{a} от {b}", deduct="Другие удержания, аванс", held="Удержано всего", cost="Расходы работодателя всего", paid="К выплате",
+               hours="Всего отработано часов", overtime="Сверхурочные часы", night="Ночные часы", holiday="Часы в праздничные дни", free="В этом месяце IIN не облагается: {a} EUR (минимум и льготы)."),
+}
+
+BALANCE = {
+    "en": dict(title="Reconciliation statement", file="Reconciliation statement", page="Page {n} of {all}", sheet="Balances", entries="Entries", partner="Partner", total="Total", period="Period", side_a="Company", side_b="Partner", reg="Reg. no.", us="our company",
+               lead="Both sides have compared their accounts for this period. According to our books:", date="Date", doc="Document", debit="Debit", credit="Credit", their_debit="Your debit", their_credit="Your credit", before="Opening balance {day}", turnover="Turnover of the period", after="Closing balance {day}",
+               owes="On {day} {a} owes {b} {x} ({words}).", even="On {day} neither side owes the other anything.", ask="Please sign and return one copy, or tell us where your books say something else.", sign="Name, signature, date"),
+    "lv": dict(title="Savstarpējo norēķinu salīdzināšanas akts", file="Salīdzināšanas akts", page="{n}. lapa no {all}", sheet="Atlikumi", entries="Ieraksti", partner="Partneris", total="Kopā", period="Periods", side_a="Uzņēmums", side_b="Partneris", reg="Reģ. Nr.", us="mūsu uzņēmums",
+               lead="Puses ir salīdzinājušas savstarpējos norēķinus par šo periodu. Pēc mūsu grāmatvedības datiem:", date="Datums", doc="Dokuments", debit="Debets", credit="Kredīts", their_debit="Jūsu debets", their_credit="Jūsu kredīts", before="Atlikums uz {day}", turnover="Perioda apgrozījums", after="Atlikums {day} dienas beigās",
+               owes="Uz {day} parāds ir {x} ({words}). Parādnieks: {a}. Saņēmējs: {b}.", even="Uz {day} savstarpēju parādu nav.", ask="Lūdzam parakstīt un nosūtīt atpakaļ vienu eksemplāru vai norādīt, kur jūsu dati atšķiras.", sign="Vārds, uzvārds, paraksts, datums"),
+    "ru": dict(title="Акт сверки взаимных расчётов", file="Акт сверки", page="Страница {n} из {all}", sheet="Остатки", entries="Записи", partner="Партнёр", total="Итого", period="Период", side_a="Компания", side_b="Партнёр", reg="Рег. №", us="наша компания",
+               lead="Стороны сверили взаимные расчёты за этот период. По данным нашего учёта:", date="Дата", doc="Документ", debit="Дебет", credit="Кредит", their_debit="Ваш дебет", their_credit="Ваш кредит", before="Остаток на {day}", turnover="Обороты за период", after="Остаток на конец дня {day}",
+               owes="На {day} долг составляет {x} ({words}). Должник: {a}. Получатель: {b}.", even="На {day} взаимной задолженности нет.", ask="Просим подписать и вернуть один экземпляр или указать, где ваши данные отличаются.", sign="Имя, фамилия, подпись, дата"),
+}
+
+PARTNERS = {
+    "en": dict(sheet="Partners", name="Name in your list", vat="VAT number", reg="Reg. no.", state="Result", remark="Remark", real="Name in the register", address="Address", is_good="In order", is_look="Look at it", is_bad="Not in order", is_open="Not checked",
+               typo="The number has a typing mistake", invalid="VAT number is not valid in VIES", ended="The company is closed {d}", insolvent="Insolvency proceedings since {d}", stopped="VID has stopped its business since {d}", unknown="Not in the company register", other_name="The register has another name: {x}",
+               offline="VIES did not answer", busy="VIES of this country is busy", refused="VIES cannot check this number", gap="A Latvian register did not answer"),
+    "lv": dict(sheet="Partneri", name="Nosaukums jūsu sarakstā", vat="PVN numurs", reg="Reģ. Nr.", state="Rezultāts", remark="Piezīme", real="Nosaukums reģistrā", address="Adrese", is_good="Kārtībā", is_look="Pārbaudiet", is_bad="Nav kārtībā", is_open="Nav pārbaudīts",
+               typo="Numurā ir kļūda", invalid="PVN numurs VIES sistēmā nav derīgs", ended="Uzņēmums ir slēgts {d}", insolvent="Maksātnespējas process kopš {d}", stopped="VID ir apturējis saimniecisko darbību kopš {d}", unknown="Nav Uzņēmumu reģistrā", other_name="Reģistrā ir cits nosaukums: {x}",
+               offline="VIES neatbildēja", busy="Šīs valsts VIES ir aizņemta", refused="VIES nevar pārbaudīt šo numuru", gap="Kāds Latvijas reģistrs neatbildēja"),
+    "ru": dict(sheet="Партнёры", name="Название в вашем списке", vat="Номер НДС", reg="Рег. №", state="Результат", remark="Примечание", real="Название в реестре", address="Адрес", is_good="В порядке", is_look="Проверьте", is_bad="Не в порядке", is_open="Не проверено",
+               typo="В номере ошибка", invalid="Номер НДС недействителен в VIES", ended="Компания закрыта {d}", insolvent="Процесс неплатёжеспособности с {d}", stopped="СГД приостановила деятельность с {d}", unknown="Нет в Регистре предприятий", other_name="В реестре другое название: {x}",
+               offline="VIES не ответил", busy="VIES этой страны перегружен", refused="VIES не может проверить этот номер", gap="Один из реестров Латвии не ответил"),
+}

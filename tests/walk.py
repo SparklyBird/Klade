@@ -382,6 +382,43 @@ class Walk(Hands):
         self.done(ms=1000)
         self.see("calc, nothing fits")
 
+    def at_pay(self):
+        self.helper("pay", "Payments.xlsx")
+        self.page.locator(".calc-side input").nth(0).fill("Harbour Ltd")
+        self.page.locator(".calc-side input").nth(1).fill("LV44HABA0551000000001")
+        self.key("Enter")
+        self.rest(1200)
+        self.see("pay, the file is ready")
+        self.click(".calc-result .seg label", 1)
+        self.see("pay, not in the file")
+        self.go("pay", "Sales.csv")
+        self.done(ms=1000)
+        self.see("pay, nothing fits")
+
+    def at_slips(self):
+        self.helper("slips", "Salaries 2027-01.xlsx")
+        self.click(".calc-more summary")
+        self.see("slips, all fields")
+        self.go("slips", "Sales.csv")
+        self.done(ms=1000)
+        self.see("slips, nothing fits")
+
+    def at_balance(self):
+        self.helper("balance", "Account card.xlsx")
+        self.go("balance", "Ledger.xlsx", "Statement.csv")
+        self.done(ms=1500)
+        self.page.locator(".ledger-loose summary").click()
+        self.see("balance, payments of nobody")
+
+    def at_partners(self):
+        self.helper("partners", "Partners.xlsx")
+        self.click(".ledger-partners .btn.primary")
+        self.page.wait_for_selector(".run-msg", state="detached", timeout=20_000)
+        self.rest(900)
+        self.see("partners, checked")
+        self.click(".ledger-partners > .seg label", 1)
+        self.see("partners, one kind")
+
     def at_next(self):
         self.helper("next", "Gada pārskats 2025.docx")
 

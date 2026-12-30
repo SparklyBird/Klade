@@ -57,7 +57,7 @@ const DEFAULT_OPTS = {
   formats: {},
 }
 
-const APART = ['invoices', 'paid', 'pages', 'match', 'receipts', 'accounts', 'names'] // several photos are several documents here
+const APART = ['balance', 'invoices', 'paid', 'pages', 'match', 'receipts', 'accounts', 'names'] // several photos are several documents here
 const DEFAULT_WISH = { request: '', task: '', language: 'English', output: 'docx' } // for the helpers
 const DEFAULT_SUIT = { kind: 'xlsx', paper: 'same', look: 'word', layout: 'one', live: true, text: '' }
 const KEPT = ['look', 'layout', 'live', 'text'] // of the last workbook, for the next time
@@ -517,7 +517,7 @@ export default function App() {
       setHome(false)
       setMode(next)
       // the others have something to ask first
-      if (['invoices', 'bank', 'pages', 'hide', 'back', 'dates', 'receipts', 'accounts', 'explain', 'contract', 'names', 'calc'].includes(next) || (next === 'mail' && engine.ready) || (next === 'paid' && chosen.length > 1) || (next === 'match' && chosen.length === 2) || (next === 'ask' && engine.ready) || (next === 'letters' && kinds.includes(true) && kinds.includes(false))) help(DEFAULT_WISH, next)
+      if (['invoices', 'bank', 'pages', 'hide', 'back', 'dates', 'receipts', 'accounts', 'explain', 'contract', 'names', 'calc', 'pay', 'slips', 'balance', 'partners'].includes(next) || (next === 'mail' && engine.ready) || (next === 'paid' && chosen.length > 1) || (next === 'match' && chosen.length === 2) || (next === 'ask' && engine.ready) || (next === 'letters' && kinds.includes(true) && kinds.includes(false))) help(DEFAULT_WISH, next)
       return
     }
     if (other) setOthers([other])

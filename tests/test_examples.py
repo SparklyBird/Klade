@@ -54,6 +54,15 @@ def test_the_salaries(client):  # noqa: F811
     assert (h["calc"], h["day"], h["count"]) == ("salary", "2027-01-01", 5) and {s["label"]: s["value"] for s in h["sums"]}["Net"] == 4763.23 and "Salaries January 2027.xlsx" in README
 
 
+def test_payday_and_who_owes_whom(client):  # noqa: F811
+    s = run(client, "pay", files("Payments January 2027.xlsx"))
+    assert s["helper"]["count"] == 3 and [r["name"] for r in s["helper"]["rows"] if r["why"]] == ["Mary Baker"] and "payment to Mary Baker stays out" in README
+    s = run(client, "slips", files("Salaries January 2027.xlsx"))
+    assert s["helper"]["count"] == 5 and s["result"]["filename"] == "Payslips 2027-01.pdf"
+    s = run(client, "balance", files("Account card.xlsx"))
+    assert {p["name"]: p["after"] for p in s["helper"]["partners"]} == {"Morning Ltd": 121, "Evening Ltd": -39.5, "Noon Ltd": 0} and "Morning Ltd owes 121.00, Evening Ltd has paid 39.50 too much" in README
+
+
 def test_paid_or_not(client):  # noqa: F811
     s = run(client, "paid", files("Invoice HT-77.docx", "Invoice HT-81.docx", "Bank statement.csv"))
     text = json.dumps(s["helper"]["rows"])

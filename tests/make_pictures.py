@@ -119,6 +119,24 @@ def of_calculate(w, page):
     return 870
 
 
+def of_payments(w, page):
+    w.helper("pay", "Payments January 2027.xlsx")
+    page.locator(".calc-side input").nth(0).fill("Blue Harbour Ltd")
+    page.locator(".calc-side input").nth(1).fill("LV44HABA0551000000001")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".slim-result", timeout=30_000)
+    page.wait_for_timeout(1200)
+    return 700
+
+
+def of_statements(w, page):
+    w.helper("balance", "Account card.xlsx")
+    page.locator(".calc-side input").first.fill("Blue Harbour Ltd")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(3000)
+    return 870
+
+
 def of_receipts(w, page):
     w.helper("receipts", "Receipts.pdf")
     page.wait_for_timeout(1000)

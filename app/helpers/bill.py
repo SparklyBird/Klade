@@ -23,12 +23,12 @@ from ..util import UserError, file_name, swap
 from .base import WORD, Desk, Made, line
 from .einvoice import UNITS, address, write as write_xml
 from .numerals import spoken
+from .payfile import BANKS, wrong_account
 from .talk import Do, Talk, found, named, rows_of
 
 PARTY = ("name", "reg", "vat", "street", "city", "post", "country", "bank", "bic", "iban", "email", "phone")
 RATES, MOST_ROWS = ("21", "12", "5", "0"), 200
 WHY = ("AE", "K", "G", "E", "Z")                # reverse charge, to another EU country, export, exempt, zero rate
-BANKS = {"HABA": ("Swedbank", "HABALV22"), "UNLA": ("SEB banka", "UNLALV2X"), "PARX": ("Citadele banka", "PARXLV22"), "RIKO": ("Luminor Bank", "RIKOLV2X"), "RTMB": ("Rietumu Banka", "RTMBLV2X"), "TREL": ("Valsts kase", "TRELLV22")}
 INK, SOFT, RULE = "1F2937", "5B6573", "C9CED4"
 
 SAY = {
@@ -150,9 +150,7 @@ def _wrong_reg(code: str) -> bool:
 
 
 def _wrong_iban(iban: str) -> bool:
-    if not re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", iban) or iban.startswith("LV") and len(iban) != 21:
-        return True
-    return int("".join(str(int(c, 36)) for c in iban[4:] + iban[:4])) % 97 != 1
+    return wrong_account(iban) == "typo"
 
 
 def _doubts(state: dict) -> list:

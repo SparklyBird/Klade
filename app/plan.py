@@ -39,8 +39,8 @@ JOBS = {
     "pdf": _job("turns a file into a PDF", ANY, ".pdf", r"\bpdf\b|пдф"),
     "summarize": _job("makes slides (PowerPoint) from a report", READS, ".pptx", r"\bslides?\b|presentation|power ?point|pptx|prezentācij|slaid|презентац|слайд"),
     "check": _job("looks for wrong totals and amounts in a report. For sentences that contradict each other say so in wish", ANY, ".docx", r"contradict|pretrun|противореч|(?:check|audit|find)[^.]{0,40}(?:mistake|error|total|sum)|(?:pārbaud|atrod)\w*[^.]{0,40}(?:kļūd|summ)|провер\w*[^.]{0,40}(?:ошиб|сумм)|найди ошибки", most=1),
-    "compare": _job("shows what changed between two files", ANY, ".xlsx", r"compar|differen\w+ between|salīdzin|atšķirīb|сравн|различи", 2, 2),
-    "match": _job("matches two lists row by row, by number and amount", ANY, ".xlsx", r"match[^.]{0,20}lists?|reconcil|saskaņo\w*[^.]{0,20}(?:sarakst|kontu)|сверк|сверь", 1, 2),
+    "compare": _job("shows what changed between two files", ANY, ".xlsx", r"compar|differen\w+ between|salīdzin(?!āšanas akt)|atšķirīb|сравн|различи", 2, 2),
+    "match": _job("matches two lists row by row, by number and amount", ANY, ".xlsx", r"match[^.]{0,20}lists?|reconcil(?!\w* statement)|saskaņo\w*[^.]{0,20}(?:sarakst|kontu)|(?<!акт )(?<!акты )(?<!акта )сверк|сверь", 1, 2),
     "pages": _job("joins, splits, turns, removes or reorders PDF pages. Say in wish what to do", {".pdf"} | set(config.PICTURES), ".pdf", r"(?:join|merge|combine|split|rotate|turn|remove|delete|reorder)[^.]{0,30}(?:pages?|pdfs?)|(?:apvieno|sadal|pagriez|izņem|izdzēs)\w*[^.]{0,30}(?:lap|pdf)|(?:объедин|раздел|поверн|удал)\w*[^.]{0,30}(?:страниц|pdf)"),
     "dates": _job("puts dates and deadlines into a calendar file", ANY, ".ics", r"calendar|deadlines?|\bdates\b|kalendār|termiņ|календар|сроки"),
     "contract": _job("explains a contract in plain words: costs, notice, unusual terms", ANY, ".docx", r"(?:read|explain|understand|unusual|plain)[^.]{0,40}contract|contract[^.]{0,40}(?:plain|explain|mean|unusual)|līgum\w*[^.]{0,40}(?:vienkārš|nozīm|paskaidro|izskaidro)|(?:izlasi|paskaidro|izskaidro)[^.]{0,30}līgum|договор\w*[^.]{0,40}(?:прост|объясн|значит)|(?:объясни|прочитай)[^.]{0,30}договор"),
@@ -53,6 +53,10 @@ JOBS = {
     "bill": _job("opens a new invoice the user writes to a customer. Buyer, goods and prices go into wish", set(), ".pdf", r"(?:make|write|create|issue)[^.]{0,15}(?:an? )?invoice (?:for|to)|(?:izraksti|uztaisi|sagatavo)\w*[^.]{0,15}rēķinu (?!tabul)|(?:выпиши|создай|сделай)[^.]{0,15}сч[её]т (?:для|на)", 0, 0),
     "calc": _job("calculates with the columns of a table: net salary and taxes, vacation and sick pay, VAT, late interest, exchange rates, depreciation, totals by group. What to calculate goes into wish", ANY, ".xlsx",
                  r"\bcalculat|\bcompute\b|payroll|(?:aprēķin|izrēķin|sarēķin)\w*|рассчита|посчита|вычисли", most=1),
+    "pay": _job("makes a payment file for the internet bank from a list of salaries or bills with account numbers", ANY, ".xml", r"payment files?|bank files?|\bsepa\b|pain\.001|maksājumu fail\w*|файл\w* платеж\w*|платёжн\w+ файл\w*", most=1),
+    "slips": _job("makes a payslip for each employee from a list of salaries or hours", ANY, ".pdf", r"pay ?slips?|algas? lapiņ\w*|расч[её]тн\w+ лист\w*", most=1),
+    "balance": _job("makes reconciliation statements: invoices, payments and the balance of each partner, to be signed", ANY | {".xml"}, ".pdf", r"reconciliation statements?|statements? of account|salīdzināšanas akt\w*|акт\w* сверки"),
+    "partners": _job("checks VAT numbers and companies of partners in the public registers", ANY, ".xlsx", r"\bvies\b|check[^.]{0,25}(?:partners?|vat (?:numbers?|no))|pārbaud\w*[^.]{0,25}(?:partner|pvn nu)|провер\w*[^.]{0,25}(?:партн[её]р|номер\w* ндс)"),
     "invoices": _job("puts invoices into one Excel table", ANY | {".xml"}, ".xlsx", r"invoices?[^.]{0,30}(?:table|list|excel)|(?:table|list)[^.]{0,20}invoices|rēķin\w*[^.]{0,30}(?:tabul|sarakst)|(?:tabul|sarakst)\w*[^.]{0,20}rēķin|счет\w*[^.]{0,30}таблиц|таблиц\w*[^.]{0,20}счет"),
     "receipts": _job("puts receipts and photos of receipts into a table of expenses", ANY, ".xlsx", r"receipts?|expenses?|\bček\w*|kvīt\w*|izdevumu tabul|\bчек\w*|расход"),
     "bank": _job("sorts the payments of a bank statement into categories", ANY | {".xml"}, ".xlsx", r"(?:sort|categor|kārto|šķiro|sakārto|рассорт|отсорт)[^.]{0,40}(?:payment|statement|maksājum|izrakst|платеж|выписк)|bank statement|konta izrakst|банковск\w+ выписк"),
@@ -61,7 +65,7 @@ JOBS = {
     "names": _job("gives files names that say what is in them, and sorts them into folders", READS | {".xml"} | ANY | MAIL, "", r"renam|(?:sort|name|organi[sz]e)[^.]{0,20}files|pārsauc|pārdēvē|(?:sakārto|nosauc)[^.]{0,20}failus|переимен|(?:рассортируй|назови)[^.]{0,20}файлы"),
     "mail": _job("sums an e-mail up and drafts an answer. What the answer should say goes into wish", MAIL, "", r"\breply\b|\banswer (?:this|the|to)|e-?mail|atbild\w*|e-?past|ответь|ответ на|письмо", most=1),
 }
-LAST = {"ask", "names", "mail", "dates", "bill"}               # nothing can follow, their result is no document
+LAST = {"ask", "names", "mail", "dates", "bill", "pay"}               # nothing can follow, their result is no document
 _THEN = re.compile(r"\s*(?:[,;.]\s*)?(?:\band then\b|\bafter that\b|\bthen\b|\bun (?:tad|pēc tam)\b|\bpēc tam\b|\btad\b|\bи (?:потом|затем)\b|\bпотом\b|\bзатем\b)\s*|\s*;\s*|\s*[,.]\s+(?=[^\W\d_])|\s+(?:and|un|и)\s+", re.I)
 _CLASH = re.compile(r"contradict|pretrun|противореч", re.I)
 _BUT = re.compile(r"\bbut\b|except|without|\bonly\b|\bnot\b|leave|keep|with (?:a|the)|\bbet\b|izņemot|\bbez\b|\btikai\b|atstāj|кроме|только|\bбез\b|\bно\b|оставь|\d", re.I)
@@ -88,7 +92,7 @@ def step(job: str, wish: str = "", language: str = "", kind: str = "") -> dict:
 def by_words(text: str, exts: list) -> list:
     """The steps of a short, clear wish, or an empty list when that is not sure"""
     text = line(text, 600)
-    if re.match(JOBS["write"].words, text, re.I) and not any(re.search(JOBS[k].words, text, re.I) for k in ("explain", "bill", "mail", "form")):
+    if re.match(JOBS["write"].words, text, re.I) and not any(re.search(JOBS[k].words, text, re.I) for k in ("explain", "bill", "mail", "form", "pay", "slips", "balance")):
         kind = "pptx" if re.search(JOBS["summarize"].words, text, re.I) else "xlsx" if re.search(r"\bexcel\b", text, re.I) else "pdf" if re.search(r"\bpdf\b", text, re.I) else "docx"
         return [step("write", text, kind=kind)] if len(exts) < 2 else []
     if exts and text.endswith("?") and not any(re.search(JOBS[k].words, text, re.I) for k in ("explain", "compare", "paid")):

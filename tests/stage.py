@@ -13,6 +13,7 @@ import uvicorn  # noqa: E402
 from actor import Actor  # noqa: E402
 
 from app import attach, config, jobs, ocr, server  # noqa: E402
+from app.helpers import registers  # noqa: E402
 from app.llm import LLMError  # noqa: E402
 from app.models import ProviderConfig  # noqa: E402
 from app.util import UserError  # noqa: E402
@@ -39,6 +40,10 @@ def alone():
     attach.clipboard_paths = lambda: []
     ocr.download = offline
     server.list_models = nobody
+    known = {"40003999003": "SIA MORNING", "40003999018": "SIA EVENING"}         # the public registers are played too
+    registers.online = lambda: True
+    registers.vies = lambda vat: {"valid": True, "name": known.get(vat[2:], ""), "address": "", "why": ""}
+    registers.company = lambda code: {"known": code in known, "name": known.get(code, ""), "address": "R\u012bga, Ostas iela 1", "ended": "", "insolvent": "2026-05-04" if code == "40003999018" else "", "stopped": "", "gaps": []}
 
 if __name__ == "__main__":
     port, mood, pause = int(sys.argv[1]), (sys.argv[2:3] or ["good"])[0], float((sys.argv[3:4] or ["0"])[0])

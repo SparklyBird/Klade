@@ -12,11 +12,11 @@ const GROUPS = [
 const VALUE = 'value' // the choice "one value for all rows"
 
 /** 7.5 as people write it: 7,5 in Latvian and Russian. Both can be typed. */
-const typed = (v) => (language() === 'en' ? String(v) : String(v).replace('.', ','))
+export const typed = (v) => (language() === 'en' ? String(v) : String(v).replace('.', ','))
 const place = (url) => url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]
 
 /** A value that is sent when its field is left, so that typing is never disturbed. */
-function Value({ value, onSave, kind, focus, ...rest }) {
+export function Value({ value, onSave, kind, focus, ...rest }) {
   const [draft, setDraft] = useState(null)
   const box = useRef(null)
   useEffect(() => setDraft(null), [value])
@@ -52,7 +52,7 @@ function Value({ value, onSave, kind, focus, ...rest }) {
 }
 
 /** Where a part of the calculation comes from: a column, one value for all rows, or the usual rate */
-function Part({ f, view, send, busy }) {
+export function Part({ f, view, send, busy }) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const missing = view.missing.includes(f.id)
@@ -112,7 +112,7 @@ function Part({ f, view, send, busy }) {
   )
 }
 
-function Rates({ view, send, busy }) {
+export function Rates({ view, send, busy }) {
   const shown = (r) => (r.unit === '%' ? '%' : r.unit === 'EUR' ? 'EUR' : '')
   return (
     <section className="calc-box" data-wide={view.rates.length > 3 || undefined}>

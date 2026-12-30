@@ -101,5 +101,5 @@ def test_every_job_says_what_it_does():
     """The card beside a job of the first page, see frontend/src/JobCard.jsx"""
     source = lambda name: (ROOT / "frontend" / "src" / name).read_text("utf-8")
     cards, jobs = re.findall(r"^  (\w+): \[", source("JobCard.jsx"), re.M), re.findall(r"\{ id: '(\w+)'", source("Start.jsx"))
-    assert sorted(cards) == sorted(jobs) and len(jobs) == 28
+    assert sorted(cards) == sorted(jobs) and len(jobs) == 32
     assert f"**{len(jobs)} jobs in one window.**" in (ROOT / "README.md").read_text("utf-8")

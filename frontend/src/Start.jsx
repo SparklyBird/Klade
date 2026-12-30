@@ -220,6 +220,52 @@ ART.calc = (
     <path d="M46 28h14M46 32h14" stroke="#17785a" strokeWidth="2" />
   </>
 )
+ART.pay = (
+  <>
+    <rect width="64" height="40" fill="#fff" />
+    <path d="M9 14 22 6l13 8z" fill="#17785a" />
+    {[11, 18, 25, 31].map((x) => (
+      <path key={x} d={`M${x} 16h3v11h-3z`} fill="#17785a" />
+    ))}
+    <path d="M8 29h28v3H8z" fill="#17785a" />
+    <path d="M58 20H43m5-5-5 5 5 5" fill="none" stroke="#123f29" strokeWidth="2.500" />
+  </>
+)
+ART.slips = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    <path d="M22 3h28v32H22z" fill="#f3f2ee" />
+    <path d="M14 6h28v32H14z" fill="#fff" />
+    <circle cx="21" cy="14" r="3.500" fill="#17785a" />
+    {bar(28, 12, 10, '#14202b', 3)}
+    {[21, 25, 29].flatMap((y) => [bar(18, y, 9, '#83827d'), bar(32, y, 6, '#83827d')])}
+    {bar(28, 33, 10, '#17785a', 3)}
+  </>
+)
+ART.balance = (
+  <>
+    <rect width="64" height="40" fill="#fff" />
+    <path d="M32 7v26M22 34h20" stroke="#14202b" strokeWidth="2" />
+    <path d="M12 12h40" stroke="#14202b" strokeWidth="2" />
+    <path d="M5 23 12 12l7 11z" fill="none" stroke="#83827d" />
+    <path d="M45 23l7-11 7 11z" fill="none" stroke="#83827d" />
+    <path d="M4 23h16a8 5 0 0 1-16 0z" fill="#17785a" />
+    <path d="M44 23h16a8 5 0 0 1-16 0z" fill="#17785a" />
+  </>
+)
+ART.partners = (
+  <>
+    <rect width="64" height="40" fill="#fff" />
+    {[8, 18, 28].map((y, i) => (
+      <g key={y}>
+        {bar(6, y + 1, [20, 15, 18][i], '#83827d')}
+        {bar(34, y + 1, 12, '#c3c2bd')}
+        <circle cx="55" cy={y + 2} r="4" fill={i === 1 ? '#c4372b' : '#17785a'} />
+      </g>
+    ))}
+    <path d="m53 10 1.500 1.500L57 8.500M53 30l1.500 1.500 2.500-3M53.500 18.500l3 3m0-3-3 3" fill="none" stroke="#fff" strokeWidth="1.300" />
+  </>
+)
 ART.bill = (
   <>
     <rect width="64" height="40" fill="#dddcd8" />
@@ -348,6 +394,7 @@ const GROUPS = [
       { id: 'ask', name: 'Ask questions', text: 'Answers with the sentence and the page. Uses AI.', exts: SOURCE_EXTS, many: ['Ask questions', 'About all files together. Uses AI.'] },
       { id: 'dates', name: 'Dates and deadlines', text: 'From contracts and letters into your calendar.', exts: CONVERT_EXTS, many: ['Dates and deadlines', 'From all files into one calendar.'] },
       { id: 'match', name: 'Match two lists', text: 'What is missing in one of them, and which amounts differ.', exts: CONVERT_EXTS, many: ['Match two lists', 'Row by row, by number and amount.'], files: true, most: 2 },
+      { id: 'partners', name: 'Check partners', text: 'VAT numbers and companies, against the public registers.', exts: CONVERT_EXTS, many: ['Check partners', 'The numbers from all files in one list.'], files: true },
       { id: 'explain', name: 'Explain the numbers', text: 'Why the profit changed, and a draft of the management report.', exts: CONVERT_EXTS, files: true },
       { id: 'contract', name: 'Read a contract', text: 'Costs, notice periods and unusual terms in plain words.', exts: CONVERT_EXTS, many: ['Read a contract', 'The contract and its annexes together.'] },
     ],
@@ -374,6 +421,9 @@ const GROUPS = [
       { id: 'bank', name: 'Sort a bank statement', text: 'Payments by category, with the sums of each month.', exts: [...CONVERT_EXTS, '.xml'], many: ['Sort bank statements', 'All payments in one Excel file.'], files: true },
       { id: 'paid', name: 'Paid or not', text: 'Your invoices against the bank statement.', exts: [...CONVERT_EXTS, '.xml'], many: ['Paid or not', 'The invoices against the bank statement.'], files: true },
       { id: 'calc', name: 'Calculate', text: 'Salaries, VAT, late interest and more, from the columns of a table.', exts: CONVERT_EXTS, files: true },
+      { id: 'pay', name: 'Payment file', text: 'Salaries or bills in one file for the internet bank.', exts: CONVERT_EXTS, files: true },
+      { id: 'slips', name: 'Payslips', text: 'One page for each employee, from a list of salaries.', exts: CONVERT_EXTS, files: true },
+      { id: 'balance', name: 'Reconciliation statements', text: 'Invoices, payments and the balance of every partner, ready to sign.', exts: [...CONVERT_EXTS, '.xml'], many: ['Reconciliation statements', 'From invoices and the bank statement.'], files: true },
       { id: 'accounts', name: 'Accounts', text: 'Debit and credit for invoices and payments.', exts: [...CONVERT_EXTS, '.xml'], many: ['Accounts', 'Debit and credit for all of them.'], files: true },
       { id: 'hide', name: 'Hide private data', text: 'Names, codes and accounts, before you share a file.', exts: ['.docx', '.pdf', '.txt', '.md'] },
       { id: 'back', name: 'Names back', text: 'Puts hidden names back, after an AI worked on the file.', exts: ['.docx', '.txt', '.md'] },
@@ -393,7 +443,7 @@ const suited = (files) => {
   const kinds = files.map((f) => (told.get(f) || {}).kind).filter(Boolean)
   if (!kinds.length || kinds.length < files.length) return []
   if (files.length === 1) return kinds[0] === 'invoice' && BOOK_EXTS.includes(extOf(files[0].name)) ? ['calc', ...SUITS.invoice] : SUITS[kinds[0]] || []
-  if (kinds.includes('statement') && kinds.some((k) => k === 'invoice' || k === 'table')) return ['paid', 'accounts']
+  if (kinds.includes('statement') && kinds.some((k) => k === 'invoice' || k === 'table')) return ['paid', 'accounts', 'balance']
   if (files.length === 2 && kinds.every((k) => k === 'table')) return ['match']
   if (kinds.every((k) => k === 'report')) return files.length === 2 ? ['compare'] : ['check']
   if (kinds.every((k) => k === kinds[0])) return { invoice: ['invoices', 'accounts'], statement: ['bank', 'accounts'], contract: ['contract', 'dates'], scan: ['receipts', 'pages'] }[kinds[0]] || []

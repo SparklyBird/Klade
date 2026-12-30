@@ -44,6 +44,12 @@ def test_short_wishes_need_no_model(text, exts, jobs):
     assert [s["job"] + (f":{s['language']}" if s["language"] else "") for s in plan.by_words(text, exts)] == jobs
 
 
+@pytest.mark.parametrize("text, job", [("Make payslips", "slips"), ("sagatavo algas lapiņas", "slips"), ("сделай расчётные листы", "slips"), ("make a payment file", "pay"), ("uztaisi maksājumu failu", "pay"), ("сделай файл платежей", "pay"), ("make reconciliation statements", "balance"),
+                                       ("Sagatavo salīdzināšanas aktus", "balance"), ("сделай акт сверки", "balance"), ("check the VAT numbers", "partners"), ("pārbaudi partnerus", "partners"), ("проверь партнёров", "partners"), ("reconcile the lists", "match"), ("сверка списков", "match"), ("check for mistakes", "check")])
+def test_wishes_of_an_accountant(text, job):
+    assert [s["job"] for s in plan.by_words(text, [".xlsx"])] == [job]
+
+
 def test_a_check_is_told_to_read_the_text():
     assert [s["wish"] for s in plan.by_words("find mistakes", [".docx"]) + plan.by_words("найди противоречия", [".docx"])] == ["", "найди противоречия"]
 

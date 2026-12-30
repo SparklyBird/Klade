@@ -151,6 +151,8 @@ def main():
                                             "In July we recommend to come in the morning, because in the afternoon it is ofen full.").save("Letter with typing mistakes.docx")
     samples.receipts(FOLDER / "Receipts.pdf", RECEIPTS)
     (FOLDER / "Salaries January 2027.xlsx").write_bytes(tabular.workbook(tabular.PAYROLL, "Salaries"))
+    (FOLDER / "Payments January 2027.xlsx").write_bytes(tabular.workbook(tabular.PAYMENTS, "Payments"))
+    (FOLDER / "Account card.xlsx").write_bytes(tabular.workbook(tabular.CARD, "Customers"))
     door_sensor(FOLDER / "Door sensor.pdf", words_first=True)
     (FOLDER / "E-mail from a customer.eml").write_bytes(MAIL.encode())
     form = File("Application for support")

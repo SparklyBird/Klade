@@ -263,7 +263,7 @@ def office(r: Report, desk: Desk, folder: Path):
              ("check with comments", lambda: desk.run("check", S), [""]), ("comparison", lambda: desk.run("compare", "Report draft.docx", "Report.docx"), [""]), ("corrections", lambda: desk.run("proof", "Mistakes.docx", task="proof"), ["", "clean"]),
              ("translation", lambda: desk.run("proof", "Report.docx", task="translate", language="Latvian"), [""]), ("hidden names", lambda: desk.run("hide", "Contract.docx"), [""]), ("next year", lambda: desk.run("next", S), [""]),
              ("letters", lambda: desk.run("letters", "Letter.docx", "Customers.csv"), [""]), ("invoice table", lambda: desk.run("invoices", "Invoice 1.docx", "Invoice 2.docx", "Invoice.xml"), [""]), ("bank", lambda: desk.run("bank", "Statement.csv"), [""]),
-             ("paid", lambda: desk.run("paid", "Ledger.xlsx", "Statement.csv"), [""]), ("two lists", lambda: desk.run("match", "Ledger.xlsx", "Supplier.csv"), [""]), ("salaries", lambda: desk.run("calc", "Salaries 2027-01.xlsx"), [""]), ("dates", lambda: desk.run("dates", "Contract.docx"), []),
+             ("paid", lambda: desk.run("paid", "Ledger.xlsx", "Statement.csv"), [""]), ("two lists", lambda: desk.run("match", "Ledger.xlsx", "Supplier.csv"), [""]), ("salaries", lambda: desk.run("calc", "Salaries 2027-01.xlsx"), [""]), ("payslips", lambda: desk.run("slips", "Salaries 2027-01.xlsx"), ["word", "xlsx"]), ("statements", lambda: desk.run("balance", "Account card.xlsx"), ["word", "xlsx"]), ("partners", lambda: desk.run("partners", "Partners.xlsx"), [""]), ("dates", lambda: desk.run("dates", "Contract.docx"), []),
              ("receipts", lambda: desk.run("receipts", "Receipts.pdf", "Receipt.pdf"), [""]), ("accounts", lambda: desk.run("accounts", "Statement.csv", "Invoice 1.docx"), [""]), ("explained numbers", lambda: desk.run("explain", S), ["", "xlsx"]),
              ("a contract in plain words", lambda: desk.run("contract", "Rent contract.docx"), [""]), ("a form", lambda: desk.run("form", "Form.docx", "About us.docx"), [""]), ("a new file", lambda: desk.run("write", request="Apple pie", output="docx"), [""])]
     for name, make, kinds in jobs_:
@@ -605,9 +605,13 @@ def official(r: Report):
     import io
 
     from app.calc import rates
+    from app.helpers import registers
     with contextlib.redirect_stdout(io.StringIO()) as said:
         bad = rates.look()
     r.expect(not bad, "the official sources say the same as Klade", said.getvalue(), soft=True)
+    with contextlib.redirect_stdout(io.StringIO()) as said:
+        bad = registers.look()
+    r.expect(not bad, "VIES and the Latvian registers answer", said.getvalue(), soft=True)
 
 
 def main():
