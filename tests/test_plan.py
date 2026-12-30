@@ -39,9 +39,29 @@ def files(tmp_path_factory):
     ("aprēķini PVN un uztaisi PDF", [".xlsx"], ["calc", "pdf"]),
     ("рассчитай отпускные", [".xlsx"], ["calc"]),
     ("calculate the salaries with two dependants for everybody", [".xlsx"], []),
+    ("turn this PDF into Word", [".pdf"], ["word"]),
+    ("Pārveido PDF par Word", [".pdf"], ["word"]),
+    ("turn the scan into Word, then translate it into English", [".pdf"], ["word", "translate:English"]),
+    ("hide the names, then turn it into a PDF", [".docx"], ["hide", "pdf"]),
+    ("rotate the pages", [".pdf"], ["pages"]),
+    ("Sum it up", [".pdf"], ["digest"]),
+    ("write a summary of this report", [".docx"], ["digest"]),
+    ("write a summary of my holiday", [], ["write"]),
+    ("kopsavilkums latviešu valodā", [".pdf"], ["digest:Latvian"]),
+    ("Uzraksti sapulces protokolu", [".txt"], ["minutes"]),
+    ("write the minutes of the meeting from these notes", [".txt"], ["minutes"]),
+    ("Jūras iela 1, Rīga -> Brīvības iela 5, Rīga", [".docx", ".xlsx"], ["swap"]),
+    ("Nomaini „Zilais vilnis” uz „Baltais vilnis”", [".docx"], ["swap"]),
+    ('change "A" to "B" and then make a PDF', [".docx"], []),            # two jobs, this needs the model
+    ("A -> B and then make a PDF", [".docx"], []),
 ])
 def test_short_wishes_need_no_model(text, exts, jobs):
     assert [s["job"] + (f":{s['language']}" if s["language"] else "") for s in plan.by_words(text, exts)] == jobs
+
+
+def test_a_change_brings_its_words_along():
+    assert plan.by_words("Nomaini 2025 -> 2026; Jūras iela 1 -> Brīvības iela 5", [".docx"])[0]["wish"] == "2025 -> 2026; Jūras iela 1 -> Brīvības iela 5"
+    assert plan.problem([plan.step("swap"), plan.step("pdf")], [".docx", ".docx"]) == "This works with one file at a time." and plan.problem([plan.step("swap"), plan.step("pdf")], [".docx"]) == ""
 
 
 @pytest.mark.parametrize("text, job", [("Make payslips", "slips"), ("sagatavo algas lapiņas", "slips"), ("сделай расчётные листы", "slips"), ("make a payment file", "pay"), ("uztaisi maksājumu failu", "pay"), ("сделай файл платежей", "pay"), ("make reconciliation statements", "balance"),

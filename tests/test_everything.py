@@ -30,12 +30,12 @@ from app.server import app
 FIRST, ALL = int(os.getenv("KLADE_FIRST", "0")), bool(os.getenv("KLADE_ALL"))
 JOBS = [("summarize", {}), ("convert", {"output": "xlsx"}), ("convert", {"output": "pdf", "sheet": {"paper": "own", "look": "slate"}}), ("check", {}), ("restyle", {}), ("compare", {}), ("ask", {}), ("invoices", {}), ("bank", {}), ("paid", {}), ("letters", {}),
         ("proof", {"task": "proof"}), ("proof", {"task": "translate", "language": "Latvian"}), ("write", {}), ("next", {}), ("hide", {}), ("back", {}), ("pages", {}), ("dates", {}), ("match", {}), ("calc", {}), ("pay", {}), ("slips", {}), ("balance", {}), ("partners", {}),
-        ("receipts", {}), ("accounts", {}), ("explain", {}), ("contract", {}), ("form", {}), ("names", {}), ("mail", {})]
-MATES = {"compare": ["Report.docx"], "paid": ["Statement.csv"], "letters": ["Customers.csv"], "match": ["Ledger.xlsx"], "form": ["About us.docx"]}
-AI = {"summarize", "ask", "invoices", "bank", "paid", "proof", "write", "hide", "dates", "receipts", "accounts", "explain", "contract", "form", "names", "mail"}
+        ("receipts", {}), ("accounts", {}), ("explain", {}), ("contract", {}), ("form", {}), ("names", {}), ("mail", {}), ("word", {}), ("swap", {}), ("digest", {}), ("minutes", {})]
+MATES = {"compare": ["Report.docx"], "paid": ["Statement.csv"], "letters": ["Customers.csv"], "match": ["Ledger.xlsx"], "form": ["About us.docx"], "swap": ["Address.xlsx"]}
+AI = {"summarize", "ask", "invoices", "bank", "paid", "proof", "write", "hide", "dates", "receipts", "accounts", "explain", "contract", "form", "names", "mail", "digest", "minutes"}
 BEST = {"summarize": "Report.docx", "convert": "Gada pārskats 2025.docx", "check": "Gada pārskats 2025.docx", "compare": "Report draft.docx", "ask": "Contract.docx", "invoices": "Invoice 1.docx", "bank": "Statement.csv", "paid": "Ledger.xlsx", "letters": "Letter.docx", "proof": "Mistakes.docx",
         "next": "Gada pārskats 2025.docx", "hide": "Contract.docx", "pages": "Report.pdf", "dates": "Contract.docx", "match": "Supplier.csv", "calc": "Salaries 2027-01.xlsx", "pay": "Payments.xlsx", "slips": "Salaries 2027-01.xlsx", "balance": "Account card.xlsx", "partners": "Partners.xlsx",
-        "receipts": "Receipts.pdf", "accounts": "Statement.csv", "explain": "Gada pārskats 2025.docx", "contract": "Rent contract.docx", "form": "Form.docx", "names": "Invoice 1.docx", "mail": "Mail.eml"}
+        "receipts": "Receipts.pdf", "accounts": "Statement.csv", "explain": "Gada pārskats 2025.docx", "contract": "Rent contract.docx", "form": "Form.docx", "names": "Invoice 1.docx", "mail": "Mail.eml", "word": "Report.pdf", "swap": "Address 2025.docx", "digest": "Report.pdf", "minutes": "Meeting.txt"}
 
 
 @pytest.fixture(scope="session")
@@ -72,7 +72,7 @@ def send(client, mode: str, more: dict, path, files, n: int = 0):
     parts = ([("source", (path.name, path.read_bytes()))] if path is not None else []) + [("others", (x, files["good"][x].read_bytes())) for x in MATES.get(mode, [])]
     if mode == "restyle":
         parts.append(("style", ("Deck.pptx", files["good"]["Deck.pptx"].read_bytes())))
-    helper = {"request": "What was signed?" if mode == "ask" else "How to make an apple pie", "output": ["docx", "pdf", "xlsx", "pptx"][n % 4], "window": ["en", "lv", "ru"][n % 3], **{k: v for k, v in more.items() if k in ("task", "language")}}
+    helper = {"request": "What was signed?" if mode == "ask" else "Jūras iela 1 -> Brīvības iela 25; 2025 -> 2026; harbour -> marina" if mode == "swap" else "How to make an apple pie", "output": ["docx", "pdf", "xlsx", "pptx"][n % 4], "window": ["en", "lv", "ru"][n % 3], **{k: v for k, v in more.items() if k in ("task", "language")}}
     return client.post("/api/jobs", data={"options": json.dumps({"mode": mode, "helper": helper, **{k: v for k, v in more.items() if k in ("output", "sheet")}})}, files=parts or None)
 
 

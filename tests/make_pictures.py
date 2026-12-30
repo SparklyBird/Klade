@@ -2,12 +2,15 @@
 
     python tests/make_pictures.py            all
     python tests/make_pictures.py check      one
+
+The scan needs the language files of the text recognition, KLADE_TESSDATA is their folder.
 """
 import datetime
 import io
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -32,6 +35,8 @@ def main(only: set):
     home = Path(tempfile.mkdtemp(prefix="klade_pictures_"))
     today = datetime.date.today().isoformat()                   # as if the official sources had answered this morning
     (home / "rates.json").write_text(json.dumps({"at": today, "failed": [], "found": {n: {"at": today, "rates": {k: rates.built_in()["rates"][k]["values"] for k in keys}} for n, (_, keys) in rates.SOURCES.items()}}))
+    if os.getenv("KLADE_TESSDATA"):                             # to read the scan
+        shutil.copytree(os.environ["KLADE_TESSDATA"], home / "tessdata")
     p = walk.server(port, home=str(home))
     try:
         with sync_playwright() as play:
@@ -147,6 +152,17 @@ def of_explain(w, page):
     w.helper("explain", "Annual report 2025.docx")
     page.wait_for_timeout(1000)
     return 860
+
+
+def of_word(w, page):
+    w.go("word", "Price list - scan.pdf")
+    w.done(ms=2500)
+    return 700
+
+
+def of_minutes(w, page):
+    w.helper("minutes", "Notes of a meeting.txt")
+    page.wait_for_timeout(1500)
 
 
 def of_say(w, page):

@@ -7,7 +7,9 @@ from pathlib import Path
 
 from . import config
 from .convert.suit import EXTS as CONVERT
+from .helpers import open_files
 from .helpers.base import WORD, line, many, obj
+from .helpers.swap import pairs_in
 
 DOC, BOOK, TEXT, MAIL = {".docx"}, {".xlsx", ".xlsm", ".csv"}, {".txt", ".md"}, {".eml", ".msg"}
 ANY, READS = set(CONVERT) | set(config.PICTURES), set(config.SOURCE_EXTS) | set(config.PICTURES)
@@ -37,11 +39,15 @@ JOBS = {
     "proof": _job("corrects spelling and grammar of a Word file", DOC, ".docx", r"proofread|spelling|grammar|typos|(?:correct|fix)\w*[^.]{0,20}(?:mistake|error|text|letter)|(?:izlabo|labo|salabo)\w*[^.]{0,20}(?:kļūd|tekst|vēstul)|(?:исправь|поправь)\w*[^.]{0,20}(?:ошиб|текст|письм)|pareizrakst|gramatik|drukas kļūd|орфограф|грамматик|опечат", most=1),
     "excel": _job("turns a document into an Excel workbook", ANY - BOOK, ".xlsx", r"\bexcel\b|\bxlsx?\b|эксель"),
     "pdf": _job("turns a file into a PDF", ANY, ".pdf", r"\bpdf\b|пдф"),
+    "word": _job("turns a PDF, a scan or a photo into a Word file that can be changed", {".pdf"} | set(config.PICTURES), ".docx", r"(?:\binto|\bto|\bas) (?:an? )?(?:editable )?(?:word|docx)\b|(?:\buz|\bpar) (?:rediģējam\w+ )?(?:word|docx)|\bв (?:редактируем\w+ )?(?:word|docx|ворд)"),
+    "digest": _job("sums a long file up on one page, with the numbers of the pages", READS, ".docx", r"\bsummar(?:y|i[sz]e)|\bsum\b[^.]{0,30}\bup\b|(?:main|key|most important) (?:points|things)|\btl;?dr\b|kopsavilk\w*|apkopo\w*|(?:galven\w+|svarīgāk\w+) (?:punkt|domas|lietas)|резюм\w+|кратк\w+ (?:содержан|излож)\w*|суммируй|главн\w+ (?:мысл|пункт)\w*"),
+    "minutes": _job("writes the minutes of a meeting from rough notes: topics, decisions, tasks", READS, ".docx", r"\bminutes\b[^.]{0,30}(?:meeting|notes)|(?:meeting|notes)[^.]{0,30}\bminutes\b|\bprotokol\w*|\bпротокол\w*"),
+    "swap": _job("changes the same words in all files: a new address, name or year. Write into wish what becomes what, one per line: old words -> new words", set(open_files.EXTS), "same"),
     "summarize": _job("makes slides (PowerPoint) from a report", READS, ".pptx", r"\bslides?\b|presentation|power ?point|pptx|prezentācij|slaid|презентац|слайд"),
     "check": _job("looks for wrong totals and amounts in a report. For sentences that contradict each other say so in wish", ANY, ".docx", r"contradict|pretrun|противореч|(?:check|audit|find)[^.]{0,40}(?:mistake|error|total|sum)|(?:pārbaud|atrod)\w*[^.]{0,40}(?:kļūd|summ)|провер\w*[^.]{0,40}(?:ошиб|сумм)|найди ошибки", most=1),
     "compare": _job("shows what changed between two files", ANY, ".xlsx", r"compar|differen\w+ between|salīdzin(?!āšanas akt)|atšķirīb|сравн|различи", 2, 2),
     "match": _job("matches two lists row by row, by number and amount", ANY, ".xlsx", r"match[^.]{0,20}lists?|reconcil(?!\w* statement)|saskaņo\w*[^.]{0,20}(?:sarakst|kontu)|(?<!акт )(?<!акты )(?<!акта )сверк|сверь", 1, 2),
-    "pages": _job("joins, splits, turns, removes or reorders PDF pages. Say in wish what to do", {".pdf"} | set(config.PICTURES), ".pdf", r"(?:join|merge|combine|split|rotate|turn|remove|delete|reorder)[^.]{0,30}(?:pages?|pdfs?)|(?:apvieno|sadal|pagriez|izņem|izdzēs)\w*[^.]{0,30}(?:lap|pdf)|(?:объедин|раздел|поверн|удал)\w*[^.]{0,30}(?:страниц|pdf)"),
+    "pages": _job("joins, splits, turns, removes or reorders PDF pages. Say in wish what to do", {".pdf"} | set(config.PICTURES), ".pdf", r"(?:join|merge|combine|split|rotate|turn(?![^.]{0,40}\binto\b)|remove|delete|reorder)[^.]{0,30}(?:pages?|pdfs?)|(?:apvieno|sadal|pagriez|izņem|izdzēs)\w*[^.]{0,30}(?:lap|pdf)|(?:объедин|раздел|поверн|удал)\w*[^.]{0,30}(?:страниц|pdf)"),
     "dates": _job("puts dates and deadlines into a calendar file", ANY, ".ics", r"calendar|deadlines?|\bdates\b|kalendār|termiņ|календар|сроки"),
     "contract": _job("explains a contract in plain words: costs, notice, unusual terms", ANY, ".docx", r"(?:read|explain|understand|unusual|plain)[^.]{0,40}contract|contract[^.]{0,40}(?:plain|explain|mean|unusual)|līgum\w*[^.]{0,40}(?:vienkārš|nozīm|paskaidro|izskaidro)|(?:izlasi|paskaidro|izskaidro)[^.]{0,30}līgum|договор\w*[^.]{0,40}(?:прост|объясн|значит)|(?:объясни|прочитай)[^.]{0,30}договор"),
     "explain": _job("explains why the profit changed and drafts the management report of an annual report", ANY, ".docx", r"management report|vadības ziņojum|отч[её]т руководства|(?:why|kāpēc|почему)[^.]{0,60}(?:profit|result|sales|peļņ|rezultāt|apgrozījum|прибыл|выручк)|explain[^.]{0,20}numbers|(?:paskaidro|izskaidro)[^.]{0,20}skaitļ|объясни[^.]{0,20}(?:цифр|числ)", most=1),
@@ -65,6 +71,7 @@ JOBS = {
     "names": _job("gives files names that say what is in them, and sorts them into folders", READS | {".xml"} | ANY | MAIL, "", r"renam|(?:sort|name|organi[sz]e)[^.]{0,20}files|pārsauc|pārdēvē|(?:sakārto|nosauc)[^.]{0,20}failus|переимен|(?:рассортируй|назови)[^.]{0,20}файлы"),
     "mail": _job("sums an e-mail up and drafts an answer. What the answer should say goes into wish", MAIL, "", r"\breply\b|\banswer (?:this|the|to)|e-?mail|atbild\w*|e-?past|ответь|ответ на|письмо", most=1),
 }
+MANY = {"word", "swap"}                                         # one result for each file, so the next step would get them in a zip
 LAST = {"ask", "names", "mail", "dates", "bill", "pay"}               # nothing can follow, their result is no document
 _THEN = re.compile(r"\s*(?:[,;.]\s*)?(?:\band then\b|\bafter that\b|\bthen\b|\bun (?:tad|pēc tam)\b|\bpēc tam\b|\btad\b|\bи (?:потом|затем)\b|\bпотом\b|\bзатем\b)\s*|\s*;\s*|\s*[,.]\s+(?=[^\W\d_])|\s+(?:and|un|и)\s+", re.I)
 _CLASH = re.compile(r"contradict|pretrun|противореч", re.I)
@@ -74,7 +81,7 @@ SYSTEM = """You plan which jobs of an office program do what the user wants. The
 Rules:
 - Use as few steps as possible, usually one or two, in the right order. Each step gets the result of the one before.
 - "wish": what is special about this step, in the words of the user, for example "leave the name of the director". "" when the job alone does it.
-- "language": only for translate and summarize, otherwise "".
+- "language": only for translate, summarize, digest and minutes, otherwise "".
 - "kind": what a new file becomes, only for write, otherwise "".
 - For a question about the files use ask.
 - When none of the jobs does it, answer with an empty list and say in "cannot" why, one short sentence in the language of the user.
@@ -89,10 +96,19 @@ def step(job: str, wish: str = "", language: str = "", kind: str = "") -> dict:
     return {"job": job, "wish": line(wish, 1000), "language": language if language in LANGUAGES else "", "kind": kind if kind in ("docx", "pdf", "xlsx", "pptx") else ""}
 
 
+def _rest(text: str, pairs: list) -> str:
+    """What the wish says besides the words that are changed. "A -> B, then make a PDF of it" is more than one job."""
+    for p in pairs:
+        text = text.replace(p["old"], " ", 1)
+    return re.sub(r"[\"“”„«»][^\"“”„«»]*[\"“”„«»]", " ", text)
+
+
 def by_words(text: str, exts: list) -> list:
     """The steps of a short, clear wish, or an empty list when that is not sure"""
+    if (pairs := pairs_in(text)) and not any(j.words and re.search(j.words, _rest(text, pairs), re.I) for j in JOBS.values()):
+        return [step("swap", "; ".join(f"{p['old']} -> {p['new']}" for p in pairs))]
     text = line(text, 600)
-    if re.match(JOBS["write"].words, text, re.I) and not any(re.search(JOBS[k].words, text, re.I) for k in ("explain", "bill", "mail", "form", "pay", "slips", "balance")):
+    if re.match(JOBS["write"].words, text, re.I) and not any(re.search(JOBS[k].words, text, re.I) for k in ("explain", "bill", "mail", "form", "pay", "slips", "balance", *(("digest", "minutes") if exts else ()))):
         kind = "pptx" if re.search(JOBS["summarize"].words, text, re.I) else "xlsx" if re.search(r"\bexcel\b", text, re.I) else "pdf" if re.search(r"\bpdf\b", text, re.I) else "docx"
         return [step("write", text, kind=kind)] if len(exts) < 2 else []
     if exts and text.endswith("?") and not any(re.search(JOBS[k].words, text, re.I) for k in ("explain", "compare", "paid")):
@@ -101,7 +117,9 @@ def by_words(text: str, exts: list) -> list:
     for part in (p for p in _THEN.split(text) if p and p.strip()):
         found = [k for k, j in JOBS.items() if j.words and k != "write" and re.search(j.words, part, re.I)]
         if len(found) > 1:                                      # "a table of the invoices in Excel" is one job
-            found = [k for k in found if not (k in ("excel", "pdf") and len(found) > 1)] or found
+            found = [k for k in found if k not in ("excel", "pdf")] or found
+        if len(found) > 1:
+            found = [k for k in found if k not in ("word", "write")] or found
         if len(found) > 1 and exts:
             found = [k for k in found if any(e in JOBS[k].takes for e in exts)] or found
         if "calc" in found:                                     # "calculate the VAT of the invoices"
@@ -116,7 +134,7 @@ def by_words(text: str, exts: list) -> list:
         language = _language(part)
         if found[0] == "translate" and not language:
             return []
-        out.append(step(found[0], part if found[0] == "check" and _CLASH.search(part) else "", language=language if found[0] in ("translate", "summarize") else ""))
+        out.append(step(found[0], part if found[0] == "check" and _CLASH.search(part) else "", language=language if found[0] in ("translate", "summarize", "digest", "minutes") else ""))
     return out if 0 < len(out) <= MOST else []
 
 
@@ -164,6 +182,8 @@ def problem(steps: list, exts: list) -> str:
             if s["job"] in ("translate", "proof"):
                 return "Klade translates and corrects Word files only."
             return f"This job cannot read {wrong} files."
+        if s["job"] in MANY and len(now) > 1 and i + 1 < len(steps):
+            return "This works with one file at a time."
         if s["job"] == "form" and ".docx" not in now:
             return "Add the form as a Word file."
         now = [now[0] if j.makes == "same" else f".{s['kind']}" if s["job"] == "write" and s["kind"] else j.makes] if j.makes else []

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { api } from './api.js'
 import { PagePanel, RunView } from './CheckView.jsx'
-import { ALL_EXTS, BOOK_EXTS, CONVERT_EXTS, MAIL_EXTS, PICTURE_EXTS, SOURCE_EXTS, bytes, extOf } from './format.js'
+import { ALL_EXTS, BOOK_EXTS, CONVERT_EXTS, MAIL_EXTS, PICTURE_EXTS, SOURCE_EXTS, SWAP_EXTS, bytes, extOf } from './format.js'
 import { locale } from './i18n.js'
 import { Alert, Bin, Check, Close, Copy, Page, Undo } from './Icons.jsx'
 import BillView from './BillView.jsx'
@@ -10,6 +10,7 @@ import { Balance, Partners, Pay, Slips } from './Ledger.jsx'
 import MatchView from './MatchView.jsx'
 import { Accounts, Contract, Explain, FormView, Mail, Names, Receipts } from './Office.jsx'
 import PageBoard from './PageBoard.jsx'
+import { Digest, Minutes, Swap, ToWord } from './Paper.jsx'
 import { DropZone, OpenResult } from './Sheets.jsx'
 import { Workbook } from './SheetPreview.jsx'
 
@@ -40,10 +41,14 @@ export const HELPERS = {
   contract: { name: 'Read a contract', head: 'Read a contract in plain words', text: 'Costs, notice periods and unusual terms, each with its sentence.', exts: CONVERT_EXTS, start: 'Read it', running: 'Reading the contract', failure: 'That did not work' },
   form: { name: 'Fill in a form', head: 'Fill in a Word form', text: 'From your other files. Shows where each answer comes from.', exts: SOURCE_EXTS, start: 'Fill it in', running: 'Filling in the form', failure: 'That did not work' },
   names: { name: 'Name files', head: 'Give files names that say what is in them', text: 'scan0042.pdf becomes 2026-03-12 Harbour Tools 242 EUR.pdf.', exts: ALL_EXTS, start: 'Find names', running: 'Looking into the files', failure: 'That did not work' },
+  word: { quiet: true, name: 'Word', head: 'Turn a PDF or a scan into a Word file', text: 'A file you can change, laid out like the pages.', exts: ['.pdf', ...PICTURE_EXTS], start: 'Make the Word file', running: 'Reading the pages', failure: 'That did not work' },
+  digest: { name: 'Summary', head: 'Sum up a long file on one page', text: 'The most important points, each with its page. Uses AI.', ai: true, exts: SOURCE_EXTS, start: 'Sum it up', running: 'Reading the file', failure: 'That did not work' },
+  minutes: { name: 'Meeting minutes', head: 'Turn notes into the minutes of a meeting', text: 'Decisions, tasks and dates, from rough notes. Uses AI.', ai: true, exts: SOURCE_EXTS, start: 'Write the minutes', running: 'Putting the notes in order', failure: 'That did not work' },
+  swap: { name: 'Change in many files', head: 'Make the same change in many files', text: 'A new address, name or year, in all files at once.', exts: SWAP_EXTS, start: 'Open the files', running: 'Reading the files', failure: 'That did not work' },
   mail: { name: 'Answer an e-mail', head: 'Read and answer an e-mail', text: 'The main points, and a draft of your answer. Uses AI.', ai: true, exts: MAIL_EXTS, start: 'Read it', running: 'Reading the e-mail', failure: 'That did not work' },
 }
 
-const LANGUAGES = ['English', 'Latvian', 'Russian', 'Lithuanian', 'Estonian', 'German', 'Polish', 'Ukrainian', 'French', 'Spanish']
+export const LANGUAGES = ['English', 'Latvian', 'Russian', 'Lithuanian', 'Estonian', 'German', 'Polish', 'Ukrainian', 'French', 'Spanish']
 const OUTPUTS = [
   ['docx', 'Word'],
   ['pdf', 'PDF'],
@@ -108,7 +113,7 @@ export function Choice({ name, options, value, onChange, disabled }) {
   )
 }
 
-const CAN_PASTE = ['ask', 'proof', 'hide', 'back', 'dates', 'contract', 'mail', 'partners'] // the others need tables or pages
+const CAN_PASTE = ['ask', 'proof', 'hide', 'back', 'dates', 'contract', 'mail', 'partners', 'digest', 'minutes'] // the others need tables or pages
 
 const NO_AI = {
   letters: 'No AI takes part here, so every value is the one of your table.',
@@ -119,6 +124,8 @@ const NO_AI = {
   calc: 'No AI takes part here. Klade calculates with the official rates and writes live formulas.',
   pay: 'No AI takes part here. Klade only writes the file, you upload and sign it in your bank.',
   slips: 'No AI takes part here. Klade calculates with the official rates.',
+  word: 'No AI takes part here, so no word is made up. Text of scans is read by the text recognition.',
+  swap: 'No AI takes part here. Your own files stay as they are, Klade changes copies.',
   partners: 'No AI takes part here. The registers are asked only when you press the button for it.',
 }
 
@@ -315,7 +322,7 @@ function Setup({ mode, files, onFiles, text, onText, pasting, onPasting, opts, o
           exts={h.exts}
           onFiles={onFiles}
           one={['proof', 'hide', 'back', 'explain', 'mail'].includes(mode)}
-          title={{ proof: 'Drop the Word file here', receipts: 'Drop all receipts here', accounts: 'Drop invoices and statements here', explain: 'Drop the report here', contract: 'Drop the contract here', form: 'Drop the form and your files here', names: 'Drop all files here', mail: 'Drop the e-mail here', invoices: 'Drop all invoices here', bank: 'Drop the statement here', paid: 'Drop the invoices and the statement here', pages: 'Drop the files here' }[mode] || 'Drop the file here'}
+          title={{ proof: 'Drop the Word file here', receipts: 'Drop all receipts here', accounts: 'Drop invoices and statements here', explain: 'Drop the report here', contract: 'Drop the contract here', form: 'Drop the form and your files here', names: 'Drop all files here', mail: 'Drop the e-mail here', invoices: 'Drop all invoices here', bank: 'Drop the statement here', paid: 'Drop the invoices and the statement here', pages: 'Drop the files here', swap: 'Drop all files here', minutes: 'Drop your notes here' }[mode] || 'Drop the file here'}
           hint={
             {
               ask: 'A contract, a report, a manual. One file or several.',
@@ -337,6 +344,10 @@ function Setup({ mode, files, onFiles, text, onText, pasting, onPasting, opts, o
               contract: 'Word, PDF or photos. One contract, with its annexes if there are any.',
               form: 'The empty form as a Word file, and the files the answers stand in.',
               names: 'Invoices, receipts, contracts, statements, letters. Up to 30 at once.',
+              word: 'PDFs, scans or photos, up to 30 files.',
+              digest: 'A report, a contract, a law, a manual. One file or several.',
+              minutes: 'Rough notes in any order, as text, Word, PDF or a photo.',
+              swap: 'Word, Excel, PowerPoint and text files, up to 30 at once.',
               mail: 'Save it from Outlook or your mail program as .msg or .eml, or paste its text.',
             }[mode]
           }
@@ -378,6 +389,31 @@ function Setup({ mode, files, onFiles, text, onText, pasting, onPasting, opts, o
           <label className="field helper-grow">
             <span className="label">{mode === 'form' ? 'What Klade cannot find in the files (optional)' : 'What should the answer say? (optional)'}</span>
             <textarea value={opts.request} rows={3} maxLength={2000} onChange={(e) => set({ request: e.target.value })} placeholder={mode === 'form' ? 'For example: Contact person: Anna Miller' : 'For example: yes, but only after Wednesday'} />
+          </label>
+        )}
+        {mode === 'digest' && (
+          <>
+            <div className="field">
+              <span className="label">Length</span>
+              <Choice name="Length" options={[['short', 'Short'], ['normal', 'Normal'], ['long', 'Long']]} value={opts.task || 'normal'} onChange={(task) => set({ task })} />
+            </div>
+            <label className="field helper-grow">
+              <span className="label">What matters most to you? (optional)</span>
+              <input value={opts.request} maxLength={300} onChange={(e) => set({ request: e.target.value })} onKeyDown={onEnter(go)} placeholder="For example: costs and deadlines" />
+            </label>
+          </>
+        )}
+        {(mode === 'digest' || mode === 'minutes') && (
+          <label className="field">
+            <span className="label">Language</span>
+            <select value={opts.tongue || ''} onChange={(e) => set({ tongue: e.target.value })}>
+              <option value="">{mode === 'digest' ? 'Like this window' : 'Like the notes'}</option>
+              {LANGUAGES.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
           </label>
         )}
         {mode === 'write' && (
@@ -1599,12 +1635,16 @@ function summary(mode, v) {
   if (mode === 'form') return `${v.filled} of ${v.fields.filter((f) => f.kind !== 'tick').length} filled in`
   if (mode === 'names') return v.changed === 1 ? '1 new name' : `${v.changed} new names`
   if (mode === 'mail') return 'Draft of your answer'
+  if (mode === 'word') return v.count === 1 ? 'Your Word file' : `${v.count} Word files`
+  if (mode === 'swap') return !v.ready ? 'Not finished yet' : v.count === 1 ? '1 place changed' : `${v.count} places changed`
+  if (mode === 'digest') return v.used === 1 ? '1 point' : `${v.used} points`
+  if (mode === 'minutes') return v.gaps ? (v.gaps === 1 ? '1 place for you to write' : `${v.gaps} places for you to write`) : v.count === 1 ? '1 task' : `${v.count} tasks`
   if (mode === 'next') return `Report for ${v.year + 1}`
   if (mode === 'pages') return v.pages.length === 1 ? '1 page' : `${v.pages.length} pages`
   return 'Your new file'
 }
 
-const VIEWS = { ask: Ask, letters: Letters, proof: Language, write: Write, dates: Dates, hide: Hide, back: Back, next: Next, pages: PageBoard, match: MatchView, calc: CalcView, pay: Pay, slips: Slips, balance: Balance, partners: Partners, bill: BillView, receipts: Receipts, accounts: Accounts, explain: Explain, contract: Contract, form: FormView, names: Names, mail: Mail }
+const VIEWS = { ask: Ask, letters: Letters, proof: Language, write: Write, dates: Dates, hide: Hide, back: Back, next: Next, pages: PageBoard, match: MatchView, calc: CalcView, pay: Pay, slips: Slips, balance: Balance, partners: Partners, bill: BillView, receipts: Receipts, accounts: Accounts, explain: Explain, contract: Contract, form: FormView, names: Names, mail: Mail, word: ToWord, swap: Swap, digest: Digest, minutes: Minutes }
 
 /** One helper from the first question to the finished file. */
 export default function Helpers({ mode, files, onFiles, text, onText, pasting, onPasting, opts, onOpts, ready, onOpenSettings, starting, error, job, onStart, onJob, onReset, onCancel }) {
@@ -1647,9 +1687,9 @@ export default function Helpers({ mode, files, onFiles, text, onText, pasting, o
   const send = (body) => run(() => api.help(job.id, body))
   const table = ['invoices', 'bank', 'paid', 'receipts', 'accounts'].includes(mode)
   const View = VIEWS[mode]
-  const look = (mode === 'invoices' && view.look > 0) || (mode === 'calc' && (view.wrong > 0 || view.count == null)) || (mode === 'pay' && (view.wrong.length > 0 || view.stopped + view.look > 0 || !view.count)) || (mode === 'slips' && !view.count) || (mode === 'partners' && view.count.good < view.rows.length) || (mode === 'bank' && view.open > 0) || (mode === 'paid' && view.count.late > 0) || (mode === 'hide' && view.left.length > 0) || (mode === 'match' && view.count.other + view.count.a + view.count.b > 0) || (mode === 'bill' && (view.missing.length > 0 || view.doubts.length > 0)) || (['receipts', 'contract'].includes(mode) && view.look > 0) || (mode === 'accounts' && view.ask > 0) || (mode === 'explain' && view.gaps > 0) || (mode === 'form' && view.left > 0) || (mode === 'mail' && view.strange.length > 0)
+  const look = (mode === 'invoices' && view.look > 0) || (mode === 'calc' && (view.wrong > 0 || view.count == null)) || (mode === 'pay' && (view.wrong.length > 0 || view.stopped + view.look > 0 || !view.count)) || (mode === 'slips' && !view.count) || (mode === 'partners' && view.count.good < view.rows.length) || (mode === 'bank' && view.open > 0) || (mode === 'paid' && view.count.late > 0) || (mode === 'hide' && view.left.length > 0) || (mode === 'match' && view.count.other + view.count.a + view.count.b > 0) || (mode === 'bill' && (view.missing.length > 0 || view.doubts.length > 0)) || (['receipts', 'contract'].includes(mode) && view.look > 0) || (mode === 'accounts' && view.ask > 0) || (mode === 'explain' && view.gaps > 0) || (mode === 'form' && view.left > 0) || (mode === 'mail' && view.strange.length > 0) || (mode === 'swap' && !view.count) || (mode === 'minutes' && view.gaps > 0) || (mode === 'word' && view.files.some((f) => f.why || f.lost.length > 0))
   const from = mode === 'write' || mode === 'bill' ? view.title : `${job.source}${job.others.length ? ` +${job.others.length}` : ''}`
-  const extras = [view.extra.clean && ['clean', 'Without marks', view.extra.clean], view.extra.zip && ['zip', mode === 'pages' ? 'The parts' : 'One file each', view.extra.zip], view.extra.xlsx && ['xlsx', 'Excel', view.extra.xlsx], view.extra.word && ['word', 'Word', view.extra.word], view.extra.xml && ['xml', 'XML', view.extra.xml], view.extra.csv && ['csv', 'CSV', view.extra.csv]].filter(Boolean)
+  const extras = [view.extra.clean && ['clean', 'Without marks', view.extra.clean], view.extra.zip && ['zip', mode === 'pages' ? 'The parts' : 'One file each', view.extra.zip], view.extra.xlsx && ['xlsx', mode === 'swap' ? 'List of changes' : 'Excel', view.extra.xlsx], view.extra.word && ['word', 'Word', view.extra.word], view.extra.xml && ['xml', 'XML', view.extra.xml], view.extra.csv && ['csv', 'CSV', view.extra.csv], view.extra.pdf && ['pdf', 'PDF', view.extra.pdf], view.extra.ics && ['ics', 'Calendar', view.extra.ics]].filter(Boolean)
   return (
     <>
       <div className="slim check-top">

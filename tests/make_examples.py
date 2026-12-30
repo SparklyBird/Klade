@@ -6,11 +6,15 @@ from pathlib import Path
 from docx import Document as Docx
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Pt, RGBColor
+from PIL import Image
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
 import samples  # noqa: E402
 import tabular  # noqa: E402
 from circuits import door_sensor  # noqa: E402
+from prints import Print  # noqa: E402
+
+from app import pdf  # noqa: E402
 
 FOLDER = Path(__file__).resolve().parent.parent / "examples"
 RECEIPTS = ["""NORTHPORT MARKET LTD
@@ -65,6 +69,51 @@ The lamp on pier 2 has not worked since September, maybe you know already.
 Kind regards
 Tom Fisher
 """
+
+
+NOTES = """Meeting about the winter, 12.01.2026 at 10:00, harbour office
+there: Anna Miller, Peter Smith, Laura Brown. Tom Green is ill
+Anna leads
+
+Pier 2: 14 planks are rotten. carpenter wants 2,400 EUR incl. work. All agree, we take him
+Peter calls the carpenter until 20.01.
+New lamp for pier 2 too, Laura asks for prices, by the end of the month
+
+summer party - last year 80 guests, tent was too small. Decided: second weekend of July, bigger tent
+Anna looks for three offers for a tent until 15.02.
+music?? talk about it next time
+
+members: 6 have not paid for 2025. Laura writes to them this week
+
+next meeting 26.01. 10:00
+"""
+
+
+def scan(path: Path):
+    """A price list from a scanner: a little crooked, a little grey, and no letter of it is text"""
+    d = Print()
+    p = d.page()
+    p.write((60, 90), "Price list 2026", size=24)
+    for i, x in enumerate(("Blue Harbour Ltd rents out boats and berths in Northport from April to October.", "The prices are in euros and include 21% VAT. Children under 7 pay nothing.")):
+        p.write((60, 130 + 16 * i), x, size=11)
+    rows = [("Boat", "People", "One hour", "One day"), ("Rowing boat", "4", "12.00", "55.00"), ("Pedal boat", "4", "15.00", "70.00"), ("Sailing boat", "6", "38.00", "190.00"), ("Motor boat, 15 hp", "5", "45.00", "230.00")]
+    for r, row in enumerate(rows):
+        for c, x in enumerate(row):
+            p.write(((66, 256, 346, 446)[c], 195 + 24 * r), x, size=11, font="Helvetica" if r else "Helvetica-Bold")
+    for y in range(len(rows) + 1):
+        p.line((60, 179 + 24 * y), (536, 179 + 24 * y))
+    for x in (60, 250, 340, 440, 536):
+        p.line((x, 179), (x, 179 + 24 * len(rows)))
+    p.write((60, 340), "How to book", size=16)
+    for i, x in enumerate(("Call +371 20000001 or write to anna@blueharbour.example.", "Bring your passport and a deposit of 50 euros.", "Come 15 minutes earlier. Everybody gets a life jacket.")):
+        p.write((60, 368 + 20 * i), f"{i + 1}. {x}", size=11)
+    p.write((60, 452), "In a strong wind no boats go out. The money for the day is paid back.", size=11)
+    d.save(drawn := path.with_suffix(".tmp"))
+    with pdf.open(drawn) as doc:
+        page = doc[0].draw(wide=1654).convert("L")
+    drawn.unlink()
+    page = page.rotate(0.4, resample=Image.BICUBIC, fillcolor=255).point(lambda v: 28 + v * 220 // 255)
+    page.save(path, "PDF", resolution=200, quality=60)
 
 
 def money(value) -> str:
@@ -158,6 +207,8 @@ def main():
     form = File("Application for support")
     form.add("Company name: ______________________", "Registration number: ______________________", "The company asks for ____________ euro for ____________________________.", [["Address", ""], ["E-mail", ""], ["Phone", ""], ["Employees", ""]], "\u2610 The company has no tax debts", "Date: ______________", "Signature: ______________________")
     form.save("Application form.docx")
+    scan(FOLDER / "Price list - scan.pdf")
+    (FOLDER / "Notes of a meeting.txt").write_text(NOTES, "utf-8")
     print(*sorted(p.name for p in FOLDER.iterdir()), sep="\n")
 
 

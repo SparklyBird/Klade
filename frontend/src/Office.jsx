@@ -6,7 +6,7 @@ import { Choice, EditCell, Line, NONE, Tick, amount, date, onEnter } from './Hel
 import { Alert, Bin, Copy, Page } from './Icons.jsx'
 
 /** A sentence of a file with the place it stands at. A click shows it on the page. */
-function Quote({ place, on, onClick, several }) {
+export function Quote({ place, on, onClick, several }) {
   if (!place) return null
   return (
     <button type="button" className="talk-place" aria-pressed={on} onClick={onClick}>
@@ -19,7 +19,7 @@ function Quote({ place, on, onClick, several }) {
   )
 }
 
-const mark = (id, place, title) => ({ id, own: true, title: title || (place && place.quote) || '', page: place && place.leaf, box: place && place.box, level: 'look' })
+export const mark = (id, place, title) => ({ id, own: true, title: title || (place && place.quote) || '', page: place && place.leaf, box: place && place.box, level: 'look' })
 
 /* ---- receipts -------------------------------------------------------------------------------------------- */
 const RECEIPT = [

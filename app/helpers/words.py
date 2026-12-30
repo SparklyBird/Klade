@@ -129,3 +129,19 @@ PARTNERS = {
                typo="В номере ошибка", invalid="Номер НДС недействителен в VIES", ended="Компания закрыта {d}", insolvent="Процесс неплатёжеспособности с {d}", stopped="СГД приостановила деятельность с {d}", unknown="Нет в Регистре предприятий", other_name="В реестре другое название: {x}",
                offline="VIES не ответил", busy="VIES этой страны перегружен", refused="VIES не может проверить этот номер", gap="Один из реестров Латвии не ответил"),
 }
+WORDFILE = {"en": dict(files="Word files"), "lv": dict(files="Word faili"), "ru": dict(files="Файлы Word")}
+SWAP = {
+    "en": dict(files="Changed files", sheet="Changes", file="File", place="Place", old="Before", fresh="Now", text="Text", where={"header": "Header or footer", "table": "Table", "cell": "Cell", "number": "Number in cell", "slide": "Slide", "notes": "Notes of slide", "drawing": "Drawing", "link": "Link", "name": "File name"}),
+    "lv": dict(files="Mainīti faili", sheet="Izmaiņas", file="Fails", place="Vieta", old="Bija", fresh="Tagad", text="Teksts", where={"header": "Galvene vai kājene", "table": "Tabula", "cell": "Šūna", "number": "Skaitlis šūnā", "slide": "Slaids", "notes": "Slaida piezīmes", "drawing": "Zīmējums", "link": "Saite", "name": "Faila nosaukums"}),
+    "ru": dict(files="Изменённые файлы", sheet="Изменения", file="Файл", place="Место", old="Было", fresh="Стало", text="Текст", where={"header": "Колонтитул", "table": "Таблица", "cell": "Ячейка", "number": "Число в ячейке", "slide": "Слайд", "notes": "Заметки к слайду", "drawing": "Рисунок", "link": "Ссылка", "name": "Имя файла"}),
+}
+DIGEST = {
+    "en": dict(title="Summary", points="Most important", page="p.", file="summary"),
+    "lv": dict(title="Kopsavilkums", points="Svarīgākais", page="lpp.", file="kopsavilkums"),
+    "ru": dict(title="Краткое содержание", points="Самое важное", page="стр.", file="кратко"),
+}
+MINUTES = {
+    "en": dict(title="Minutes of the meeting", date="Date", place="Place", chair="Chair", secretary="Secretary", people="Present", absent="Absent", topics="What was discussed", decisions="Decisions", tasks="Tasks", what="What", who="Who", due="Until", next="Next meeting"),
+    "lv": dict(title="Sapulces protokols", date="Datums", place="Vieta", chair="Sapulci vada", secretary="Protokolē", people="Piedalās", absent="Nepiedalās", topics="Apspriestie jautājumi", decisions="Nolēma", tasks="Uzdevumi", what="Kas jādara", who="Atbildīgais", due="Termiņš", next="Nākamā sapulce"),
+    "ru": dict(title="Протокол собрания", date="Дата", place="Место", chair="Председатель", secretary="Секретарь", people="Присутствовали", absent="Отсутствовали", topics="Что обсуждали", decisions="Решили", tasks="Задачи", what="Что сделать", who="Кто", due="Срок", next="Следующее собрание"),
+}

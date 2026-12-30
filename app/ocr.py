@@ -308,8 +308,9 @@ def _add(made: pdf.Pdf, picture: Image.Image, rect: Optional[pdf.Rect], language
     words = [(*(k * v for v in w[:4]), w[4]) for w in found]
     with pdf.open(pdf.sheet(look, size, words=words)) as one:
         made.add(one)
-    lines = _tables(words, [tuple(v * k for v in x) for x in page[1]], [(a * k, b * k) for a, b in page[2]])
-    return {"lines": [[round(v, 1) for v in x] for x in lines], "bold": _bold(words, page[3], k)}
+    drawn = [tuple(v * k for v in x) for x in page[1]]
+    lines = _tables(words, drawn, [(a * k, b * k) for a, b in page[2]])
+    return {"lines": [[round(v, 1) for v in x] for x in lines], "drawn": [[round(v, 1) for v in x] for x in drawn], "bold": _bold(words, page[3], k), "dots": [[round(v * k, 1) for v in x] for x in page[4]]}
 
 
 def _bold(words: list, clean: Image.Image, k: float) -> list:
@@ -358,11 +359,12 @@ def _page(picture: Image.Image, languages: str, photo: bool = False) -> tuple:
         picture = picture.rotate(angle, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
     plain, bands = _readable(picture.convert("L"))
     lines, clean = _lines(_even(plain))
+    clean, dots = _dots(clean)
     words, text = _words(clean, languages)
     if languages != ALL and _odd(text):                         # a page in another language
         words, text = _words(clean, ALL)
     small = picture if picture.width <= 1700 else picture.resize((1700, round(1700 * picture.height / picture.width)), Image.LANCZOS)
-    return (words, _without_shadow(small) if photo else small, picture.size, lines, bands, clean), text
+    return (words, _without_shadow(small) if photo else small, picture.size, lines, bands, clean, dots), text
 
 
 def _words(picture: Image.Image, languages: str) -> tuple:
@@ -374,19 +376,42 @@ def _words(picture: Image.Image, languages: str) -> tuple:
     out, text = [], ""
     try:
         with tesserocr.PyTessBaseAPI(path=_plain(folder()), lang=languages, psm=tesserocr.PSM.SINGLE_BLOCK) as machine:
-            machine.SetImage(picture)
-            machine.SetSourceResolution(300)
-            machine.Recognize()
             level, line = tesserocr.RIL.WORD, tesserocr.RIL.TEXTLINE
-            for at in tesserocr.iterate_level(machine.GetIterator() or (), level):
-                if at.Empty(level) or not (word := (at.GetUTF8Text(level) or "").strip()) or not (box := at.BoundingBox(level)) or not (row := at.BoundingBox(line)):
-                    continue
-                text += ("\n" if at.IsAtBeginningOf(line) else " ") + word
-                out.append((box[0], row[1], box[2], row[3], word))
+
+            def read(part: Image.Image, top: int = 0) -> tuple:
+                machine.SetImage(part)
+                machine.SetSourceResolution(300)
+                machine.Recognize()
+                found, said = [], ""
+                for at in tesserocr.iterate_level(machine.GetIterator() or (), level):
+                    if at.Empty(level) or not (word := (at.GetUTF8Text(level) or "").strip()) or not (box := at.BoundingBox(level)) or not (row := at.BoundingBox(line)):
+                        continue
+                    said += ("\n" if at.IsAtBeginningOf(line) else " ") + word
+                    found.append((box[0], row[1] + top, box[2], row[3] + top, word))
+                return found, said
+            out, text = read(picture)
+            for top, end in _left_out(picture, out):            # a title in much larger letters is taken for a picture, alone it is read
+                machine.SetPageSegMode(tesserocr.PSM.SINGLE_LINE)
+                found, said = read(picture.crop((0, max(0, top - 24), picture.width, end + 24)), max(0, top - 24))
+                if re.search(r"[^\W\d_]{3}", said) and _quality(said) * 12 >= 0.6 * len(said.split()):
+                    before = sum(w[3] <= top + 8 for w in out)
+                    out[before:before] = found
+                    text = f"{said}\n{text}" if not before else f"{text}\n{said}"
     except (RuntimeError, ValueError, OSError) as e:
         log.exception("text recognition")
         raise UserError(f"The text recognition did not work: {str(e)[:200]}") from None
     return out, text.strip()
+
+
+def _left_out(picture: Image.Image, words: list) -> list:
+    """[(top, end)] of rows with ink where no word was found, as high as large letters"""
+    if len(words) < 8:
+        return []
+    ink = (np.asarray(picture.convert("L")) < 128).mean(axis=1) > 0.004
+    for _, y0, _, y1, _ in words:
+        ink[max(0, y0 - 4):y1 + 4] = False
+    edges = np.flatnonzero(np.diff(np.pad(ink, 1).astype(np.int8)))
+    return [(a, b) for a, b in zip(edges[::2].tolist(), edges[1::2].tolist()) if 40 <= b - a <= 260][:6]
 
 
 def _plain(path: Path) -> str:
@@ -428,17 +453,21 @@ def _readable(gray: Image.Image) -> tuple:
         full = np.nonzero(mask[y0:y1 + 1, x0:x1].mean(axis=1) > 0.5)[0]          # without letters below that touch it
         if x1 - x0 > 0.05 * small.width and len(full) >= 3:
             bands.append((x0, x1, y0 + int(full[0]), y0 + int(full[-1])))
-    turned = np.asarray(gray).copy()
+    turned, real = np.asarray(gray).copy(), []
     for x0, x1, y0, y1 in bands:
         area = np.s_[max(0, y0 * 8 - 4):y1 * 8 + 12, max(0, x0 * 8 - 4):x1 * 8 + 4]
         spot = turned[area]
+        full = (spot < 0.7 * paper).mean(axis=1)                # a dark area has dark rows above and below its words, very large black letters have not
+        if min(full[:len(full) // 3].max(initial=0), full[-(len(full) // 3):].max(initial=0)) < 0.8:
+            continue
+        real.append((x0, x1, y0, y1))
         if mask[y0:y1 + 1, x0:x1].mean() > 0.8:
             low = float(np.percentile(spot, 20))                # the color of the area becomes white
             turned[area] = np.clip(255 - (spot.astype(np.float32) - low) * 1.3, 0, 255).astype(np.uint8)
         else:
             inside = np.asarray(Image.fromarray((mask[y0:y1 + 1, x0:x1] * 255).astype(np.uint8)).resize((spot.shape[1], spot.shape[0]), Image.NEAREST)) > 0
             turned[area] = np.where(inside, 255 - spot, spot)
-    return Image.fromarray(turned), [(b[2] * 8, b[3] * 8 + 8) for b in bands if (b[3] - b[2]) * 8 < 0.12 * gray.height]
+    return Image.fromarray(turned), [(b[2] * 8, b[3] * 8 + 8) for b in real if (b[3] - b[2]) * 8 < 0.12 * gray.height]
 
 
 def _even(gray: Image.Image) -> Image.Image:
@@ -479,13 +508,51 @@ def _lines(gray: Image.Image) -> tuple:
         long = max(60, round(0.03 * (gray.width if not turned else gray.height)) if not turned else 70)
         runs = _runs(a, long)
         for start, end, first, last in _bands(runs):
-            if last - first > 14:                               # a dark area, not a line
+            if last - first > 14 or end - start < 160 and _letter(a, start, end, first, last, out if turned else None):       # a dark area, not a line
                 continue
             y = (first + last) / 2
             out.append((y, start, y, end) if turned else (start, y, end, y))
             view = clean.T if turned else clean
             view[max(0, first - 2):last + 3, start:end] = 255
     return _joined(out), Image.fromarray(clean)
+
+
+def _dots(gray: Image.Image) -> tuple:
+    """(the page without the rows of dots of a contents page, [(x0, y, x1)] of them). They would be read as "eeeeseesee"."""
+    dark, clean, out = np.asarray(gray) < 128, np.asarray(gray).copy(), []
+    high, wide = dark.shape
+    down = np.cumsum(np.pad(dark, ((25, 25), (0, 0))).astype(np.int32), axis=0)
+    above, below = down[12:12 + high] - down[3:3 + high], down[45:45 + high - 8] - down[36:36 + high - 8]
+    small = dark & (above == 0)                                 # what has nothing above and below it is a dot, letters are higher
+    small[:high - 8] &= below == 0
+    near = np.cumsum(np.pad(small, ((0, 0), (14, 13))).astype(np.int32), axis=1)
+    closed = near[:, 26:26 + wide] - near[:, :wide] > 0         # the gaps between the dots are bridged
+    for start, end, first, last in _bands(_runs(closed, 160)):
+        if last - first > 24:
+            continue
+        part = np.pad(small[first:last + 1, start:end].any(axis=0), 1).astype(np.int8)
+        a, b = (np.flatnonzero(np.diff(part) == s) for s in (1, -1))
+        run = []                                                # dots are all as wide, and all as far from each other
+        for k in range(len(a) + 1):
+            if k < len(a) and b[k] - a[k] < 15 and (not run or 5 < a[k] - a[run[-1]] < 28 and (len(run) < 2 or abs((a[k] - a[run[-1]]) - np.median(np.diff(a[run]))) < 3.5)):
+                run.append(k)
+                continue
+            if len(run) > 11:
+                x0, x1 = start + int(a[run[0]]), start + int(b[run[-1]])
+                area = np.s_[max(0, first - 3):last + 4, max(0, x0 - 3):x1 + 3]
+                clean[area][np.asarray(Image.fromarray(small[area]).filter(ImageFilter.MaxFilter(5)))] = 255
+                out.append((x0, (first + last) / 2, x1))
+            run = [k] if k < len(a) and b[k] - a[k] < 15 else []
+    return Image.fromarray(clean), out
+
+
+def _letter(a: np.ndarray, start: int, end: int, first: int, last: int, flat: Optional[list]) -> bool:
+    """Whether a short line is a stroke of a large letter, like the "l" and the "p" of a title. The sides of a cell end at lines on both
+    ends, and hardly anything touches a line under words. flat: the lines from left to right, when this one stands"""
+    if flat is not None:
+        return not all(any(x[1] == x[3] and abs(x[1] - at) < 12 and x[0] - 12 < first and last < x[2] + 12 for x in flat) for at in (start, end))
+    beside = [a[i, start:end].mean() for i in (first - 4, last + 4) if 0 <= i < len(a)]
+    return max(beside, default=0) > 0.08
 
 
 def _runs(a: np.ndarray, long: int) -> np.ndarray:

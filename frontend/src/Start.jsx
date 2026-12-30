@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { api } from './api.js'
-import { ALL_EXTS, BOOK_EXTS, CONVERT_EXTS, MAIL_EXTS, PICTURE_EXTS, SOURCE_EXTS, bytes, deckAmong, extOf, isAllowed, writingIn } from './format.js'
+import { ALL_EXTS, BOOK_EXTS, CONVERT_EXTS, MAIL_EXTS, PICTURE_EXTS, SOURCE_EXTS, SWAP_EXTS, bytes, deckAmong, extOf, isAllowed, writingIn } from './format.js'
 import { Alert, Close, Page } from './Icons.jsx'
 import { JobCard } from './JobCard.jsx'
 import Say from './Say.jsx'
@@ -360,6 +360,70 @@ ART.names = (
     ))}
   </>
 )
+ART.word = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    <rect x="5" y="6" width="20" height="28" fill="#fff" />
+    <rect x="8" y="10" width="10" height="4" rx="1" fill="#c4372b" />
+    {[18, 22, 26].map((y) => bar(8, y, 14, '#b9b7b1'))}
+    <path d="M28 20h5m-2-2.500 2.500 2.500-2.500 2.500" stroke="#2b5c8f" strokeWidth="1.500" fill="none" />
+    <rect x="37" y="4" width="22" height="32" fill="#fff" />
+    <rect x="37" y="4" width="22" height="5" fill="#2b5c8f" />
+    {bar(40, 13, 11, '#14202b', 3)}
+    {[20, 25].map((y) => bar(40, y, 16, '#83827d'))}
+    {bar(40, 30, 7, '#83827d')}
+    <path d="M50 28v6" stroke="#2b5c8f" strokeWidth="1.500" />
+  </>
+)
+ART.digest = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    {[0, 1, 2, 3].map((i) => (
+      <rect key={i} x={4 + i * 2.5} y={4 + i * 2} width="17" height="24" fill="#fff" stroke="#c3c2bd" strokeWidth="0.700" />
+    ))}
+    {[14, 18, 22, 26, 30].map((y) => bar(14, y, 12, '#b9b7b1', 1.5))}
+    <path d="M32 21h5m-2-2.500 2.500 2.500-2.500 2.500" stroke="#c77700" strokeWidth="1.500" fill="none" />
+    <rect x="41" y="7" width="19" height="26" fill="#fff" />
+    {[12, 19, 26].map((y) => (
+      <g key={y}>
+        <circle cx="45" cy={y + 1} r="1.500" fill="#c77700" />
+        {bar(48.5, y, 8, '#14202b')}
+      </g>
+    ))}
+  </>
+)
+ART.minutes = (
+  <>
+    <rect width="64" height="40" fill="#fff" />
+    {['#2b5c8f', '#6a4bb0', '#17785a'].map((c, i) => (
+      <g key={c} fill={c}>
+        <circle cx={9 + i * 10} cy="7" r="2.800" />
+        <path d={`M${4.5 + i * 10} 15.500a4.500 4.500 0 0 1 9 0z`} />
+      </g>
+    ))}
+    {[21, 27, 33].map((y, i) => (
+      <g key={y}>
+        <path d={`M5 ${y + 1}l1.800 1.800 3-3.600`} stroke="#6a4bb0" strokeWidth="1.500" fill="none" />
+        {bar(13, y, [26, 20, 24][i], '#83827d')}
+        {bar(48, y, 11, i === 1 ? '#e8b04a' : '#c3c2bd', 2.5)}
+      </g>
+    ))}
+  </>
+)
+ART.swap = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    {[4, 24, 44].map((x, i) => (
+      <g key={x}>
+        <rect x={x} y="6" width="16" height="28" fill="#fff" />
+        <rect x={x} y="6" width="16" height="4" fill={['#2b5c8f', '#1e6b45', '#c4541f'][i]} />
+        {[14, 27].map((y) => bar(x + 3, y, 10, '#b9b7b1'))}
+        <rect x={x + 2} y="18.500" width="12" height="5" rx="1" fill="#e6dffa" />
+        {bar(x + 3.5, 20, 9, '#6a4bb0')}
+      </g>
+    ))}
+  </>
+)
 ART.mail = (
   <>
     <rect width="64" height="40" fill="#dddcd8" />
@@ -380,6 +444,7 @@ const GROUPS = [
       { id: 'summarize', name: 'Slides', text: 'A short presentation of the report. Uses AI.', exts: SOURCE_EXTS, many: ['One presentation', 'With the main points of all files. Uses AI.'] },
       { id: 'excel', name: 'Excel', text: 'All tables and text, with real numbers and totals.', exts: CONVERT_EXTS.filter((e) => !BOOK_EXTS.includes(e)), many: ['Excel', 'One workbook for each file.'] },
       { id: 'pdf', name: 'PDF', text: 'To send or print.', exts: CONVERT_EXTS, many: ['PDF', 'One for each file.'] },
+      { id: 'word', name: 'Word', text: 'A PDF or a scan becomes a file you can change.', exts: ['.pdf', ...PICTURE_EXTS], many: ['Word', 'One file you can change for each of them.'] },
       { id: 'restyle', name: 'Another look', text: 'The same content in the style of another file.', exts: SOURCE_EXTS },
       { id: 'invoices', name: 'Invoice table', text: 'Supplier, date, VAT and total, for one invoice or thirty.', exts: [...CONVERT_EXTS, '.xml'], many: ['Invoice table', 'All invoices in one Excel table.'], files: true },
       { id: 'receipts', name: 'Receipts', text: 'Photos of receipts become a table of expenses.', exts: CONVERT_EXTS, many: ['Receipts', 'All receipts in one table of expenses.'], files: true },
@@ -391,9 +456,10 @@ const GROUPS = [
     name: 'Read and check',
     tone: 'attn',
     jobs: [
-      { id: 'check', name: 'Check for mistakes', text: 'Totals, notes, years, page numbers, and sentences that contradict each other.', exts: CONVERT_EXTS, many: ['Check for mistakes', 'Every file on its own.'] },
+      { id: 'check', name: 'Check for mistakes', text: 'Totals, years, pages, and sentences that contradict each other.', exts: CONVERT_EXTS, many: ['Check for mistakes', 'Every file on its own.'] },
       { id: 'compare', name: 'Compare', text: 'With another file: last year’s report, or an earlier draft.', exts: CONVERT_EXTS, many: ['Compare', 'What changed from one file to the other.'] },
       { id: 'ask', name: 'Ask questions', text: 'Answers with the sentence and the page. Uses AI.', exts: SOURCE_EXTS, many: ['Ask questions', 'About all files together. Uses AI.'] },
+      { id: 'digest', name: 'Summary', text: 'A long file on one page, with page numbers. Uses AI.', exts: SOURCE_EXTS, many: ['Summary', 'All files on one page. Uses AI.'] },
       { id: 'dates', name: 'Dates and deadlines', text: 'From contracts and letters into your calendar.', exts: CONVERT_EXTS, many: ['Dates and deadlines', 'From all files into one calendar.'] },
       { id: 'match', name: 'Match two lists', text: 'What is missing in one of them, and which amounts differ.', exts: CONVERT_EXTS, many: ['Match two lists', 'Row by row, by number and amount.'], files: true, most: 2 },
       { id: 'partners', name: 'Check partners', text: 'VAT numbers and companies, against the public registers.', exts: CONVERT_EXTS, many: ['Check partners', 'The numbers from all files in one list.'], files: true },
@@ -411,6 +477,8 @@ const GROUPS = [
       { id: 'next', name: 'Next year’s report', text: 'The same report with new years and an empty column.', exts: ['.docx'], files: true },
       { id: 'form', name: 'Fill in a form', text: 'An empty Word form, filled in from your files.', exts: SOURCE_EXTS, many: ['Fill in a form', 'The form is filled in from the other files.'], files: true },
       { id: 'mail', name: 'Answer an e-mail', text: 'The main points and a draft of your answer. Uses AI.', exts: MAIL_EXTS },
+      { id: 'minutes', name: 'Meeting minutes', text: 'Rough notes become decisions, tasks and dates. Uses AI.', exts: SOURCE_EXTS, many: ['Meeting minutes', 'From all notes together. Uses AI.'] },
+      { id: 'swap', name: 'Change in many files', text: 'A new address, name or year, in all files at once.', exts: SWAP_EXTS, many: ['Change in many files', 'The same words, in all of them at once.'], files: true },
       { id: 'bill', name: 'Make an invoice', text: 'As PDF, Word and XML. Your buyers are remembered.', exts: [], none: true },
     ],
   },
@@ -434,7 +502,7 @@ export const JOBS = GROUPS.flatMap((g) => g.jobs)
 
 /** What a file is, and which jobs that suggests. */
 const KINDS = { report: 'Annual report', invoice: 'Invoice', statement: 'Bank statement', contract: 'Contract', table: 'Table', scan: 'Scan or photo', slides: 'Presentation', hidden: 'With hidden names', mail: 'E-mail message' }
-const SUITS = { report: ['check', 'explain', 'next', 'summarize'], invoice: ['invoices', 'accounts'], statement: ['bank', 'accounts'], contract: ['contract', 'dates', 'ask'], table: ['calc', 'summarize'], scan: ['pdf', 'excel', 'receipts'], slides: ['restyle'], hidden: ['back'], mail: ['mail'] }
+const SUITS = { report: ['check', 'explain', 'next', 'summarize'], invoice: ['invoices', 'accounts'], statement: ['bank', 'accounts'], contract: ['contract', 'dates', 'ask'], table: ['calc', 'summarize'], scan: ['word', 'excel', 'receipts'], slides: ['restyle'], hidden: ['back'], mail: ['mail'] }
 const told = new WeakMap() // file -> { kind, year }
 export const kindOf = (file) => (told.get(file) || {}).kind || ''
 const LOOKED = 40 * 1024 * 1024 // a larger one would only be sent around

@@ -59,6 +59,7 @@ class Letter(NamedTuple):
     font: tuple                                 # (size, name, bold, direction)
     apart: bool = False                         # PDFium sees a space in front of it
     part: int = 0                               # which drawn thing of the page it is in
+    ink: str = ""                               # its color, "" for black
 
 
 class Line(NamedTuple):
@@ -129,7 +130,8 @@ class Page:
             self._letters = out
             return out
         try:
-            loose, x, y, m, flags, before, font, apart, half = c.FS_RECTF(), ctypes.c_double(), ctypes.c_double(), c.FS_MATRIX(), ctypes.c_int(), 0, None, False, 0
+            loose, x, y, m, flags, before, font, apart, half, ink = c.FS_RECTF(), ctypes.c_double(), ctypes.c_double(), c.FS_MATRIX(), ctypes.c_int(), 0, None, False, 0, ""
+            rgba = [ctypes.c_uint() for _ in range(4)]
             for i in range(c.FPDFText_CountChars(words)):
                 piece = c.FPDFText_GetTextObject(words, i)
                 code = c.FPDFText_GetUnicode(words, i)
@@ -149,12 +151,13 @@ class Page:
                     c.FPDFText_GetMatrix(words, i, m)
                     (ax, ay), (bx, by) = self._shown(0, 0), self._shown(m.a, m.b)
                     font = round(c.FPDFText_GetFontSize(words, i) * (hypot(m.c, m.d) or 1), 2), name, "bold" in name.lower() or bool(flags.value & 1 << 18), round(degrees(atan2(by - ay, bx - ax))) % 360
+                    ink = "%02X%02X%02X" % tuple(v.value for v in rgba[:3]) if c.FPDFText_GetFillColor(words, i, *rgba) and any(v.value > 24 for v in rgba[:3]) else ""
                 c.FPDFText_GetLooseCharBox(words, i, loose)
                 c.FPDFText_GetCharOrigin(words, i, x, y)
                 if 0xdc00 <= code < 0xe000:
                     code = 0x10000 + (half - 0xd800 << 10) + code - 0xdc00 if half else 0xfffd
                 text = "-" if code == 2 else chr(code)          # 2: PDFium's sign for a hyphen at the end of a line
-                out.append((order.get(at, 0), Letter(text, tuple(self._box(loose.left, loose.bottom, loose.right, loose.top)), self._shown(x.value, y.value), font, apart, order.get(at, 0))))
+                out.append((order.get(at, 0), Letter(text, tuple(self._box(loose.left, loose.bottom, loose.right, loose.top)), self._shown(x.value, y.value), font, apart, order.get(at, 0), ink)))
                 apart, half = False, 0
         finally:
             c.FPDFText_ClosePage(words)
@@ -235,7 +238,11 @@ class Page:
 
     def areas(self) -> list:
         """The places with a color behind the text"""
-        return self._draws()[2]
+        return [box for _, box in self._draws()[2]]
+
+    def fills(self) -> list:
+        """[(color, place)] of them"""
+        return [("%02X%02X%02X" % color[:3], box) for color, box in self._draws()[2]]
 
     def _paths(self, thing, m) -> list:
         """[[places, whether it is bent]] of one drawn thing"""
@@ -424,8 +431,8 @@ def _one_color(areas: list) -> list:
         if last and last[0] == color and abs(last[1][1] - box[1]) < 1.5 and abs(last[1][3] - box[3]) < 1.5 and box[0] < last[1][2] + 1.5:
             last[1] = (last[1][0], last[1][1], max(last[1][2], box[2]), last[1][3])
         else:
-            out.append([color, box])
-    return [box for _, box in out]
+            out.append([color, tuple(box)])
+    return [(color, tuple(box)) for color, box in out]
 
 
 def _moved(m: tuple, x: float, y: float) -> tuple:

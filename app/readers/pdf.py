@@ -4,7 +4,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
-from .. import config, pdf
+from .. import config, pdf, spelling
 from ..content import CAPTION_RE, Block, Document
 from ..util import UserError, clean_text
 from . import columns
@@ -198,12 +198,13 @@ class _Hyphens:
         self.words = {w.lower() for line in whole for w in re.findall(r"[^\W\d_]{3,}(?!-$)\b", line)}
         ends = sum(a.endswith("-") and b[:1].islower() for a, b in zip(lines, lines[1:]))
         self.splits = ends >= 4 and ends > 0.012 * len(lines)
+        self.lang = spelling.language(" ".join(lines[:300])) if ends else ""
 
     def join(self, a: str, b: str) -> str:
         if not (a.endswith("-") and b[:1].islower()):
             return a + " " + b
         left, right = re.search(r"\w*(?=-$)", a)[0].lower(), re.match(r"\w*", b)[0].lower()
-        if left + right in self.words:
+        if left + right in self.words or self.lang and spelling.known(left + right, self.lang) and not (spelling.known(left, self.lang) and spelling.known(right, self.lang)):
             return a[:-1] + b
         return a + b if not self.splits or left[-1:].isdigit() or right in self.words else a[:-1] + b
 

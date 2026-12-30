@@ -1,13 +1,13 @@
 """Small jobs besides slides, workbooks and checks. Each one is a module with read(), build() and act(), see base.py."""
-from . import accounts, ask, back, balance, bank, bill, calc, contract, dates, explain, form, hide, invoices, language, letters, mail, match, names, nextyear, pages, paid, partners, pay, receipts, slips, write
+from . import accounts, ask, back, balance, bank, bill, calc, contract, dates, digest, explain, form, hide, invoices, language, letters, mail, match, minutes, names, nextyear, pages, paid, partners, pay, receipts, slips, swap, toword, write
 
-KINDS = {"ask": ask, "invoices": invoices, "bank": bank, "paid": paid, "letters": letters, "proof": language, "write": write, "next": nextyear, "hide": hide, "back": back, "pages": pages, "dates": dates, "bill": bill, "match": match, "calc": calc, "pay": pay, "slips": slips, "balance": balance, "partners": partners, "receipts": receipts, "accounts": accounts, "explain": explain, "contract": contract, "form": form, "names": names, "mail": mail}
-SLOW = {("ask", "ask"), ("write", "change"), ("explain", "flow"), ("mail", "reply"), ("partners", "online")}        # actions that ask the model, or the registers
+KINDS = {"ask": ask, "invoices": invoices, "bank": bank, "paid": paid, "letters": letters, "proof": language, "write": write, "next": nextyear, "hide": hide, "back": back, "pages": pages, "dates": dates, "bill": bill, "match": match, "calc": calc, "pay": pay, "slips": slips, "balance": balance, "partners": partners, "receipts": receipts, "accounts": accounts, "explain": explain, "contract": contract, "form": form, "names": names, "mail": mail, "word": toword, "swap": swap, "digest": digest, "minutes": minutes}
+SLOW = {("ask", "ask"), ("write", "change"), ("explain", "flow"), ("mail", "reply"), ("digest", "language"), ("partners", "online")}        # actions that ask the model, or the registers
 
 
 def needs_model(mode: str, options) -> bool:
     """The others work without one, some of them do more with it. Typing mistakes are found with a dictionary."""
-    return mode in ("ask", "write", "mail") or mode == "proof" and options.task == "translate"
+    return mode in ("ask", "write", "mail", "digest", "minutes") or mode == "proof" and options.task == "translate"
 
 
 def talks(mode: str) -> bool:

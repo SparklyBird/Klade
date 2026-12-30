@@ -9597,6 +9597,647 @@
   "PVN vai reģ. numurs",
   "Номер НДС или рег. №"
  ],
+ "Layout": [
+  "Izkārtojums",
+  "Оформление"
+ ],
+ "Like the original": [
+  "Kā oriģinālā",
+  "Как в оригинале"
+ ],
+ "Plain, easy to change": [
+  "Vienkāršs, viegli maināms",
+  "Простое, легко менять"
+ ],
+ "Look whether these words are in the Word file:": [
+  "Pārbaudiet, vai šie vārdi ir Word failā:",
+  "Проверьте, есть ли эти слова в файле Word:"
+ ],
+ "The first original": [
+  "Pirmais oriģināls",
+  "Первый оригинал"
+ ],
+ "The original": [
+  "Oriģināls",
+  "Оригинал"
+ ],
+ "The Word file": [
+  "Word fails",
+  "Файл Word"
+ ],
+ "{n} pictures": [
+  [
+   "{n} attēls",
+   "{n} attēli"
+  ],
+  [
+   "{n} картинка",
+   "{n} картинки",
+   "{n} картинок"
+  ]
+ ],
+ "1 picture": [
+  "1 attēls",
+  "1 картинка"
+ ],
+ "Change it here": [
+  "Mainīt šeit",
+  "Изменить здесь"
+ ],
+ "Becomes": [
+  "Kļūst par",
+  "Станет"
+ ],
+ "and 1 more cell": [
+  "un vēl 1 šūna",
+  "и ещё 1 ячейка"
+ ],
+ "and {n} more cells": [
+  [
+   "un vēl {n} šūna",
+   "un vēl {n} šūnas"
+  ],
+  [
+   "и ещё {n} ячейка",
+   "и ещё {n} ячейки",
+   "и ещё {n} ячеек"
+  ]
+ ],
+ "What changes": [
+  "Kas mainās",
+  "Что меняется"
+ ],
+ "Old words": [
+  "Vecie vārdi",
+  "Старые слова"
+ ],
+ "New words": [
+  "Jaunie vārdi",
+  "Новые слова"
+ ],
+ "Remove this change": [
+  "Noņemt šo izmaiņu",
+  "Убрать эту замену"
+ ],
+ "One more change": [
+  "Vēl viena izmaiņa",
+  "Ещё одна замена"
+ ],
+ "Whole words only": [
+  "Tikai veseli vārdi",
+  "Только целые слова"
+ ],
+ "Only with the same capital letters": [
+  "Tikai ar tādiem pašiem lielajiem burtiem",
+  "Только с теми же заглавными буквами"
+ ],
+ "Names of the files too": [
+  "Arī failu nosaukumos",
+  "И в именах файлов"
+ ],
+ "{n} places": [
+  [
+   "{n} vieta",
+   "{n} vietas"
+  ],
+  [
+   "{n} место",
+   "{n} места",
+   "{n} мест"
+  ]
+ ],
+ "1 place": [
+  "1 vieta",
+  "1 место"
+ ],
+ "{n} places changed": [
+  [
+   "Mainīta {n} vieta",
+   "Mainītas {n} vietas"
+  ],
+  [
+   "Изменено {n} место",
+   "Изменено {n} места",
+   "Изменено {n} мест"
+  ]
+ ],
+ "1 place changed": [
+  "Mainīta 1 vieta",
+  "Изменено 1 место"
+ ],
+ "Write the old and the new words on the left. Then every place where they stand appears here.": [
+  "Kreisajā pusē ierakstiet vecos un jaunos vārdus. Tad šeit parādīsies katra vieta, kur tie ir.",
+  "Напишите слева старые и новые слова. Тогда здесь появится каждое место, где они стоят."
+ ],
+ "These words are not in the files. Look whether they are written the same way there.": [
+  "Šo vārdu failos nav. Pārbaudiet, vai tur tie ir rakstīti tāpat.",
+  "Этих слов в файлах нет. Проверьте, так ли они там написаны."
+ ],
+ "Numbers in cells": [
+  "Skaitļi šūnās",
+  "Числа в ячейках"
+ ],
+ "Each of them can be a year or an amount. Tick the years.": [
+  "Katrs no tiem var būt gads vai summa. Atzīmējiet gadus.",
+  "Каждое из них может быть годом или суммой. Отметьте годы."
+ ],
+ "The same words with another ending": [
+  "Tie paši vārdi ar citu galotni",
+  "Те же слова с другим окончанием"
+ ],
+ "They change only when you tick them. Give the new words the right ending first.": [
+  "Tie mainās tikai tad, kad tos atzīmējat. Vispirms ierakstiet jaunos vārdus ar pareizo galotni.",
+  "Они меняются, только когда вы их отметите. Сначала напишите новые слова с правильным окончанием."
+ ],
+ "Only the first {n} places are shown. All {n2} are changed.": [
+  "Redzamas tikai pirmās {n} vietas. Mainītas tiek visas {n2}.",
+  "Показаны только первые {n} мест. Меняются все {n2}."
+ ],
+ "In Excel files the names of sheets, dates and formulas stay as they are.": [
+  "Excel failos lapu nosaukumi, datumi un formulas paliek, kā ir.",
+  "В файлах Excel названия листов, даты и формулы остаются как есть."
+ ],
+ "Long": [
+  "Garš",
+  "Длинно"
+ ],
+ "The AI did not write in the language you chose. Choose it again, or try another model.": [
+  "MI neuzrakstīja izvēlētajā valodā. Izvēlieties to vēlreiz vai pamēģiniet citu modeli.",
+  "ИИ написал не на выбранном языке. Выберите его ещё раз или попробуйте другую модель."
+ ],
+ "This file is very long. Klade read only the first part of it.": [
+  "Šis fails ir ļoti garš. Klade izlasīja tikai tā pirmo daļu.",
+  "Этот файл очень длинный. Klade прочитала только его первую часть."
+ ],
+ "In short": [
+  "Īsumā",
+  "Коротко"
+ ],
+ "In the summary: {n}": [
+  "Kopsavilkumā: {n}",
+  "В кратком содержании: {n}"
+ ],
+ "Everything found: {n}": [
+  "Viss atrastais: {n}",
+  "Всё найденное: {n}"
+ ],
+ "Point": [
+  "Punkts",
+  "Пункт"
+ ],
+ "{n} points": [
+  [
+   "{n} punkts",
+   "{n} punkti"
+  ],
+  [
+   "{n} пункт",
+   "{n} пункта",
+   "{n} пунктов"
+  ]
+ ],
+ "1 point": [
+  "1 punkts",
+  "1 пункт"
+ ],
+ "Word for word from the file": [
+  "Vārds vārdā no faila",
+  "Слово в слово из файла"
+ ],
+ "Every point has its sentence from the file. Points without one, and numbers that are not there, were left out.": [
+  "Katram punktam ir savs teikums no faila. Punkti bez tā un skaitļi, kuru tur nav, ir izlaisti.",
+  "У каждого пункта есть своё предложение из файла. Пункты без него и числа, которых там нет, опущены."
+ ],
+ "Time": [
+  "Laiks",
+  "Время"
+ ],
+ "Chair": [
+  "Vada",
+  "Ведёт"
+ ],
+ "Secretary": [
+  "Protokolē",
+  "Секретарь"
+ ],
+ "Next meeting": [
+  "Nākamā sapulce",
+  "Следующее собрание"
+ ],
+ "Absent": [
+  "Nepiedalās",
+  "Отсутствуют"
+ ],
+ "Into the minutes": [
+  "Iekļaut protokolā",
+  "Включить в протокол"
+ ],
+ "The meeting": [
+  "Sapulce",
+  "Собрание"
+ ],
+ "Names with commas between them": [
+  "Vārdi, atdalīti ar komatiem",
+  "Имена через запятую"
+ ],
+ "What was discussed": [
+  "Kas tika apspriests",
+  "Что обсуждали"
+ ],
+ "Topic": [
+  "Temats",
+  "Тема"
+ ],
+ "What was said": [
+  "Kas tika teikts",
+  "Что было сказано"
+ ],
+ "Add a topic": [
+  "Pievienot tematu",
+  "Добавить тему"
+ ],
+ "Decisions": [
+  "Lēmumi",
+  "Решения"
+ ],
+ "Decision": [
+  "Lēmums",
+  "Решение"
+ ],
+ "What was decided": [
+  "Ko nolēma",
+  "Что решили"
+ ],
+ "Add a decision": [
+  "Pievienot lēmumu",
+  "Добавить решение"
+ ],
+ "Tasks": [
+  "Uzdevumi",
+  "Задачи"
+ ],
+ "{n} tasks": [
+  [
+   "{n} uzdevums",
+   "{n} uzdevumi"
+  ],
+  [
+   "{n} задача",
+   "{n} задачи",
+   "{n} задач"
+  ]
+ ],
+ "1 task": [
+  "1 uzdevums",
+  "1 задача"
+ ],
+ "What has to be done": [
+  "Kas jādara",
+  "Что нужно сделать"
+ ],
+ "Who": [
+  "Kurš",
+  "Кто"
+ ],
+ "Until when": [
+  "Līdz kam",
+  "До какого срока"
+ ],
+ "Add a task": [
+  "Pievienot uzdevumu",
+  "Добавить задачу"
+ ],
+ "Your notes": [
+  "Jūsu piezīmes",
+  "Ваши заметки"
+ ],
+ "Names, dates and numbers that are not in your notes were left out. What is missing is yellow in the file.": [
+  "Vārdi, datumi un skaitļi, kuru nav jūsu piezīmēs, ir izlaisti. Kas trūkst, failā ir dzeltens.",
+  "Имена, даты и числа, которых нет в ваших заметках, опущены. Чего не хватает, в файле отмечено жёлтым."
+ ],
+ "Word": [
+  "Word",
+  "Word"
+ ],
+ "Turn a PDF or a scan into a Word file": [
+  "Pārvērst PDF vai skenējumu par Word failu",
+  "Превратить PDF или скан в файл Word"
+ ],
+ "A file you can change, laid out like the pages.": [
+  "Fails, ko var mainīt, izkārtots kā lapas.",
+  "Файл, который можно менять, с видом как на страницах."
+ ],
+ "Make the Word file": [
+  "Izveidot Word failu",
+  "Создать файл Word"
+ ],
+ "Summary": [
+  "Kopsavilkums",
+  "Краткое содержание"
+ ],
+ "Sum up a long file on one page": [
+  "Garš fails vienā lapā",
+  "Длинный файл на одной странице"
+ ],
+ "The most important points, each with its page. Uses AI.": [
+  "Svarīgākie punkti, katrs ar savu lappusi. Izmanto MI.",
+  "Самые важные пункты, каждый со своей страницей. С ИИ."
+ ],
+ "Sum it up": [
+  "Izveidot kopsavilkumu",
+  "Изложить кратко"
+ ],
+ "Meeting minutes": [
+  "Sapulces protokols",
+  "Протокол собрания"
+ ],
+ "Turn notes into the minutes of a meeting": [
+  "Pārvērst piezīmes par sapulces protokolu",
+  "Превратить заметки в протокол собрания"
+ ],
+ "Decisions, tasks and dates, from rough notes. Uses AI.": [
+  "Lēmumi, uzdevumi un datumi no īsām piezīmēm. Izmanto MI.",
+  "Решения, задачи и сроки из черновых заметок. С ИИ."
+ ],
+ "Write the minutes": [
+  "Uzrakstīt protokolu",
+  "Написать протокол"
+ ],
+ "Putting the notes in order": [
+  "Sakārto piezīmes",
+  "Привожу заметки в порядок"
+ ],
+ "Change in many files": [
+  "Mainīt daudzos failos",
+  "Замена во многих файлах"
+ ],
+ "Make the same change in many files": [
+  "Viena un tā pati izmaiņa daudzos failos",
+  "Одна и та же замена во многих файлах"
+ ],
+ "A new address, name or year, in all files at once.": [
+  "Jauna adrese, vārds vai gads visos failos uzreiz.",
+  "Новый адрес, имя или год сразу во всех файлах."
+ ],
+ "Open the files": [
+  "Atvērt failus",
+  "Открыть файлы"
+ ],
+ "No AI takes part here, so no word is made up. Text of scans is read by the text recognition.": [
+  "MI šeit nepiedalās, tāpēc neviens vārds nav izdomāts. Skenējumu tekstu nolasa teksta atpazīšana.",
+  "ИИ здесь не участвует, поэтому ни одно слово не придумано. Текст сканов читает распознавание текста."
+ ],
+ "No AI takes part here. Your own files stay as they are, Klade changes copies.": [
+  "MI šeit nepiedalās. Jūsu faili paliek, kā ir, Klade maina kopijas.",
+  "ИИ здесь не участвует. Ваши файлы остаются как есть, Klade меняет копии."
+ ],
+ "Drop your notes here": [
+  "Ievelciet piezīmes šeit",
+  "Перетащите заметки сюда"
+ ],
+ "PDFs, scans or photos, up to 30 files.": [
+  "PDF, skenējumi vai fotogrāfijas, līdz 30 failiem.",
+  "PDF, сканы или фото, до 30 файлов."
+ ],
+ "A report, a contract, a law, a manual. One file or several.": [
+  "Pārskats, līgums, likums, rokasgrāmata. Viens fails vai vairāki.",
+  "Отчёт, договор, закон, инструкция. Один файл или несколько."
+ ],
+ "Rough notes in any order, as text, Word, PDF or a photo.": [
+  "Īsas piezīmes jebkurā secībā: teksts, Word, PDF vai fotogrāfija.",
+  "Черновые заметки в любом порядке: текст, Word, PDF или фото."
+ ],
+ "Word, Excel, PowerPoint and text files, up to 30 at once.": [
+  "Word, Excel, PowerPoint un teksta faili, līdz 30 vienlaikus.",
+  "Файлы Word, Excel, PowerPoint и текстовые, до 30 сразу."
+ ],
+ "What matters most to you? (optional)": [
+  "Kas jums ir svarīgākais? (nav obligāti)",
+  "Что для вас важнее всего? (необязательно)"
+ ],
+ "For example: costs and deadlines": [
+  "Piemēram: izmaksas un termiņi",
+  "Например: расходы и сроки"
+ ],
+ "Like this window": [
+  "Kā šajā logā",
+  "Как в этом окне"
+ ],
+ "Like the notes": [
+  "Kā piezīmēs",
+  "Как в заметках"
+ ],
+ "Your Word file": [
+  "Jūsu Word fails",
+  "Ваш файл Word"
+ ],
+ "{n} Word files": [
+  [
+   "{n} Word fails",
+   "{n} Word faili"
+  ],
+  [
+   "{n} файл Word",
+   "{n} файла Word",
+   "{n} файлов Word"
+  ]
+ ],
+ "List of changes": [
+  "Izmaiņu saraksts",
+  "Список замен"
+ ],
+ "Calendar": [
+  "Kalendārs",
+  "Календарь"
+ ],
+ "A PDF or a scan becomes a file you can change.": [
+  "PDF vai skenējums kļūst par failu, ko var mainīt.",
+  "PDF или скан становится файлом, который можно менять."
+ ],
+ "One file you can change for each of them.": [
+  "No katra viens fails, ko var mainīt.",
+  "Из каждого один файл, который можно менять."
+ ],
+ "Totals, years, pages, and sentences that contradict each other.": [
+  "Summas, gadi, lappuses un teikumi, kas ir pretrunā.",
+  "Суммы, годы, страницы и предложения, которые противоречат друг другу."
+ ],
+ "A long file on one page, with page numbers. Uses AI.": [
+  "Garš fails vienā lapā, ar lappušu numuriem. Izmanto MI.",
+  "Длинный файл на одной странице, с номерами страниц. С ИИ."
+ ],
+ "All files on one page. Uses AI.": [
+  "Visi faili vienā lapā. Izmanto MI.",
+  "Все файлы на одной странице. С ИИ."
+ ],
+ "Rough notes become decisions, tasks and dates. Uses AI.": [
+  "Īsas piezīmes kļūst par lēmumiem, uzdevumiem un datumiem. Izmanto MI.",
+  "Черновые заметки становятся решениями, задачами и сроками. С ИИ."
+ ],
+ "From all notes together. Uses AI.": [
+  "No visām piezīmēm kopā. Izmanto MI.",
+  "Из всех заметок вместе. С ИИ."
+ ],
+ "The same words, in all of them at once.": [
+  "Tie paši vārdi visos uzreiz.",
+  "Одни и те же слова сразу во всех."
+ ],
+ "Rebuilds the pages as a real Word file: paragraphs, headings, lists and tables you can type in. Klade shows both files side by side and says when a word is missing.": [
+  "Izveido lapas no jauna kā īstu Word failu: rindkopas, virsraksti, saraksti un tabulas, kurās var rakstīt. Klade rāda abus failus blakus un pasaka, ja kāds vārds trūkst.",
+  "Собирает страницы заново как настоящий файл Word: абзацы, заголовки, списки и таблицы, в которых можно писать. Klade показывает оба файла рядом и говорит, если какого-то слова не хватает."
+ ],
+ "PDF, a scan or photos": [
+  "PDF, skenējums vai fotogrāfijas",
+  "PDF, скан или фото"
+ ],
+ "Reads a long file from beginning to end and puts what matters on one page. Behind every point stands the page it is from, and a click shows the sentence.": [
+  "Izlasa garu failu no sākuma līdz beigām un svarīgāko ieraksta vienā lapā. Aiz katra punkta ir lappuse, no kuras tas ņemts, un klikšķis parāda teikumu.",
+  "Читает длинный файл от начала до конца и помещает главное на одну страницу. За каждым пунктом стоит страница, откуда он взят, а щелчок показывает предложение."
+ ],
+ "A report, a contract, a law or a manual, up to 30 files": [
+  "Pārskats, līgums, likums vai rokasgrāmata, līdz 30 failiem",
+  "Отчёт, договор, закон или инструкция, до 30 файлов"
+ ],
+ "Word and PDF, on one page": [
+  "Word un PDF, vienā lapā",
+  "Word и PDF, на одной странице"
+ ],
+ "Puts rough notes in order: who was there, what was discussed, what was decided, and who does what until when. What the notes do not say stays a yellow gap.": [
+  "Sakārto īsas piezīmes: kas piedalījās, ko apsprieda, ko nolēma un kurš ko izdara līdz kuram datumam. Kas piezīmēs nav pateikts, paliek dzeltena tukša vieta.",
+  "Приводит черновые заметки в порядок: кто был, что обсуждали, что решили и кто что делает к какому сроку. Чего в заметках нет, остаётся жёлтым пропуском."
+ ],
+ "Notes as text, Word, PDF or a photo": [
+  "Piezīmes kā teksts, Word, PDF vai fotogrāfija",
+  "Заметки как текст, Word, PDF или фото"
+ ],
+ "Word and PDF, and a calendar file with the tasks": [
+  "Word un PDF, kā arī kalendāra fails ar uzdevumiem",
+  "Word и PDF, а также файл календаря с задачами"
+ ],
+ "Changes the same words in all your files, for example the old address into the new one. You see every place first and can leave some out. The look of the files stays.": [
+  "Maina vienus un tos pašus vārdus visos jūsu failos, piemēram, veco adresi uz jauno. Vispirms redzat katru vietu un dažas varat izlaist. Failu izskats paliek.",
+  "Меняет одни и те же слова во всех ваших файлах, например старый адрес на новый. Сначала вы видите каждое место и можете что-то пропустить. Вид файлов остаётся."
+ ],
+ "Up to 30 files: Word, Excel, PowerPoint or text": [
+  "Līdz 30 failiem: Word, Excel, PowerPoint vai teksts",
+  "До 30 файлов: Word, Excel, PowerPoint или текст"
+ ],
+ "Changed copies, and a list of all changes": [
+  "Mainītas kopijas un visu izmaiņu saraksts",
+  "Изменённые копии и список всех замен"
+ ],
+ "Word files": [
+  "Word faili",
+  "Файлы Word"
+ ],
+ "Summaries": [
+  "Kopsavilkumi",
+  "Краткие содержания"
+ ],
+ "Changes in many files": [
+  "Izmaiņas daudzos failos",
+  "Замены во многих файлах"
+ ],
+ "PDF as a Word file": [
+  "PDF kā Word fails",
+  "PDF как файл Word"
+ ],
+ "Changed in many files": [
+  "Mainīts daudzos failos",
+  "Заменено во многих файлах"
+ ],
+ "Putting the most important first": [
+  "Liek svarīgāko sākumā",
+  "Ставлю самое важное в начало"
+ ],
+ "The AI found nothing to sum up in this file.": [
+  "MI šajā failā neatrada neko, ko apkopot.",
+  "ИИ не нашёл в этом файле ничего для краткого содержания."
+ ],
+ "Klade did not take this over, because a number in it is not in the file.": [
+  "Klade to nepārņēma, jo tajā ir skaitlis, kura failā nav.",
+  "Klade это не приняла, потому что в нём есть число, которого нет в файле."
+ ],
+ "The AI found nothing for the minutes in these notes.": [
+  "MI šajās piezīmēs neatrada neko protokolam.",
+  "ИИ не нашёл в этих заметках ничего для протокола."
+ ],
+ "There are too few words in these notes.": [
+  "Šajās piezīmēs ir pārāk maz vārdu.",
+  "В этих заметках слишком мало слов."
+ ],
+ "Say what has to be done.": [
+  "Pasakiet, kas jādara.",
+  "Скажите, что нужно сделать."
+ ],
+ "Say what to change.": [
+  "Pasakiet, ko mainīt.",
+  "Скажите, что изменить."
+ ],
+ "Say what was decided.": [
+  "Pasakiet, kas tika nolemts.",
+  "Скажите, что было решено."
+ ],
+ "This file cannot be opened.": [
+  "Šo failu nevar atvērt.",
+  "Этот файл не открывается."
+ ],
+ "Only another number can stand here.": [
+  "Šeit var būt tikai cits skaitlis.",
+  "Здесь может стоять только другое число."
+ ],
+ "Klade cannot change {x} files here.": [
+  "Klade šeit nevar mainīt {x} failus.",
+  "Klade не может менять здесь файлы {x}."
+ ],
+ "Say which words become which.": [
+  "Pasakiet, kuri vārdi kļūst par kuriem.",
+  "Скажите, какие слова на какие заменить."
+ ],
+ "No text was found on the pages. Only pictures are in the Word file.": [
+  "Lapās netika atrasts teksts. Word failā ir tikai attēli.",
+  "На страницах не найден текст. В файле Word только картинки."
+ ],
+ "Drawings stay pictures: page {x}.": [
+  "Zīmējumi paliek attēli: lappuse {x}.",
+  "Чертежи остаются картинками: страница {x}."
+ ],
+ "Leave out the second point": [
+  "Izlaid otro punktu",
+  "Убери второй пункт"
+ ],
+ "What does it say about costs?": [
+  "Kas tur teikts par izmaksām?",
+  "Что там сказано о расходах?"
+ ],
+ "New task: Anna calls the carpenter by 20 January": [
+  "Jauns uzdevums: Anna zvana galdniekam līdz 20. janvārim",
+  "Новая задача: Анна звонит плотнику до 20 января"
+ ],
+ "Peter was there too": [
+  "Arī Pēteris piedalījās",
+  "Пётр тоже был"
+ ],
+ "Say who is meant.": [
+  "Pasakiet, kurš ir domāts.",
+  "Скажите, кто имеется в виду."
+ ],
+ "The place is …": [
+  "Vieta ir …",
+  "Место: …"
+ ],
+ "Riga becomes Liepaja": [
+  "Rīga kļūst par Liepāju",
+  "Рига становится Лиепаей"
+ ],
+ "Leave the first place as it is": [
+  "Atstāj pirmo vietu, kā ir",
+  "Оставь первое место как есть"
+ ],
+ "Only the first {n} pages are shown. The Word file has all of them.": [
+  "Redzamas tikai pirmās {n} lappuses. Word failā ir visas.",
+  "Показаны только первые {n} страниц. В файле Word есть все."
+ ],
  "A total does not add up": [
   "Summa nesakrīt",
   "Сумма не сходится"

@@ -115,6 +115,10 @@ They are on the first page, and in the header under **More**. All of them can be
 | **Hide private data** | Word, PDF, text | A copy without names, codes, accounts, phones, addresses | helps |
 | **Names back** | The hidden file after somebody worked on it, with [Person 1] or black bars, or an answer from a chat | The same with the real names | no |
 | **Read a contract** | A contract with its annexes: Word, PDF, photos | A summary in plain words as Word, each point with its sentence | helps |
+| **Word** | PDFs, scans, photos | A Word file laid out like the pages, that can be changed | no |
+| **Summary** | One file or several | Word and PDF: the most important points on one page, each with its page | needed |
+| **Meeting minutes** | Rough notes: text, Word, PDF, a photo | Word with topics, decisions and a table of tasks, PDF, and a calendar file | needed |
+| **Change in many files** | Up to 30 Word, Excel, PowerPoint and text files, and which words become which | Changed copies, and an Excel list of all changes | no |
 | **Fill in a form** | An empty Word form, and the files the answers stand in | The form filled in. The window says where each answer is from | helps |
 | **Answer an e-mail** | `.msg`, `.eml` or pasted text | What it says, what it asks for, and a draft for your mail program | needed |
 | **Name and sort files** | Up to 30 files of any kind | Copies with names like `2026-03-12 Harbour Tools 242 EUR.pdf`, in folders if you like | helps |
@@ -130,7 +134,7 @@ They are on the first page, and in the header under **More**. All of them can be
 | **Letters from a table** | A Word letter and an Excel or CSV table | All letters in one file, and each one on its own | no |
 | **Write a new file** | A wish: "how to make an apple pie with cinnamon", or a file and a wish: "letter to the owners, how the year went" | Word, PDF, Excel or slides | needed |
 
-**The chat beside a job.** Every job with a list has it on the right: bank statement, invoices, receipts, accounts, corrections, hidden names, PDF pages, dates, contracts, forms and the others. Say what should change, in any language.
+**The chat beside a job.** Every job with a list has it on the right: bank statement, invoices, receipts, accounts, corrections, hidden names, PDF pages, dates, contracts, forms, summaries, minutes and the others. Say what should change, in any language.
 
 | You write | What happens |
 |---|---|
@@ -141,6 +145,7 @@ They are on the first page, and in the header under **More**. All of them can be
 | Put the last page first, split it after every 2 pages | The PDF is made again |
 | Write "customer" instead of "client" everywhere | All corrected or translated texts |
 | Take the rates of January 2027, add a column with 5% more | The calculation changes. The model only says which columns are meant |
+| New task: Anna calls the carpenter by 20 January | One more row in the minutes, and one more day in the calendar file |
 | Remind me two weeks before | All dates in the calendar file |
 | What happens when I miss a deadline? | An answer from the file, with its sentence |
 
@@ -163,6 +168,14 @@ The model gets the list and the actions that are possible for this job, and pick
 **Explain the numbers.** Klade reads the profit statement and the balance sheet of both years. It calculates what each line did to the result, and the steps have to add up to the difference, otherwise they are not shown. It also calculates margins, liquidity and the share of equity. The sentences with numbers are written by Klade itself, not by the model. The model puts the reason into words, and every sentence of it is compared with the numbers: one with another amount is thrown away, and so is one that says the costs fell when they grew. When nothing is left, Klade says it in its own words. What the report writes about the business, risks, plans, later events and the use of the profit is found by its headings and taken over word for word, also without a model. So is a sentence that gives a reason, like "higher fuel prices raised the costs". The rest are yellow gaps that only you can fill. "Let the AI word it" writes one part more fluently, and that is refused when a number changes or a change is turned around.
 
 **Read a contract.** The clauses are found by their words and by the model, and sorted: term, price, deposit, penalty, changes, renewal, notice, liability and so on. Klade itself points at what costs money later: a daily penalty with its rate for a whole year, a renewal that comes by itself, a long notice period, money that does not come back, terms one side may change alone. It also lists what the contract says nothing about. A click shows the sentence on the page. This is no legal advice.
+
+**Word.** Klade puts lines together to paragraphs again, and finds headings, lists, columns, tables with and without lines, headers and footers, and pictures. The result has no text boxes: type something, and the rest moves along. Fonts and colors are those of the PDF. Drawings and circuit diagrams stay pictures. Of a scan the text, the tables and the sizes are kept, but no logos and no photos. The window shows both files side by side. For a PDF Klade also compares the words of both files and names those that are missing.
+
+**Summary.** The model reads the file part by part, to its end. Every point needs a sentence of the file with the same numbers, otherwise it is thrown away. "Short", "Normal" and "Long" show 5, 10 or 20 points and do not ask the model again. A tick takes a point out or puts one back that did not fit in. The points stand in the order of the file, under its headings. More than about 150 pages are too much, then Klade says that it read only the first part.
+
+**Meeting minutes.** Notes can be as short as "peter calls carpenter until 20.01". The model writes sentences and sorts them into topics, decisions and tasks. Names, dates, amounts and other numbers have to stand in the notes. What is missing is a yellow gap in the file and a marked field in the window. "By Friday" stays as it is, a day like 20.01. goes into the calendar file. The minutes are in the language of the notes, unless you choose another one.
+
+**Change in many files.** Write the old and the new words, or say it on the first page: `Harbour Street 5 -> Pier Street 12`. Klade finds them also when a part of them is bold, and in headers, footers, tables, text boxes, notes of slides, titles of charts and names of files. Only these words change. Every place is listed, and a tick leaves it as it was. The same words with another ending ("Jūras ielā" for "Jūras iela") are listed too, but they change only when you tick them, because the new words need the right ending. The same goes for a cell with the number 2025: it can be a year or an amount. Names of sheets, dates and formulas stay as they are.
 
 **Fill in a form.** Places are lines like `______`, names in braces, fields of Word, boxes to tick and empty cells beside a label. An answer needs a sentence in your files. First come pairs like "Phone: ..." and what exists only once in all files, for example the only e-mail address, then the model. What cannot be found stays empty. Signatures are never filled in, and boxes only by you. Empty cells between amounts are no places, and an annual report or an invoice is not taken for a form. What the files do not say can be written in the field on the first page: "Contact person: Anna Miller".
 

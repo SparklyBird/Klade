@@ -203,6 +203,27 @@ class Actor(LLM):
             return {"points": lines[:2], "asks": [{"what": "Confirm the delivery", "quote": lines[1] if len(lines) > 1 else ""}]}
         if system.startswith("You write the draft"):
             return {"text": "Hello,\n\nthank you, we confirm it. We expect you on [day].\n\nKind regards\n[name]" if "DRAFT SO FAR" not in user else "Hello,\n\nall is fine.\n\n[name]"}
+        if system.startswith("You sum up a document"):
+            lines = [x.strip() for x in user.split(" OF ", 1)[1].split("\n", 1)[1].split("\n\nAt most")[0].splitlines() if len(x.split()) > 6 and x[0] != "#" and "|" not in x]
+            return {"points": [{"text": " ".join(x.split()[:28]), "quote": x, "weight": 3 if re.search(r"\d", x) else 1} for x in lines[:int(re.search(r"At most (\d+)", user)[1])]] + [{"text": "The profit will be 99 million next year.", "quote": lines[0] if lines else "", "weight": 3}]}
+        if system.startswith("You get the numbered points"):
+            some = numbered(part("POINTS"))
+            return {"short": " ".join(t.rstrip(".") + "." for _, t in some[:2]) + " It costs 77777 EUR.", "best": [n for n, _ in some]}
+        if system.startswith("You turn rough notes") and "14 planks are rotten" in user:              # the example
+            return {"title": "Meeting about the winter", "date": "12.01.2026", "time": "10:00", "place": "harbour office", "chair": "Anna Miller", "secretary": "", "people": ["Anna Miller", "Peter Smith", "Laura Brown"], "absent": ["Tom Green"],
+                    "topics": [{"name": "Repairs on pier 2", "text": "14 planks of pier 2 are rotten. The carpenter asks for 2,400 EUR including the work. The pier also needs a new lamp."}, {"name": "Summer party", "text": "Last year there were 80 guests, and the tent was too small. The music will be discussed next time."},
+                               {"name": "Members", "text": "6 members have not paid for 2025."}],
+                    "decisions": ["The carpenter repairs pier 2 for 2,400 EUR.", "The summer party is on the second weekend of July, with a bigger tent."],
+                    "tasks": [{"what": "Call the carpenter", "who": "Peter Smith", "due": "20.01."}, {"what": "Ask for prices of a lamp for pier 2", "who": "Laura Brown", "due": "end of the month"}, {"what": "Get three offers for a tent", "who": "Anna Miller", "due": "15.02."}, {"what": "Write to the members who have not paid", "who": "Laura Brown", "due": "this week"}],
+                    "next": "26.01. at 10:00"}
+        if system.startswith("You turn rough notes"):
+            lines = [x.strip() for x in user.split("\n", 1)[1].split("\n\nWrite in")[0].splitlines() if x.strip()]
+            said = lambda word: next((x.split(":", 1)[1].strip(" .") for x in lines if x.lower().startswith(word)), "")
+            names = lambda text: [x.strip() for x in text.split(",") if x.strip()]
+            tasks = [m for x in lines if (m := re.match(r"([A-Z]\w+) ((?:calls|sends|orders|checks) .*?)(?: until (.+?))?\.?$", x))]
+            topics = [{"name": m[1], "text": lines[i + 1] if i + 1 < len(lines) else ""} for i, x in enumerate(lines) if (m := re.match(r"\d\. (.+)", x))]
+            return {"title": lines[0].split(",")[0], "date": (re.findall(r"\d+\.\d+\.\d{4}", lines[0]) or [""])[0], "time": (re.findall(r"\d+:\d\d", lines[0]) or [""])[0], "place": said("place"), "chair": said("chair"), "secretary": "Nobody Known", "people": [*names(said("present")), "Charlie Invented"],
+                    "absent": names(said("missing")), "topics": topics, "decisions": [x.split(":", 1)[1].strip() for x in lines if x.startswith("Decided")] + ["We buy 555 boats."], "tasks": [{"what": m[2], "who": m[1], "due": m[3] or ""} for m in tasks], "next": said("next meeting")}
         if system.startswith("You write a file") or system.startswith("You plan a longer file"):
             if "parts" in (schema or {}).get("properties", {}):
                 return {"title": "Apple pie", "subtitle": "", "parts": [{"heading": h, "about": "What matters."} for h in ("Dough", "Apples", "Baking", "Serving")]}
@@ -232,7 +253,7 @@ class Actor(LLM):
                                   (("sort",), "order", {}), (("groceries", "food"), "category", {"rows": "rimi", "category": "food"}), (("weeks before",), "remind", {"days": 14}), (("visible",), "show", {"rows": "", "kind": "companies"}), (("bars",), "style", {"as": "bars"}),
                                   (("last page first",), "move", {"rows": "2", "after": 0}), (("confirm",), "right", {"rows": "all"}), (("right",), "right", {"rows": "1"}), (("fuel",), "account", {"rows": "1"}), (("hours",), "add", {"name": "Consulting", "count": "3", "unit": "st", "price": "50", "rate": ""}),
                                   (("30 days",), "set", {"field": "days", "value": "30"}), (("compare by",), "key", {"list": "first", "column": columns[0].strip() if columns else ""}), (("shorter",), "flow", {"rows": "2"}), (("shorter", "agree"), "reply", {}), (("today",), "today", {"rows": "4"}),
-                                  (("month",), "folder", {"by": "month"}), (("everywhere",), "swap", {"old": "harbour", "new": "marina"}), (("?",), "ask", {"question": said}), (("?",), "say", {"text": "It is all in the list."})):
+                                  (("month",), "folder", {"by": "month"}), (("everywhere",), "swap", {"old": "harbour", "new": "marina"}), (("everywhere",), "pair", {"old": "harbour", "new": "marina"}), (("shorter",), "size", {"size": "short"}), (("new task",), "task", {"what": "Paint the boats", "who": "Anna", "due": "15.02.2026"}), (("?",), "ask", {"question": said}), (("?",), "say", {"text": "It is all in the list."})):
             if name in shapes and any(w in said for w in words):
                 return [{**shapes[name], **more}]
         return [{"do": "cannot", "why": "I am not sure what you mean."}]

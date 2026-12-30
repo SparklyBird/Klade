@@ -265,7 +265,9 @@ def office(r: Report, desk: Desk, folder: Path):
              ("letters", lambda: desk.run("letters", "Letter.docx", "Customers.csv"), [""]), ("invoice table", lambda: desk.run("invoices", "Invoice 1.docx", "Invoice 2.docx", "Invoice.xml"), [""]), ("bank", lambda: desk.run("bank", "Statement.csv"), [""]),
              ("paid", lambda: desk.run("paid", "Ledger.xlsx", "Statement.csv"), [""]), ("two lists", lambda: desk.run("match", "Ledger.xlsx", "Supplier.csv"), [""]), ("salaries", lambda: desk.run("calc", "Salaries 2027-01.xlsx"), [""]), ("payslips", lambda: desk.run("slips", "Salaries 2027-01.xlsx"), ["word", "xlsx"]), ("statements", lambda: desk.run("balance", "Account card.xlsx"), ["word", "xlsx"]), ("partners", lambda: desk.run("partners", "Partners.xlsx"), [""]), ("dates", lambda: desk.run("dates", "Contract.docx"), []),
              ("receipts", lambda: desk.run("receipts", "Receipts.pdf", "Receipt.pdf"), [""]), ("accounts", lambda: desk.run("accounts", "Statement.csv", "Invoice 1.docx"), [""]), ("explained numbers", lambda: desk.run("explain", S), ["", "xlsx"]),
-             ("a contract in plain words", lambda: desk.run("contract", "Rent contract.docx"), [""]), ("a form", lambda: desk.run("form", "Form.docx", "About us.docx"), [""]), ("a new file", lambda: desk.run("write", request="Apple pie", output="docx"), [""])]
+             ("a contract in plain words", lambda: desk.run("contract", "Rent contract.docx"), [""]), ("a form", lambda: desk.run("form", "Form.docx", "About us.docx"), [""]), ("a new file", lambda: desk.run("write", request="Apple pie", output="docx"), [""]),
+             ("a PDF as Word", lambda: desk.run("word", "Report.pdf"), [""]), *([("a scan as Word", lambda: desk.run("word", "Receipt.jpg"), [""])] if os.getenv("KLADE_TESSDATA") else []), ("a summary", lambda: desk.run("digest", "Report.docx"), [""]), ("minutes", lambda: desk.run("minutes", "Meeting.txt"), [""]),
+             ("the same change in Word", lambda: desk.run("swap", "Address 2025.docx", request="Jūras iela 1 -> Brīvības iela 25; 2025 -> 2026"), [""]), ("the same change in Excel", lambda: desk.run("swap", "Address.xlsx", request="Jūras iela 1 -> Brīvības iela 25; Gads -> Year"), ["", "xlsx"]), ("the same change in slides", lambda: desk.run("swap", "Deck.pptx", request="Harbour -> Marina"), [""])]
     for name, make, kinds in jobs_:
         try:
             s = make()
@@ -546,6 +548,29 @@ def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
         s = desk.act(s, do="reply", text="say it in one sentence", kind="short")
         r.expect(len(s["helper"]["text"]) < len(h["text"]) + 40, "a shorter answer", s["helper"]["text"], t, soft=True)
 
+    def summary_(t):
+        for name, lang, want in (("Rent contract.docx", "", ("450", "31.12.2027")), ("Gada pārskats 2025.docx", "Latvian", ())):
+            t = time.time()
+            s = desk.run("digest", name, language=lang)
+            h = s["helper"]
+            text = " ".join([h["short"], *(x["text"] for x in h["rows"] if x["on"])])
+            r.expect(h["used"] >= 4 and len(h["short"].split()) > 10 and all(w in text for w in want) and not h["other"], f"a summary of {name}", {"short": h["short"], "points": [(x["rank"], x["text"]) for x in h["rows"]]}, t, soft=True)
+            desk.save(s, folder)
+
+    def minutes_(t):
+        s = desk.run("minutes", "Meeting.txt")
+        h = s["helper"]
+        who = {x["who"].split()[0] if x["who"] else "" for x in h["tasks"]}
+        r.expect((h["date"], h["chair"], h["absent"]) == ("2026-01-12", "Anna Miller", "Tom Green") and len(h["topics"]) == 2 and any("2,400" in x["text"] for x in h["decisions"]) and len(h["tasks"]) == 3 and who == {"Peter", "Laura", "Anna"} and {x["day"] for x in h["tasks"]} == {"2026-01-20", "2026-01-31", ""},
+                 "the minutes of a meeting", {k: h[k] for k in ("title", "date", "time", "place", "chair", "secretary", "people", "absent", "topics", "decisions", "tasks", "next")}, t, soft=True)
+        desk.save(s, folder)
+        notes = "sapulce 14.01., klāt Anna un Pēteris, Ilze slima\njumts tek, meistars grib 850 EUR. nolēmām ka labojam\npēteris zvana meistaram līdz piektdienai\nanna sagatavo rēķinus biedriem - 31.01.\nvasaras svētki??? nākamreiz"
+        t = time.time()
+        s = desk.run("minutes", text=notes)
+        h = s["helper"]
+        r.expect(h["language"] == "Latvian" and len(h["tasks"]) == 2 and any("850" in x["text"] for x in h["decisions"] + h["topics"]) and "Ilze" in h["absent"], "minutes in Latvian from very short notes", {k: h[k] for k in ("title", "people", "absent", "topics", "decisions", "tasks", "next")}, t, soft=True)
+        r.expect(not (odd := words_of(" ".join(x.get("text") or x.get("what") or "" for k in ("topics", "decisions", "tasks") for x in h[k]))), "minutes with real words", odd, soft=True)
+
     def plan_(t):
         for text, names, want in (("Hide the personal data and then give it to me in English", ["Contract.docx"], [("hide", ""), ("proof", "English")]), ("Izlabo kļūdas un uztaisi no tā PDF", ["Mistakes.docx"], [("proof", ""), ("pdf", "")]), ("посмотри, какие счета уже оплачены", ["Ledger.xlsx", "Statement.csv"], [("paid", "")]),
                                   ("I need to know what I sign here and when it ends, put the dates into my calendar", ["Rent contract.docx"], None), ("what a nice day", ["Report.docx"], [])):
@@ -590,7 +615,7 @@ def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
         desk.save(s, folder)
 
     for name, do in (("slides", slides), ("annual report", annual), ("questions", ask), ("invoices", invoices_), ("bank", bank_), ("proofreading", proof), ("translation", translate), ("new files", write), ("a question to a report", concerns), ("private data", hide_), ("dates", dates_), ("workbook chat", looks), ("new sheets from the chat", adds), ("contradictions", clashes),
-                     ("receipts", receipts_), ("accounts", accounts_), ("management report", explain_), ("contract", contract_), ("form", form_), ("file names", names_), ("e-mail", mail_), ("just say it", plan_), ("chat in jobs", talks), ("calculate", calculate)):
+                     ("receipts", receipts_), ("accounts", accounts_), ("management report", explain_), ("contract", contract_), ("form", form_), ("file names", names_), ("e-mail", mail_), ("summary", summary_), ("minutes", minutes_), ("just say it", plan_), ("chat in jobs", talks), ("calculate", calculate)):
         if not steps or name in steps:
             step(name, do)
     said.close()

@@ -488,6 +488,46 @@ class Walk(Hands):
     def at_mail(self):
         self.helper("mail", "Mail.eml")
 
+    def at_word(self):
+        self.helper("word", "Report.pdf")
+        self.go("word", "Report.pdf", "Contract.pdf")
+        self.done(ms=1500)
+        self.see("word, two files")
+
+    def at_digest(self):
+        self.helper("digest", "Report.pdf")
+        self.click(".helper-tabs label", 1)
+        self.see("digest, everything found")
+        self.go("digest", "Report.docx", "Contract.docx")
+        self.done(ms=1500)
+        self.see("digest, two files")
+
+    def at_minutes(self):
+        self.helper("minutes", "Meeting.txt")
+        self.click(".paper-minutes .helper-left summary")
+        self.see("minutes, the notes")
+
+    def at_swap(self):
+        self.go("swap", "Address 2025.docx", "Address.xlsx")
+        self.done(ms=900)
+        self.see("swap, nothing yet")
+        self.page.locator(".paper-pair input").nth(0).fill("Jūras iela 1")
+        self.page.locator(".paper-pair input").nth(1).fill("Brīvības iela 25")
+        self.key("Tab")
+        self.rest(900)
+        self.click(".paper-swap .calc-box > .btn.ghost", 0, 900)
+        self.page.locator(".paper-pair input").nth(2).fill("2025")
+        self.page.locator(".paper-pair input").nth(3).fill("2026")
+        self.key("Tab")
+        self.rest(1200)
+        self.see("swap, done")
+        self.go("swap", "Report.docx")
+        self.done(ms=900)
+        self.page.locator(".paper-pair input").nth(0).fill("submarine")
+        self.key("Tab")
+        self.rest(900)
+        self.see("swap, not found")
+
     def at_say(self):
         self.home()
         self.drop("Contract.docx")

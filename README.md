@@ -2,16 +2,16 @@
 
 [![Tests](https://github.com/SparklyBird/Klade/actions/workflows/tests.yml/badge.svg)](https://github.com/SparklyBird/Klade/actions/workflows/tests.yml)
 
-**Paperwork on your own computer.** Klade turns reports into slides, Word files into Excel, finds mistakes in annual reports, explains contracts and numbers, corrects and translates letters, and sorts invoices, receipts and bank statements. The AI is a model on your PC, so no document has to leave it.
+**Paperwork on your own computer.** Klade turns reports into slides, Word files into Excel and scans into Word, finds mistakes in annual reports, explains contracts and numbers, corrects and translates letters, and sorts invoices, receipts and bank statements. The AI is a model on your PC, so no document has to leave it.
 
 *Klade* is Latvian for notebook.
 
 ![The first page of Klade](docs/start.png)
 
-- **32 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit. Or just say what you want.
+- **36 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit. Or just say what you want.
 - **A chat beside the result.** "A chart of turnover and costs", "all Rimi payments are groceries", "how much was spent on fuel?", "take out the second invoice".
 - **Numbers are checked, not trusted.** A small model invents things. Every statement on a slide needs a sentence of the report behind it, with the same numbers. What does not fit is thrown away.
-- **Most jobs need no AI at all:** checking, comparing, converting, calculating salaries and VAT, payslips, payment files for the bank, matching lists, PDF pages, invoices.
+- **Most jobs need no AI at all:** checking, comparing, converting, the same change in many files, calculating salaries and VAT, payslips, payment files for the bank, matching lists, PDF pages, invoices.
 - **English, Latvian and Russian** window, 12 color themes.
 - **Real Office files come out:** PowerPoint with editable charts, Excel with formulas, Word with tracked changes.
 
@@ -90,6 +90,14 @@ Drop `Annual report 2025.docx` and choose **Excel**. Everything stands on one sh
 
 ![A Word report as Excel](docs/excel.png)
 
+### A scan becomes a Word file
+
+Drop `Price list - scan.pdf` and choose **Word**. The text is read from the picture, and Klade builds the page again with real paragraphs, headings, lists and tables. PDFs work the same way, and there the fonts, colors and pictures come along too.
+
+![A scan and the Word file made from it](docs/word.png)
+
+"Plain, easy to change" leaves only text, headings and tables. When a word of the PDF is missing in the Word file, Klade names it.
+
 ### Charts, tables and circuit diagrams
 
 The chat beside a workbook adds sheets to it:
@@ -109,6 +117,14 @@ It reads circuit diagrams too. Drop `Door sensor.pdf` and choose **Excel**. The 
 Klade follows the lines of the drawing itself, from pin to pin and from page to page, so nothing about the pins is guessed. A pin that cannot be followed is marked. This needs a PDF with drawn lines, as EasyEDA or KiCad save it, not a scan. For other parts write in the chat: "the pins of J1 and J2 too".
 
 **Check for mistakes** compares the notes of a drawing with its lines: "SW1 is the reset button", but the pin RST goes to SW2. "R1 is 22k", but the drawing has 10k. That needs no AI either. **Read the text** lets the model compare the other notes.
+
+### Notes become minutes
+
+Drop `Notes of a meeting.txt` and choose **Meeting minutes**. The model puts the notes in order. A name, a date or a number that is not in the notes is thrown away, and what is missing stays yellow:
+
+![Minutes made from rough notes](docs/minutes.png)
+
+The result is a Word file with a table of tasks and lines to sign, and a calendar file with the days of the tasks.
 
 ### Typing mistakes
 
@@ -207,6 +223,8 @@ Drop `Annual report 2025 - draft.docx` and `Annual report 2025.docx` and choose 
 | `Application form.docx` and `Rental agreement.docx` | Fill in a form | Company, registration number, address, e-mail and phone are filled in, each with the sentence it is from |
 | `E-mail from a customer.eml` | Answer an e-mail | What it asks for, and a draft of the answer for your mail program |
 | Any of these files | Name and sort files | `Invoice HT-77.docx` becomes `2025-10-01 Harbour Tools 242 EUR.docx` |
+| `Annual report 2025.docx` | Summary | The most important points on one page. A click on a point shows its sentence in the report |
+| `Annual report 2025.docx` and `Rental agreement.docx` | Change in many files: "Northport" becomes "Southport" | Changed copies of both, and a list of every place |
 | `Rental agreement.docx` | Hide private data | "Signed by director [Person 1] for [Company 1]" |
 | `Reminder letter.docx` and `Customers.csv` | Letters from a table | Three letters, one for each customer |
 | `Invoice HT-77.docx` and `Invoice HT-81.docx` | Invoice table | Excel with number, dates, net, VAT and total |

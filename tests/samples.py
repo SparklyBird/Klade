@@ -166,6 +166,26 @@ def receipts(path: Path, texts: list):
     d.save(path)
 
 
+MEETING = """Boat club weekly meeting, 12.01.2026, 10:00
+Place: harbour office
+Present: Anna Miller, Peter Smith, Laura Brown
+Missing: Tom Green
+Chair: Anna Miller
+
+1. Pier repairs
+The pier needs 14 new planks. The offer from the carpenter is 2,400 EUR.
+Decided: order the planks from the carpenter for 2,400 EUR.
+Peter calls the carpenter until 20.01.
+Laura sends the invoice to all members until 31.01.2026.
+
+2. Summer party
+The party is on the second weekend of July. There were 80 guests last year.
+Anna checks the prices of three tents.
+
+Next meeting: 26.01.2026 at 10:00
+"""
+
+
 def make(folder: Path) -> dict:
     """{short name: file}"""
     folder.mkdir(parents=True, exist_ok=True)
@@ -212,6 +232,22 @@ def make(folder: Path) -> dict:
     word(f("About us.docx"), "About us", ["Company name: Blue Boat Ltd", "Registration number: 40009999991", "The office is at Ostas iela 5 in Riga, and Anna Miller answers the phone there.", [["E-mail", "anna@blueboat.example"], ["Phone", "+371 20000001"]]])
     word(f("Rent contract.docx"), "Rent contract", [("h", "1. Rent"), *RENT[:4], ("h", "2. End"), *RENT[4:]])
     f("Mail.eml").write_bytes(MAIL.encode())
+    f("Meeting.txt").write_text(MEETING, "utf-8")
+    d = Docx()                                                  # an old address in all the places a file can have it, also broken up by formats
+    d.add_heading("Līgums ar SIA Zilā jūra", 1)
+    p = d.add_paragraph("Adrese: ")
+    p.add_run("Jūras ").bold = True
+    p.add_run("iela 1").italic = True
+    p.add_run(", Rīga, 2025. gads.")
+    d.add_paragraph("Birojs atrodas Jūras ielā 1 kopš 2019. gada.")
+    table(d, [["Piegāde", "Jūras iela 1"], ["Rēķini", "JŪRAS IELA 1"]])
+    d.sections[0].footer.paragraphs[0].text = "SIA Zilā jūra, Jūras iela 1"
+    d.save(f("Address 2025.docx"))
+    book = openpyxl.Workbook()
+    for row in (["Objekts", "Adrese", "Gads", "Summa"], ["Birojs", "Jūras iela 1", 2025, 1200], ["Noliktava", "Jūras iela 11", 2025, 2025], ["Kopā", None, None, "=SUM(D2:D3)"]):
+        book.active.append(row)
+    book.active.oddFooter.center.text = "Jūras iela 1 & Co"
+    book.save(f("Address.xlsx"))
     f("Accounts.csv").write_text("Number;Name\n" + "\n".join(f"{n};{t}" for n, t in (("2311", "Customers"), ("2621", "Bank account"), ("5311", "Suppliers"), ("57211", "VAT"), ("6111", "Sales"), ("7111", "Materials"), ("7711", "Phone"), ("7761", "Fuel"), ("7771", "Other costs"), ("7551", "Rent"))) + "\n", "utf-8")
     deck = Presentation()
     for title, body in (("Harbour in 2025", FACTS[:2]), ("Outlook", FACTS[3:5])):

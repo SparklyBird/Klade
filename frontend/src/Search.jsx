@@ -37,6 +37,10 @@ const ALSO = {
   contract: 'agreement terms penalty ligums ligumsods noteikumi договор условия штраф',
   form: 'application blank veidlapa iesniegums anketa форма анкета заявление',
   names: 'rename sort folders scan nosaukt sakartot mapes переименовать папки',
+  word: 'docx editable ocr convert redigejams parveidot редактируемый распознать',
+  digest: 'summarise summarize tldr kopsavilkums isuma apkopojums кратко резюме выжимка',
+  minutes: 'protocol meeting protokols sapulce sede протокол собрание совещание',
+  swap: 'replace rename find nomainit aizstat samainit заменить поменять',
   mail: 'email outlook reply letter epasts atbildet vestule письмо ответ почта',
 }
 

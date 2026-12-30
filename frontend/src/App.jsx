@@ -517,7 +517,7 @@ export default function App() {
       setHome(false)
       setMode(next)
       // the others have something to ask first
-      if (['invoices', 'bank', 'pages', 'hide', 'back', 'dates', 'receipts', 'accounts', 'explain', 'contract', 'names', 'calc', 'pay', 'slips', 'balance', 'partners'].includes(next) || (next === 'mail' && engine.ready) || (next === 'paid' && chosen.length > 1) || (next === 'match' && chosen.length === 2) || (next === 'ask' && engine.ready) || (next === 'letters' && kinds.includes(true) && kinds.includes(false))) help(DEFAULT_WISH, next)
+      if (['invoices', 'bank', 'pages', 'hide', 'back', 'dates', 'receipts', 'accounts', 'explain', 'contract', 'names', 'calc', 'pay', 'slips', 'balance', 'partners', 'word', 'swap'].includes(next) || (['mail', 'digest', 'minutes'].includes(next) && engine.ready) || (next === 'paid' && chosen.length > 1) || (next === 'match' && chosen.length === 2) || (next === 'ask' && engine.ready) || (next === 'letters' && kinds.includes(true) && kinds.includes(false))) help(DEFAULT_WISH, next)
       return
     }
     if (other) setOthers([other])
@@ -690,18 +690,18 @@ export default function App() {
   function help(said, as = mode) {
     discardResult()
     setWish(said)
-    generate(as, suit, as === 'write' || as === 'bill' ? [] : others, { helper: { ...said, language: as === 'proof' && said.task === 'translate' ? said.language : '', window: language() }, ...(APART.includes(as) && { joined: false }) }, as === 'bill' || (as === 'write' && !source))
+    generate(as, suit, as === 'write' || as === 'bill' ? [] : others, { helper: { ...said, language: as === 'proof' && said.task === 'translate' ? said.language : ['digest', 'minutes'].includes(as) ? said.tongue || '' : '', window: language() }, ...(APART.includes(as) && { joined: false }) }, as === 'bill' || (as === 'write' && !source))
   }
 
   /* ---- one sentence, several jobs ------------------------------------------------------------- */
-  const DIRECT = ['write', 'ask', 'form', 'mail', 'translate', 'proof'] // these take the wish with them, the others hear it in their chat
+  const DIRECT = ['write', 'ask', 'form', 'mail', 'translate', 'proof', 'digest', 'swap'] // these take the wish with them, the others hear it in their chat
   /** Starts step i with the files of the user, or with the result of the job before. */
   async function runStep(steps, i, jobs) {
     const s = steps[i]
     const as = { excel: 'convert', pdf: 'convert', translate: 'proof' }[s.job] || s.job
     const follow = i ? jobs[i - 1] : ''
     const wish = as === 'convert' ? { ...suit, kind: s.job === 'excel' ? 'xlsx' : 'pdf', paper: 'same' } : suit
-    const said = { ...DEFAULT_WISH, language: s.job === 'translate' ? s.language : '', task: s.job === 'translate' ? 'translate' : s.job === 'proof' ? 'proof' : '', request: DIRECT.includes(s.job) || s.job === 'calc' ? s.wish : '', output: s.kind || 'docx', window: language() }
+    const said = { ...DEFAULT_WISH, language: ['translate', 'digest', 'minutes'].includes(s.job) ? s.language : '', task: s.job === 'translate' ? 'translate' : s.job === 'proof' ? 'proof' : '', request: DIRECT.includes(s.job) || s.job === 'calc' ? s.wish : '', output: s.kind || 'docx', window: language() }
     const wordy = { ...(HELPERS[as] && { helper: said }), ...(APART.includes(as) && { joined: false }), ...(as === 'summarize' && s.language && { language: s.language }) }
     setHome(false)
     setMode(as)

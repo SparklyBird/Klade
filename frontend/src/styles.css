@@ -7194,3 +7194,214 @@ p {
     display: none;
   }
 }
+
+/* ---- whole documents: a PDF as a Word file, the same change in many files, a summary, minutes ---- */
+.paper-word {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.paper-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.paper-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.paper-files .paper-why {
+  color: var(--warn);
+  font-size: 14px;
+}
+
+.paper-heads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2%;
+  margin: 0;
+  padding-bottom: 6px;
+  background: var(--desk);
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: center;
+}
+
+.paper-area {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  overflow: hidden;
+  resize: none;
+  line-height: 1.45;
+}
+
+.paper-tongue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.paper-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.paper-pair label {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+.paper-pair input {
+  grid-column: 1;
+  width: 100%;
+  min-width: 0;
+}
+
+.paper-swap .helper-tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.check-list .paper-area {
+  margin: 6px 0 16px;
+}
+
+.paper-about {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 12px;
+}
+
+.paper-about > .calc-part {
+  align-content: start;
+}
+
+.paper-about > .calc-part:not([data-half]) {
+  grid-column: 1 / -1;
+}
+
+.calc-part[data-missing] textarea {
+  border-color: var(--attn);
+  box-shadow: 0 0 0 1px var(--attn);
+}
+
+.paper-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paper-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14.5px;
+}
+
+.paper-list li[data-none] {
+  color: var(--ink-2);
+}
+
+.paper-list li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paper-list small {
+  flex: none;
+  max-width: 60%;
+  color: var(--ink-2);
+}
+
+.paper-swap .calc-result h2 {
+  margin: 6px 0 4px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.paper-own {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.paper-own input {
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+}
+
+.paper-minutes > div:first-child {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+
+.paper-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.paper-item > input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  margin: 11px 0 0;
+  accent-color: var(--tint);
+}
+
+.paper-item > div {
+  display: grid;
+  gap: 5px;
+}
+
+.paper-item input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+}
+
+.paper-item[data-off] input:not([type='checkbox']),
+.paper-item[data-off] textarea {
+  opacity: 0.55;
+}
+
+.paper-strong {
+  font-weight: 650;
+}
+
+.paper-page {
+  display: block;
+}
+
+.paper-who {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.paper-who input[data-gap] {
+  border-color: var(--attn);
+}

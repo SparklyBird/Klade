@@ -1,7 +1,9 @@
 """What the README promises about the files in the examples folder."""
 import io
 import json
+import os
 import re
+import shutil
 from pathlib import Path
 
 import openpyxl
@@ -9,7 +11,7 @@ import pytest
 from docx import Document as Docx
 from test_helpers import act, client, got, run  # noqa: F401 - client is a fixture
 
-from app import pdf
+from app import config, pdf
 from app.convert import pieces
 from app.convert.suit import Read, Suit, make
 
@@ -129,9 +131,22 @@ def test_contract_form_and_names(client):  # noqa: F811
     assert {r["topic"] for r in h["rows"]} == {"term", "price", "deposit", "notice"} and set(h["missing"]) == {"penalty", "liability", "dispute"}
     got_ = {f["label"]: f["value"] for f in run(client, "form", files("Application form.docx", "Rental agreement.docx"))["helper"]["fields"]}
     assert [got_[k] for k in ("Company name", "Registration number", "Address", "E-mail", "Phone")] == ["Blue Harbour Ltd", "40009999982", "Harbour Street 5, Northport", "anna@blueharbour.example", "+371 20000001"]
-    new = {r["old"]: r["name"] for r in run(client, "names", files(*(f.name for f in sorted((ROOT / "examples").iterdir()))))["helper"]["rows"]}
+    new = {r["old"]: r["name"] for r in run(client, "names", files(*(f.name for f in sorted((ROOT / "examples").iterdir()) if "scan" not in f.name)))["helper"]["rows"]}
     assert new["Invoice HT-77.docx"] == "2025-10-01 Harbour Tools 242 EUR.docx" and new["Invoice HT-77.docx"] in README
     assert new["Receipts.pdf"] == "2025-10-14 Receipts 102,87 EUR.pdf" and new["Customers.csv"] == "Customers.csv" and new["E-mail from a customer.eml"] == "2025-10-20 Tom Fisher Berth for next summer.eml"
+
+
+def test_another_town_in_two_files(client):  # noqa: F811
+    s = run(client, "swap", files("Annual report 2025.docx", "Rental agreement.docx"), request="Northport -> Southport")
+    assert [f["count"] for f in s["helper"]["files"]] == [2, 1] and s["helper"]["changed"] == 2
+
+
+@pytest.mark.skipif(not os.getenv("KLADE_TESSDATA"), reason="KLADE_TESSDATA is not set")
+def test_the_scan_becomes_a_word_file(client):  # noqa: F811
+    shutil.copytree(os.environ["KLADE_TESSDATA"], config.HOME / "tessdata", dirs_exist_ok=True)
+    d = Docx(io.BytesIO(got(client, run(client, "word", files("Price list - scan.pdf")))))
+    assert [p.text for p in d.paragraphs if p.style.name.startswith("Heading")] == ["Price list 2026", "How to book"]
+    assert [[c.text for c in r.cells] for r in d.tables[0].rows][1:] == [["Rowing boat", "4", "12.00", "55.00"], ["Pedal boat", "4", "15.00", "70.00"], ["Sailing boat", "6", "38.00", "190.00"], ["Motor boat, 15 hp", "5", "45.00", "230.00"]]
 
 
 @pytest.mark.parametrize("name", ["Klade.bat", "klade.sh", "install-local-model.bat", "test-everything.bat", "docs/guide.md"])

@@ -41,6 +41,45 @@ def _text(p) -> str:
     return "".join(t for _, t in _pieces(p))
 
 
+def put(p, new: str) -> str:
+    """Another text for a paragraph. Only the letters that differ are touched, so everything keeps its look. The old text comes back."""
+    parts = _pieces(p)
+    old = "".join(t for _, t in parts)
+    if re.sub(r"[^\t\n]", "", old) != re.sub(r"[^\t\n]", "", new):
+        raise UserError("Tabs and line breaks have to stay where they are.")
+    a = 0
+    while a < min(len(old), len(new)) and old[a] == new[a]:
+        a += 1
+    b = 0
+    while b < min(len(old), len(new)) - a and old[len(old) - 1 - b] == new[len(new) - 1 - b]:
+        b += 1
+    swap(parts, a, len(old) - b, new[a:len(new) - b])
+    return old
+
+
+def swap(parts: list, a: int, end: int, middle: str):
+    """Letters a to end of a paragraph become middle. parts: what _pieces() gives"""
+    at, done, spans, whole = 0, False, [], sum(len(t) for _, t in parts)
+    if a == end and not middle:
+        return
+    for e, t in parts:
+        spans.append((e, at, at + len(t), t))
+        at += len(t)
+    for e, x, y, t in spans:
+        if e is None:
+            if max(a, x) < min(end, y):
+                raise UserError("Tabs and line breaks have to stay where they are.")
+            continue
+        touched = max(a, x) < min(end, y) or (not done and x <= a <= y and (a < y or a == end or y == whole))
+        if not touched:
+            continue
+        e.text = t[:max(0, a - x)] + ("" if done else middle) + t[max(0, min(len(t), end - x)):]
+        e.set(_SPACE, "preserve")
+        done = True
+    if not done:
+        raise UserError("This text cannot be changed here. Change it in Word.")
+
+
 class Paper:
     """An opened Word file and its paragraphs by number, the way the converter counts them."""
 
@@ -55,37 +94,7 @@ class Paper:
         """Puts another text into a paragraph. The old one comes back."""
         if not 0 <= src < len(self.lines):
             raise UserError("This place is not in the document any more.")
-        parts = _pieces(self.lines[src])
-        old = "".join(t for _, t in parts)
-        if re.sub(r"[^\t\n]", "", old) != re.sub(r"[^\t\n]", "", new):
-            raise UserError("Tabs and line breaks have to stay where they are.")
-        a = 0
-        while a < min(len(old), len(new)) and old[a] == new[a]:
-            a += 1
-        b = 0
-        while b < min(len(old), len(new)) - a and old[len(old) - 1 - b] == new[len(new) - 1 - b]:
-            b += 1
-        end, middle, at, put = len(old) - b, new[a:len(new) - b], 0, False
-        if a == end and not middle:
-            return old
-        spans = []
-        for e, t in parts:
-            spans.append((e, at, at + len(t), t))
-            at += len(t)
-        for e, x, y, t in spans:
-            if e is None:
-                if max(a, x) < min(end, y):
-                    raise UserError("Tabs and line breaks have to stay where they are.")
-                continue
-            touched = max(a, x) < min(end, y) or (not put and x <= a <= y and (a < y or a == end or y == len(old)))
-            if not touched:
-                continue
-            e.text = t[:max(0, a - x)] + ("" if put else middle) + t[max(0, min(len(t), end - x)):]
-            e.set(_SPACE, "preserve")
-            put = True
-        if not put:
-            raise UserError("This text cannot be changed here. Change it in Word.")
-        return old
+        return put(self.lines[src], new)
 
     def save(self, out: Path):
         self.doc.save(str(out))
