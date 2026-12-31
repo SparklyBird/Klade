@@ -189,3 +189,14 @@ def test_a_topic_for_the_next_time_is_not_the_date_of_it(client, monkeypatch):  
         assert minutes._WHEN.search(when), when
     for what in ("Vasaras svētki", "The budget", "Ремонт крыши", "Jumta remonts"):
         assert not minutes._WHEN.search(what), what
+
+
+def test_a_year_with_a_full_stop_does_not_end_the_sentence(client, monkeypatch, tmp_path):  # noqa: F811
+    """The short text ended with "un vidējais darbinieku skaits 2025.", because every year counted as the end of a sentence."""
+    import annual_report
+    annual_report.build().save(tmp_path / "a.docx")
+    points = [("SIA “Ziemeļu Krasts” 2025. gada peļņa bija 11 905 EUR.", "Pārskata gada peļņa vai zaudējumi | 11 905 | 13 930"), ("Uzņēmuma kopējais aktīvs 31.12.2025. bija 103 955 EUR.", "Aktīvu kopsumma | 103 955 | 97 190"),
+              ("Neto apgrozījums 2025. gadā bija 186 400 EUR.", "Neto apgrozījums | 186 400 | 171 250"), ("Vidējais darbinieku skaits 2025. gadā bija 4.", "Vidējais darbinieku skaits | 4 | 4")]
+    short = "SIA “Ziemeļu Krasts” 2025. gada peļņa bija 11 905 EUR, un uzņēmuma kopējais aktīvs 31.12.2025. bija 103 955 EUR. Neto apgrozījums 2025. gadā bija 186 400 EUR, un vidējais darbinieku skaits 2025. gadā bija 4."
+    with_model(monkeypatch, lambda system, user: {"short": short + " Zaudējumi bija 77 777 EUR.", "best": [1, 2, 3, 4]} if system.startswith("You get the numbered points") else {"points": [{"text": t, "quote": q, "weight": 2} for t, q in points]})
+    assert run(client, "digest", [("Gada pārskats 2025.docx", (tmp_path / "a.docx").read_bytes())], language="Latvian")["helper"]["short"] == short

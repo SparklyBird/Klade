@@ -1,6 +1,8 @@
 """Klade in its own window. The window is Edge (or Chrome) in app mode: part of Windows, nothing to install,
 no tabs or address bar. Closing it stops Klade. Without either browser the page opens as a normal tab.
 
+Until there is anything to see, a small window says how far the start is. So nothing large is imported up here.
+
     python -m app.desktop
 """
 import hashlib
@@ -17,10 +19,11 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-import uvicorn
-
 from . import config
+from .loading import Loading, install
 from .util import swap
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def find_browser():
@@ -97,20 +100,81 @@ def open_window(url: str):
     return None
 
 
+def missing() -> bool:
+    """Whether packages have to be installed first. Only in the folder that Klade.bat and klade.sh have made, never in another Python."""
+    try:
+        return Path(sys.prefix).resolve() == (ROOT / ".venv").resolve() and (ROOT / "requirements.txt").read_bytes() != (ROOT / ".venv" / "installed.txt").read_bytes()
+    except OSError:
+        return True
+
+
+def only_one():
+    """A second double click while the first one is still working does nothing: the small window is on the screen already. The open file
+    is the lock, and it is gone with the program. None: another one is starting."""
+    try:
+        config.HOME.mkdir(parents=True, exist_ok=True)
+        file = open(config.HOME / "start.lock", "a+")
+    except OSError:
+        return True
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            file.seek(0)
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        file.close()
+        return None
+    return file
+
+
+def watched(app, seen: threading.Event):
+    """The app, and a sign when its page is there: then it asks for the settings and the last files."""
+    async def asked(scope, receive, send):
+        if scope["type"] == "http" and scope["path"].startswith("/api/") and scope["path"] != "/api/health":
+            seen.set()
+        await app(scope, receive, send)
+    return asked
+
+
 def main() -> int:
+    lock = only_one()
+    if lock is None:
+        print("Klade is already starting.")
+        return 0
+    loading = Loading()
+    try:
+        return start(loading, lock)
+    finally:
+        loading.close()
+
+
+def start(loading: Loading, lock) -> int:
+    if missing():
+        if not install(ROOT / "requirements.txt", loading):
+            print("Package install failed. See the message above.")
+            return 1
+        shutil.copyfile(ROOT / "requirements.txt", ROOT / ".venv" / "installed.txt")
     port = config.PORT
     url = f"http://127.0.0.1:{port}"
     if port_in_use(port):
         if is_klade(url):
             print("Klade is already running. Opening another window.")
+            loading.opening(threading.Event())
             open_window(url)
+            loading.thread.join(3)
             return 0
         port += 1
         while port_in_use(port):
             port += 1
         url = f"http://127.0.0.1:{port}"
+    loading.loading()
+    import uvicorn
     from .server import app
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    seen = threading.Event()
+    server = uvicorn.Server(uvicorn.Config(watched(app, seen), host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     while not server.started and thread.is_alive():
@@ -119,7 +183,10 @@ def main() -> int:
         print("Klade could not start. See the message above.")
         return 1
     print(f"Klade runs at {url}")
+    if lock is not True:
+        lock.close()                            # who starts it now finds it running, and gets another window
     opened = time.monotonic()
+    loading.opening(seen)
     window = open_window(url)
     try:
         if window is not None:

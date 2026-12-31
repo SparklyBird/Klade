@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from . import __version__, attach, config, examples, helpers, jobs, kinds, ocr, recent, styles
+from . import __version__, attach, config, examples, helpers, jobs, kinds, loading, ocr, recent, styles
 from . import plan as plans
 from .convert import looks as sheet_looks
 from .convert.suit import EXTS as CONVERT_EXTS
@@ -264,6 +264,25 @@ def _view(d: dict) -> dict:
 @app.get("/api/health")
 def health():
     return {"app": "Klade", "ok": True, "version": __version__}
+
+
+Hex = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+
+
+class LookBody(BaseModel):
+    back: Hex
+    ink: Hex
+    soft: Hex
+    line: Hex
+    bar: Hex
+    lang: Literal["en", "lv", "ru"] = "en"
+
+
+@app.post("/api/look")
+def keep_look(body: LookBody):
+    """The small window that comes before this one has the same colors and speaks the same language."""
+    loading.look(body.model_dump())
+    return {"ok": True}
 
 
 @app.get("/api/settings")

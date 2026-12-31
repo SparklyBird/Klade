@@ -1,3 +1,6 @@
+import { api } from './api.js'
+import { language } from './i18n.js'
+
 // How the app itself looks. The colors are in styles.css, one block for each name.
 export const THEMES = [
   { id: 'auto', name: 'Like Windows' },
@@ -30,6 +33,16 @@ export const shownTheme = (id) => (id === 'auto' ? (night.matches ? 'dark' : 'br
 
 export function applyTheme(id) {
   document.documentElement.dataset.theme = shownTheme(id)
+  tellLook()
+}
+
+const LOOK = { back: '--desk', ink: '--ink', soft: '--ink-2', line: '--rule', bar: '--result' }
+
+/** The small window that comes before this one at the next start looks the same, and speaks the same language. */
+export function tellLook() {
+  const css = getComputedStyle(document.documentElement)
+  const colors = Object.fromEntries(Object.entries(LOOK).map(([k, name]) => [k, css.getPropertyValue(name).trim().replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3')]))
+  if (Object.values(colors).every((c) => /^#[0-9a-f]{6}$/i.test(c))) api.look({ ...colors, lang: language() }).catch(() => {})
 }
 
 export function saveTheme(id) {

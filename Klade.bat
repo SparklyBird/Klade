@@ -1,5 +1,5 @@
 @echo off
-rem Starts Klade in its own window. The first start installs what it needs.
+rem Starts Klade in its own window. The first start installs what it needs, see app\desktop.py.
 setlocal
 cd /d "%~dp0"
 
@@ -11,18 +11,6 @@ if not exist ".venv\Scripts\python.exe" (
     pause
     exit /b 1
   )
-)
-
-fc /b requirements.txt ".venv\installed.txt" >nul 2>nul
-if errorlevel 1 (
-  echo Installing packages ...
-  ".venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check -r requirements.txt
-  if errorlevel 1 (
-    echo Package install failed. See the message above.
-    pause
-    exit /b 1
-  )
-  copy /y requirements.txt ".venv\installed.txt" >nul
 )
 
 ".venv\Scripts\python.exe" -m app.desktop

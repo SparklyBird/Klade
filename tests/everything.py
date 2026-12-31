@@ -554,7 +554,7 @@ def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
             s = desk.run("digest", name, language=lang)
             h = s["helper"]
             text = " ".join([h["short"], *(x["text"] for x in h["rows"] if x["on"])])
-            r.expect(h["used"] >= 4 and len(h["short"].split()) > 10 and all(w in text for w in want) and not h["other"], f"a summary of {name}", {"short": h["short"], "points": [(x["rank"], x["text"]) for x in h["rows"]]}, t, soft=True)
+            r.expect(h["used"] >= 4 and len(h["short"].split()) > 10 and all(w in text for w in want) and not h["other"] and not re.search(r"\b20\d\d\.$", h["short"]), f"a summary of {name}", {"short": h["short"], "points": [(x["rank"], x["text"]) for x in h["rows"]]}, t, soft=True)
             desk.save(s, folder)
 
     def minutes_(t):

@@ -78,6 +78,7 @@ export const api = {
   },
   again: (id, asked) => request(`/jobs/${id}/again`, { method: 'POST', json: asked }),
   examples: () => request('/examples'),
+  look: (colors) => request('/look', { method: 'POST', json: colors }),
   exampleFile: async (name) => {
     const res = await fetch(`${BASE}/examples/${encodeURIComponent(name)}`)
     if (!res.ok) throw new Error('The example is not there any more.')

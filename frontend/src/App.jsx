@@ -28,6 +28,7 @@ import ThemeMenu from './ThemeMenu.jsx'
 import LanguageMenu from './LanguageMenu.jsx'
 import { language, setLanguage } from './i18n.js'
 import { readStyle } from './theme.js'
+import { tellLook } from './themes.js'
 
 const MODES = [
   { id: 'summarize', label: 'Slides' },
@@ -1028,6 +1029,7 @@ export default function App() {
             onChange={(id) => {
               setLanguage(id)
               setLang(id)
+              tellLook()
             }}
           />
           <ThemeMenu />

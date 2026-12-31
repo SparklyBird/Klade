@@ -253,7 +253,7 @@ cd Klade
 Klade.bat
 ```
 
-1. `Klade.bat` (`./klade.sh` on Mac and Linux) creates `.venv`, installs packages and opens the window. Closing the window stops it.
+1. `Klade.bat` (`./klade.sh` on Mac and Linux) creates `.venv`, installs packages and opens the window. A small window with a percentage bar says how far that is, in the colors and the language you use. Closing the window of Klade stops it.
 2. For a model on your PC, run `install-local-model.bat` once.
 3. In Klade open **Settings**, choose **Local model**, paste the path to your `.gguf` file, save. Or choose **Cloud API** and paste a key of OpenAI, Claude, Gemini, OpenRouter, xAI or Groq. Or use a [server of your own](#a-server-of-your-own).
 
@@ -325,6 +325,7 @@ Read the results before you use them. Klade can see whether numbers agree, not w
 
 ```
 app/desktop.py     starts the server and the window
+app/loading/       the small window that says how far the start is
 app/server.py      settings, uploads, jobs
 app/chat.py        requests in plain words -> actions
 app/plan.py        one sentence -> the jobs it needs
@@ -388,7 +389,7 @@ After a wanted change of the window: `python tests/walk.py en --remember` writes
 - **Many statements removed.** The model is too weak for this report. Try a stronger one.
 - **No slide pictures.** They need PowerPoint or LibreOffice on this computer.
 - **Word or PowerPoint hangs while Klade draws pages.** Set `KLADE_OFFICE=0`, then only LibreOffice is used.
-- **Window does not open.** Set `KLADE_BROWSER_TAB=1` to use your normal browser. `KLADE_PORT` changes the port (default 8137).
+- **Window does not open.** Set `KLADE_BROWSER_TAB=1` to use your normal browser. `KLADE_PORT` changes the port (default 8137). `KLADE_NO_LOADING=1` starts without the small loading window.
 
 ## Built with
 

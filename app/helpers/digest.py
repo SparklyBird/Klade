@@ -14,6 +14,7 @@ from ..summarize.wording import idle
 from ..util import UserError, file_name
 from .ask import _files
 from .base import WORD, Desk, Made, line, many, obj
+from .sober import sentences
 from .talk import Do, Talk, named, rows_of
 from .words import DIGEST
 
@@ -105,7 +106,7 @@ def _ranked(llm, rows: list, language: str) -> str:
     if isinstance(data, dict):
         best = [some[k - 1] for k in dict.fromkeys(k for k in data.get("best") or [] if isinstance(k, int)) if 1 <= k <= len(some)]
         order = [*best, *(i for i in order if i not in best)]
-        good = [s for s in re.split(r"(?<=[.!?])\s+", line(data.get("short"), 1200)) if len(s.split()) > 2 and numbers_in(s, [r["text"] for r in rows] + [r["quote"] for r in rows])]
+        good = [s for s in sentences(line(data.get("short"), 1200)) if len(s.split()) > 2 and numbers_in(s, [r["text"] for r in rows] + [r["quote"] for r in rows])]
         short = " ".join(good[:5])
     for place, i in enumerate(order):
         rows[i]["rank"] = place

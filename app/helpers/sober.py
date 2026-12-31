@@ -86,7 +86,14 @@ class Truth:
 
 
 def sentences(text: str) -> list:
-    return [s for s in re.split(r"(?<=[.!?])\s+(?=[^\W\d_])", " ".join(text.split())) if s]
+    """A full stop with a small letter after it ends nothing: "peļņa 2025. gadā", "on the 3. floor"."""
+    out = []
+    for s in filter(None, re.split(r"(?<=[.!?])\s+(?=[^\W\d_])", " ".join(text.split()))):
+        if out and s[0].islower():
+            out[-1] += " " + s
+        else:
+            out.append(s)
+    return out
 
 
 def sober(text: str, known: str, facts: list, bridge: list, strict=False) -> list:
