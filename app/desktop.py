@@ -42,6 +42,14 @@ def find_browser():
 
 
 def port_in_use(port: int) -> bool:
+    with socket.socket() as s:                  # Windows needs half a second to say that nobody answers, so first whether it can be had
+        if sys.platform == "win32":
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            s.bind(("127.0.0.1", port))
+            return False
+        except OSError:
+            pass
     with socket.socket() as s:
         s.settimeout(0.5)
         return s.connect_ex(("127.0.0.1", port)) == 0

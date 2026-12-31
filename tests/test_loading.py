@@ -235,6 +235,17 @@ def test_a_second_double_click_does_nothing(home, monkeypatch, capsys):
     again.close()
 
 
+def test_a_free_port_is_known_at_once():
+    import socket
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        s.listen()
+        port = s.getsockname()[1]
+        assert desktop.port_in_use(port)
+    began = time.monotonic()
+    assert not desktop.port_in_use(port) and time.monotonic() - began < 0.3
+
+
 def test_an_open_klade_gets_another_window(home, monkeypatch):
     monkeypatch.setenv("KLADE_NO_LOADING", "1")
     opened = []
