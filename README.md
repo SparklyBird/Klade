@@ -296,7 +296,7 @@ Klade opens the `.gguf` file directly with `llama-cpp-python`. No LM Studio, no 
 
 **A second model for Latvian.** Most small models understand Latvian but invent words when they write it. A model made for the languages of the EU, like EuroLLM 9B Instruct, writes real Latvian, but it calculates and answers worse. So Settings has a second field, "Model for Latvian texts". Klade uses it to translate into Latvian, to correct Latvian and to write new Latvian files. Slides, questions, invoices, the chat and everything that needs facts from a file stay with the first model. Only one of them is in the graphics memory at a time, so a change takes as long as loading it. The field can stay empty.
 
-**GPU layers.** `-1` is automatic: everything if it fits, otherwise as many layers as your free graphics memory holds. If loading fails, Klade retries with fewer. Any other number is used as given. `0` is CPU only.
+**GPU layers.** `-1` is automatic: everything if it fits, otherwise as many layers as your free graphics memory holds. If loading fails, Klade retries with fewer. Any other number is used as given. `0` is CPU only. When other programs hold the graphics memory, Klade names them and says how much each takes. Close them, and with the next question Klade loads the model again with more layers on the GPU.
 
 **Context size** is how much text the model reads per step. The default is 8192.
 
@@ -407,7 +407,7 @@ After a wanted change of the window: `python tests/walk.py en --remember` writes
 
 - **"The local model runtime is not installed" or "too old for this model".** Close Klade, run `install-local-model.bat`.
 - **"It works, but only on the CPU".** Same fix. If it falls back to CPU again, update the NVIDIA driver.
-- **Local model is very slow.** Close games and other programs that use graphics memory, or use a smaller model.
+- **Local model is very slow.** Klade tells which programs take the graphics memory, on the page of the result and in Settings. Close them, or use a smaller model.
 - **Many statements removed.** The model is too weak for this report. Try a stronger one.
 - **No slide pictures.** They need PowerPoint or LibreOffice on this computer.
 - **Word or PowerPoint hangs while Klade draws pages.** Set `KLADE_OFFICE=0`, then only LibreOffice is used.

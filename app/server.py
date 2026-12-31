@@ -30,7 +30,7 @@ from .convert.suit import EXTS as CONVERT_EXTS
 from .helpers import bank, find, kept, open_files, stamp
 from .jobs import Job, manager, new_job_id
 from .llm import LLMError, PROVIDER_LABELS, detect_provider, gguf, list_models, pick_default_model, runtime
-from .llm.local import find_projector, resolve_model_path
+from .llm.local import find_projector, held_here, resolve_model_path
 from .models import DESIGN, CheckOptions, CompareOptions, Formats, JobOptions, ProviderConfig, SheetOptions
 from .render import designs, measure
 from .render.pptx_builder import read_kinds
@@ -184,8 +184,11 @@ def _model_note(d: dict, n_ctx: int, gpu: Optional[dict]) -> str:
         return "No NVIDIA GPU was found, so it runs on the CPU and is slow."
     if not d["layers"]:
         return ""
-    n = gguf.suggest_gpu_layers(d, n_ctx, gpu["freeMiB"])
-    free = f"{gpu['freeMiB'] / 1024:.1f} GB of graphics memory is free"
+    own = held_here()                                     # the model of this program is no reason to call it slow
+    if says := gguf.crowded(d, n_ctx, gpu, own):
+        return says
+    n = gguf.suggest_gpu_layers(d, n_ctx, gpu["freeMiB"] + own)
+    free = f"{(gpu['freeMiB'] + own) / 1024:.1f} GB of graphics memory is free"
     if n < 0:
         return f"It fits on the GPU ({free})."
     if n >= 0.85 * d["layers"]:

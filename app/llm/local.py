@@ -101,8 +101,10 @@ def _load(path: Path, n_ctx: int, requested: int):
         raise LLMError(f"The model file cannot be read: {e}") from None
     if desc.get("trainCtx"):
         n_ctx = min(n_ctx, desc["trainCtx"])
-    layers = plan_gpu_layers(desc, n_ctx, requested, gguf.detect_gpu())
+    gpu = gguf.detect_gpu()
+    layers = plan_gpu_layers(desc, n_ctx, requested, gpu)
     total = desc.get("layers") or 0
+    slow = gguf.crowded(desc, n_ctx, gpu) if requested < 0 else ""
     while True:
         runtime.clear_log()
         t = time.monotonic()
@@ -125,7 +127,35 @@ def _load(path: Path, n_ctx: int, requested: int):
             layers = int(now * 0.75)   # automatic mode: retry with fewer layers on the GPU
     log.info("loaded %s in %.1f s, GPU layers %s", path.name, time.monotonic() - t,
              runtime.offloaded_layers() or layers)
+    llm._klade_plan = {"desc": desc, "layers": layers, "slow": slow}
     return llm, n_ctx
+
+
+def _holds(llm, n_ctx: int) -> float:
+    """About how many MiB of graphics memory a loaded model takes"""
+    plan = getattr(llm, "_klade_plan", None)
+    if not plan or not plan["desc"].get("layers"):
+        return 0
+    d, total = plan["desc"], plan["desc"]["layers"]
+    layers = total + 1 if plan["layers"] < 0 else plan["layers"]
+    return layers * (d["sizeBytes"] / (total + 1) + gguf.kv_bytes(d, n_ctx) / total) / gguf.MIB
+
+
+def held_here() -> float:
+    """MiB that the models of this program take"""
+    return sum(_holds(llm, n) for llm, n in list(_CACHE.values()))
+
+
+def _roomier(llm, n_ctx: int) -> bool:
+    """Whether much more of a model would fit now than when it was loaded: a game was closed since then"""
+    plan = getattr(llm, "_klade_plan", None)
+    if not plan or not plan["slow"]:
+        return False
+    gpu, total = gguf.detect_gpu(), plan["desc"]["layers"]
+    if not gpu:
+        return False
+    fits = gguf.suggest_gpu_layers(plan["desc"], n_ctx, gpu["freeMiB"] + _holds(llm, n_ctx))
+    return (total if fits < 0 else fits) >= plan["layers"] + total // 4
 
 
 def _close(llm):
@@ -156,13 +186,18 @@ class LocalLLM(LLM):
         self._file = (path, n_ctx, n_gpu_layers)
         with _LOAD_LOCK:
             there = _CACHE.get((str(path), n_ctx, n_gpu_layers))
-        if there is None:
+        better = there is not None and _roomier(*there)
+        if there is None or better:
             with _RUN_LOCK, _LOAD_LOCK:                         # another job may still be writing with the old one
+                if better and _CACHE.get((str(path), n_ctx, n_gpu_layers)) is there:
+                    log.info("there is more graphics memory now, the model is loaded again")
+                    _close(_CACHE.pop((str(path), n_ctx, n_gpu_layers))[0])
                 there = _in_memory(*self._file)
         self._llm, n_ctx = there
+        self.slow = (getattr(self._llm, "_klade_plan", None) or {}).get("slow", "")
         self.projector = find_projector(path)
         if self.projector is None:
-            self.blind = "This model cannot see pictures yet. Run let-ai-see-pictures.bat in the Klade folder once, it adds what is missing (122 MB)."
+            self.blind = f"This model cannot see pictures yet. Run let-ai-see-pictures{runtime.END} in the Klade folder once, it adds what is missing (122 MB)."
         self.context_tokens = n_ctx
         self.max_output_tokens = max(512, min(2500, n_ctx // 3))
 

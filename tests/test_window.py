@@ -46,6 +46,8 @@ def said(node) -> list:
         return said(node.body) + said(node.orelse)
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return [node.value]
+    if isinstance(node, ast.FormattedValue) and "INSTALL_HINT" in (getattr(node.value, "id", ""), getattr(node.value, "attr", "")):
+        return ["Run 3 in the Klade folder"]
     if isinstance(node, ast.FormattedValue):
         return said(node.value) if isinstance(node.value, (ast.IfExp, ast.JoinedStr)) else ["3"]
     if isinstance(node, ast.JoinedStr):
@@ -68,6 +70,24 @@ def test_messages_of_the_server_are_known():
             if file.parent.name == "helpers" and isinstance(node, (ast.Assign, ast.AugAssign)) and "warnings" in [getattr(t, "id", "") for t in getattr(node, "targets", None) or [node.target]]:
                 texts = [x for part in ast.walk(node.value) if isinstance(part, ast.List) for x in part.elts]
                 missing += [f"{file.name}: {t}" for x in texts for t in said(x) if not known(t.strip())]
+    assert not missing, "not in frontend/src/texts.json:\n" + "\n".join(missing)
+
+
+def test_what_a_model_says_when_it_does_not_work_is_known():
+    """These messages were English in every language."""
+    missing = []
+    raw = lambda t: re.sub(r"(?<=\.) ?3\.?(?= |$)", "", t).strip()       # noqa: E731 - what a library says stays as it is
+    for file in [*(ROOT / "app" / "llm").glob("*.py"), ROOT / "app" / "server.py"]:
+        for node in ast.walk(ast.parse(file.read_text("utf-8"))):
+            texts = []
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") in ("LLMError", "GGUFError") and node.args:
+                texts = said(node.args[0])
+            if isinstance(node, ast.Assign) and getattr(node.targets[0], "attr", "") == "blind":
+                texts = said(node.value)
+            if isinstance(node, ast.FunctionDef) and node.name in ("_model_note", "crowded", "check_model", "_too_old_for_pictures"):
+                texts = [t for x in ast.walk(node) for t in (said(x.value) if isinstance(x, ast.Return) and x.value is not None else
+                         [t for k, v in zip(x.keys, x.values) if getattr(k, "value", "") == "message" for t in said(v)] if isinstance(x, ast.Dict) else [])]
+            missing += [f"{file.name}: {t}" for t in texts if t.strip() and not (known(t.strip()) or known(raw(t)))]
     assert not missing, "not in frontend/src/texts.json:\n" + "\n".join(missing)
 
 

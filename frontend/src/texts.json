@@ -2953,9 +2953,9 @@
   "Modelis atrasts: {x}.",
   "Модель найдена: {x}."
  ],
- "It fits on the GPU ({x}).": [
-  "Tas ietilpst videokartē ({x}).",
-  "Она помещается в видеокарту ({x})."
+ "It fits on the GPU ({t}).": [
+  "Tas ietilpst videokartē ({t}).",
+  "Она помещается в видеокарту ({t})."
  ],
  "{x} GB of graphics memory is free": [
   "brīvi {x} GB videokartes atmiņas",
@@ -11557,6 +11557,218 @@
  "Get the text recognition ({n} MB, once) and read them": [
   "Lejupielādēt teksta atpazīšanu ({n} MB, vienreiz) un nolasīt tos",
   "Скачать распознавание текста ({n} МБ, один раз) и прочитать их"
+ ],
+ "Model found: {x}. {t}": [
+  "Modelis atrasts: {x}. {t}",
+  "Модель найдена: {x}. {t}"
+ ],
+ "Nearly all of it runs on the GPU: about {n} of {n2} layers ({t}).": [
+  "Gandrīz viss darbojas videokartē: apmēram {n} no {n2} slāņiem ({t}).",
+  "Почти вся она работает на видеокарте: около {n} из {n2} слоёв ({t})."
+ ],
+ "It is bigger than your graphics memory ({t}).": [
+  "Tas ir lielāks par videokartes atmiņu ({t}).",
+  "Она больше, чем видеопамять ({t})."
+ ],
+ "About {n} of {n2} layers run on the GPU, the rest on the CPU, so it is slower.": [
+  "Apmēram {n} no {n2} slāņiem darbojas videokartē, pārējie procesorā, tāpēc tas ir lēnāks.",
+  "Около {n} из {n2} слоёв работают на видеокарте, остальные на процессоре, поэтому она медленнее."
+ ],
+ "Other programs hold {x} of {x2} GB of graphics memory, so the AI is slow.": [
+  "Citas programmas aizņem {x} no {x2} GB videokartes atmiņas, tāpēc MI ir lēns.",
+  "Другие программы занимают {x} из {x2} ГБ видеопамяти, поэтому ИИ работает медленно."
+ ],
+ "Most of it: {x}.": [
+  "Visvairāk: {x}.",
+  "Больше всего: {x}."
+ ],
+ "Close what you do not need.": [
+  "Aizveriet to, kas nav vajadzīgs.",
+  "Закройте то, что не нужно."
+ ],
+ "It works, but only on the CPU, which is slow.": [
+  "Tas darbojas, bet tikai ar procesoru, un tas ir lēni.",
+  "Она работает, но только на процессоре, а это медленно."
+ ],
+ "The runtime is missing.": [
+  "Trūkst programmas, kas darbina modeli.",
+  "Не хватает программы, которая запускает модель."
+ ],
+ "Run {x} in the Klade folder.": [
+  "Palaidiet {x} Klade mapē.",
+  "Запустите {x} в папке Klade."
+ ],
+ "Run {x} in the Klade folder to use your {x2}.": [
+  "Lai izmantotu {x2}, palaidiet {x} Klade mapē.",
+  "Чтобы использовать {x2}, запустите {x} в папке Klade."
+ ],
+ "Run {x} in the Klade folder to update.|Run {x} in the Klade folder to update it.": [
+  "Lai to atjauninātu, palaidiet {x} Klade mapē.",
+  "Чтобы обновить её, запустите {x} в папке Klade."
+ ],
+ "Run {x} in the Klade folder to repair it.": [
+  "Lai to salabotu, palaidiet {x} Klade mapē.",
+  "Чтобы исправить это, запустите {x} в папке Klade."
+ ],
+ "Run {x} in the Klade folder once, it adds what is missing ({n} MB).": [
+  "Vienreiz palaidiet {x} Klade mapē, tas pievienos trūkstošo ({n} MB).",
+  "Запустите один раз {x} в папке Klade, он добавит недостающее ({n} МБ)."
+ ],
+ "This model cannot see pictures yet.": [
+  "Šis modelis vēl neredz attēlus.",
+  "Эта модель пока не видит картинок."
+ ],
+ "The installed llama-cpp-python {x} is too old for it.": [
+  "Instalētā llama-cpp-python {x} tam ir par vecu.",
+  "Установленная llama-cpp-python {x} для неё слишком старая."
+ ],
+ "The installed llama-cpp-python {x} is too old for pictures.": [
+  "Instalētā llama-cpp-python {x} attēliem ir par vecu.",
+  "Установленная llama-cpp-python {x} слишком старая для картинок."
+ ],
+ "The installed llama-cpp-python {x} is too old for this model (architecture '{x2}').": [
+  "Instalētā llama-cpp-python {x} šim modelim ir par vecu (arhitektūra '{x2}').",
+  "Установленная llama-cpp-python {x} слишком старая для этой модели (архитектура '{x2}')."
+ ],
+ "File found, but it is not a usable GGUF model.": [
+  "Fails atrasts, bet tas nav derīgs GGUF modelis.",
+  "Файл найден, но это не пригодная модель GGUF."
+ ],
+ "Model file must be a .gguf file.": [
+  "Modeļa failam jābūt .gguf failam.",
+  "Файл модели должен быть файлом .gguf."
+ ],
+ "This file only lets a model see pictures. Choose the model itself, the bigger file next to it.": [
+  "Šis fails tikai ļauj modelim redzēt attēlus. Izvēlieties pašu modeli, lielāko failu blakus.",
+  "Этот файл только позволяет модели видеть картинки. Выберите саму модель, файл побольше рядом с ним."
+ ],
+ "Model folder must contain exactly one .gguf file.": [
+  "Modeļa mapē jābūt tieši vienam .gguf failam.",
+  "В папке модели должен быть ровно один файл .gguf."
+ ],
+ "No .gguf file found in that folder.": [
+  "Šajā mapē nav .gguf faila.",
+  "В этой папке нет файла .gguf."
+ ],
+ "The model file cannot be read: {t}": [
+  "Modeļa failu nevar nolasīt: {t}",
+  "Файл модели нельзя прочитать: {t}"
+ ],
+ "The model file is damaged or its download did not finish. Download it again.": [
+  "Modeļa fails ir bojāts vai nav lejupielādēts līdz galam. Lejupielādējiet to vēlreiz.",
+  "Файл модели повреждён или скачан не полностью. Скачайте его ещё раз."
+ ],
+ "Could not load the model.": [
+  "Modeli neizdevās ielādēt.",
+  "Не удалось загрузить модель."
+ ],
+ "If memory ran out, lower the context size or the GPU layers in Settings.": [
+  "Ja pietrūka atmiņas, iestatījumos samaziniet konteksta izmēru vai slāņus videokartē.",
+  "Если не хватило памяти, уменьшите в настройках размер контекста или число слоёв на видеокарте."
+ ],
+ "The local model runtime is not installed.": [
+  "Programma, kas darbina modeli, nav instalēta.",
+  "Программа, которая запускает модель, не установлена."
+ ],
+ "The local model runtime could not be imported ({x}).": [
+  "Programmu, kas darbina modeli, neizdevās palaist ({x}).",
+  "Не удалось запустить программу для модели ({x})."
+ ],
+ "The local model runtime is installed but its libraries do not load ({x}).": [
+  "Programma, kas darbina modeli, ir instalēta, bet tās bibliotēkas neielādējas ({x}).",
+  "Программа для модели установлена, но её библиотеки не загружаются ({x})."
+ ],
+ "The model runtime rejected the JSON grammar.": [
+  "Modelis nepieņēma prasīto atbildes formu.",
+  "Модель не приняла нужную форму ответа."
+ ],
+ "The file {x} does not fit this model, so it cannot see pictures.": [
+  "Fails {x} šim modelim neder, tāpēc tas neredz attēlus.",
+  "Файл {x} не подходит к этой модели, поэтому она не видит картинок."
+ ],
+ "The model could not read the picture.": [
+  "Modelis nevarēja nolasīt attēlu.",
+  "Модель не смогла прочитать картинку."
+ ],
+ "The picture is too large for this model.": [
+  "Attēls šim modelim ir par lielu.",
+  "Картинка слишком большая для этой модели."
+ ],
+ "The pictures do not fit the model's context.": [
+  "Attēli neietilpst modeļa kontekstā.",
+  "Картинки не помещаются в контекст модели."
+ ],
+ "Attach fewer, or raise the context size in Settings.": [
+  "Pievienojiet mazāk vai palieliniet konteksta izmēru iestatījumos.",
+  "Приложите меньше или увеличьте размер контекста в настройках."
+ ],
+ "This part of the report does not fit the model's context.": [
+  "Šī pārskata daļa neietilpst modeļa kontekstā.",
+  "Эта часть отчёта не помещается в контекст модели."
+ ],
+ "Raise the context size in Settings.": [
+  "Palieliniet konteksta izmēru iestatījumos.",
+  "Увеличьте размер контекста в настройках."
+ ],
+ "The model did not return valid JSON. Try a stronger model or a smaller chunk size.": [
+  "Modeļa atbilde nav nolasāma. Mēģiniet spēcīgāku modeli vai mazākas daļas.",
+  "Ответ модели нельзя прочитать. Попробуйте модель посильнее или части поменьше."
+ ],
+ "The model returned an empty reply.": [
+  "Modelis atbildēja ar tukšumu.",
+  "Модель вернула пустой ответ."
+ ],
+ "Gemini returned an empty reply.": [
+  "Gemini atbildēja ar tukšumu.",
+  "Gemini вернул пустой ответ."
+ ],
+ "Gemini returned no content (the request may have been blocked).": [
+  "Gemini neko neatbildēja (iespējams, pieprasījums bloķēts).",
+  "Gemini ничего не ответил (возможно, запрос заблокирован)."
+ ],
+ "Unexpected reply format from the provider.": [
+  "Pakalpojuma sniedzējs atbildēja nezināmā formā.",
+  "Провайдер ответил в неизвестном формате."
+ ],
+ "Provider unavailable.": [
+  "Pakalpojuma sniedzējs nav pieejams.",
+  "Провайдер недоступен."
+ ],
+ "{x} rejected the API key (HTTP {n}).": [
+  "{x} nepieņēma API atslēgu (HTTP {n}).",
+  "{x} не принял ключ API (HTTP {n})."
+ ],
+ "{x}: model '{x2}' not found. Pick another model in Settings.": [
+  "{x}: modelis '{x2}' nav atrasts. Iestatījumos izvēlieties citu.",
+  "{x}: модель '{x2}' не найдена. Выберите другую в настройках."
+ ],
+ "{x}: rate limit or quota exceeded.": [
+  "{x}: pārsniegts pieprasījumu skaits vai limits.",
+  "{x}: превышено число запросов или лимит."
+ ],
+ "File ends inside the header (truncated or not a GGUF file).": [
+  "Fails beidzas pašā sākumā (tas ir nepilnīgs vai nav GGUF fails).",
+  "Файл обрывается в самом начале (он неполный или это не файл GGUF)."
+ ],
+ "Not a GGUF file (missing 'GGUF' header).": [
+  "Tas nav GGUF fails (trūkst sākuma 'GGUF').",
+  "Это не файл GGUF (нет начала 'GGUF')."
+ ],
+ "Header looks corrupt (too many metadata keys).": [
+  "Faila sākums izskatās bojāts.",
+  "Начало файла выглядит повреждённым."
+ ],
+ "Unsupported value type {n}.": [
+  "Neatbalstīts vērtības veids {n}.",
+  "Неподдерживаемый тип значения {n}."
+ ],
+ "Unsupported GGUF version {n}.": [
+  "Neatbalstīta GGUF versija {n}.",
+  "Неподдерживаемая версия GGUF {n}."
+ ],
+ "Unsupported array element type {n}.": [
+  "Neatbalstīts elementu veids {n}.",
+  "Неподдерживаемый тип элементов {n}."
  ],
  "A total does not add up": [
   "Summa nesakrīt",

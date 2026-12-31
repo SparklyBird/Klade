@@ -71,6 +71,8 @@ def main(argv) -> int:
         print(f"Model:   {d['name']} ({d['arch']}), {d['sizeBytes'] / 1e9:.1f} GB, {d['layers']} layers")
         if gpu:
             print(f"GPU:     {gpu['name']}, {gpu['freeMiB'] / 1024:.1f} of {gpu['totalMiB'] / 1024:.1f} GB free")
+            if why := gguf.crowded(d, a.ctx, gpu):
+                print(f"         {why}")
         print(f"Plan:    context {a.ctx}, layers on the GPU: {'all' if layers < 0 else layers}")
         print("Loading. The first time takes a while ...", flush=True)
         t = time.monotonic()

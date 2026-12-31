@@ -67,6 +67,7 @@ class Job:
     progress: float = 0.0
     message: str = ""
     warnings: list = field(default_factory=list)
+    slow: str = ""                                              # why the model is slow at the moment. Not kept with the job
     look_warnings: list = field(default_factory=list)
     stats: dict = field(default_factory=dict)
     sources: list = field(default_factory=list)   # where every statement comes from
@@ -207,7 +208,7 @@ class JobManager:
         if job.result:
             res = {k: job.result[k] for k in ("filename", "size", "kind")}
         return {"id": job.id, "status": status, "stage": job.stage, "progress": round(job.progress, 3),
-                "message": job.message, "warnings": job.warnings, "stats": job.stats,
+                "message": job.message, "warnings": [*job.warnings, *([job.slow] if job.slow else [])], "slow": job.slow, "stats": job.stats,
                 "sources": job.sources if status == "done" else [],
                 "removed": job.removed if status == "done" else [],
                 "result": res, "error": job.error, "preview": job.preview, "slides": len(job.slides), "parts": job.parts if job.slides else [], "drawn": job.drawn, "version": job.version,
@@ -712,6 +713,7 @@ class JobManager:
                         job.warnings.append(f"The AI did not take part: {redact(str(e), [c.api_key])}")
                         return None
                 llm = job.desk.cache["llm"]
+                job.slow = getattr(llm, "slow", "")
                 llm.should_stop = lambda: job.cancel.is_set() or job.stop.is_set()
                 return llm
 
@@ -1306,6 +1308,7 @@ class JobManager:
                 out = Outcome(undo=True)
             else:
                 llm = build_llm(cfg)
+                job.slow = getattr(llm, "slow", "")
                 llm.should_stop = job.stop.is_set
                 llm.on_reply = lambda asked, raw: replies.append(raw)
 
@@ -1422,6 +1425,7 @@ class JobManager:
                 job.stats = {"sections": len(plan.sections), "ai_used": False}
             else:
                 llm = build_llm(job.cfg)
+                job.slow = getattr(llm, "slow", "")
                 plan, stats, warns = summarize(doc, llm, job.opts, lambda s, f, m: self._progress(job, s, f, m),
                                                job.cancel.is_set)
                 job.removed = stats.pop("removed", [])

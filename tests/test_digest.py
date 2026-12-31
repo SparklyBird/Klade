@@ -1,6 +1,7 @@
 """Two jobs that need a model: a long file on one page, and the minutes of a meeting. The model may only say what stands in the file."""
 import io
 
+import pytest
 from docx import Document as Docx
 from samples import MEETING
 from test_helpers import act, client, got, run, send, wait, with_model, word  # noqa: F401 - client is a fixture
@@ -184,11 +185,35 @@ def test_a_topic_for_the_next_time_is_not_the_date_of_it(client, monkeypatch):  
     reply = {"title": "Sapulce", "date": "14.01.", "people": ["Anna", "Pēteris"], "absent": ["Ilze"], "topics": [{"name": "Jumts", "text": "Tek meistars grib 850 EUR. Nolēmām ka labojam."}], "decisions": ["Nolēmām, ka jumtu labojam."], "tasks": [{"what": "Zvana meistaram", "who": "Pēteris", "due": "līdz piektdienai"}], "next": "Vasaras svētki"}
     with_model(monkeypatch, lambda system, user: reply)
     h = run(client, "minutes", text=SHORT_NOTES)["helper"]
-    assert h["next"] == "" and [(t["name"], t["text"]) for t in h["topics"]] == [("Jumts", "Tek, meistars grib 850 EUR. Nolēmām ka labojam."), ("Vasaras svētki", "")]
+    assert h["next"] == "" and [(t["name"], t["text"]) for t in h["topics"]] == [("Jumts", "Tek, meistars grib 850 EUR. Nolēmām, ka labojam."), ("Vasaras svētki", "Nākamreiz.")]
     for when in ("26.01.2026", "Nākamajā pirmdienā", "in two weeks", "в пятницу", "Februārī"):
         assert minutes._WHEN.search(when), when
     for what in ("Vasaras svētki", "The budget", "Ремонт крыши", "Jumta remonts"):
         assert not minutes._WHEN.search(what), what
+
+
+@pytest.mark.parametrize("name, notes, rest", [("Vasaras svētki", "vasaras svētki??? nākamreiz", "Nākamreiz."), ("Summer party", "- Summer party: ask the harbour first\nother", "Ask the harbour first."), ("Jumts", "jumts\njumts tek", ""), ("Budget", "nothing about it", ""), ("", "x", ""), ("Party", "The party 20.", "")])
+def test_the_rest_of_a_line_is_not_lost(name, notes, rest):
+    assert minutes._rest(name, notes) == rest
+
+
+@pytest.mark.parametrize("text, right", [("Nolēmām ka labojam.", "Nolēmām, ka labojam."), ("Nolēma, ka maksās.", "Nolēma, ka maksās."), ("Tāpēc ka līst.", "Tāpēc ka līst."), ("Anna teica ka brauks.", "Anna teica, ka brauks."), ("Zina kas brauks.", "Zina kas brauks.")])
+def test_a_comma_before_ka(text, right):
+    assert minutes._commas(text, "") == right
+
+
+def test_why_the_model_is_slow_stands_on_the_page(client, monkeypatch):  # noqa: F811
+    from app import jobs
+    with_model(monkeypatch, lambda system, user: {"title": "Sapulce", "topics": [{"name": "Jumts", "text": "Jumts tek."}]})
+    build = jobs.build_llm
+    for why in ("Other programs hold 7.4 of 10 GB of graphics memory, so the AI is slow. Close what you do not need.", ""):
+        def slow(cfg, why=why):
+            llm = build(cfg)
+            llm.slow = why
+            return llm
+        monkeypatch.setattr(jobs, "build_llm", slow)
+        s = run(client, "minutes", text=SHORT_NOTES)
+        assert s["slow"] == why and (why in s["warnings"]) == bool(why)
 
 
 def test_a_year_with_a_full_stop_does_not_end_the_sentence(client, monkeypatch, tmp_path):  # noqa: F811

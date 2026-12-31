@@ -792,6 +792,11 @@ export function ResultSheet({
               {(job && job.message) || 'Starting'}
               {pct > 0 && <span className="run-pct"> {pct}%</span>}
             </p>
+            {job && job.slow && (
+              <p className="notice" data-tone="warn">
+                <span>{job.slow}</span>
+              </p>
+            )}
             <button type="button" className="btn ghost" onClick={onCancel}>
               Cancel
             </button>

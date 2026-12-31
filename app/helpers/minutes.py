@@ -102,7 +102,20 @@ def _commas(text: str, notes: str) -> str:
     def back(m):
         a, b = m[1].lower(), m[2].lower()
         return f"{m[1]}, " if re.search(rf"(?<!\w){a}, {b}(?!\w)", low) and not re.search(rf"(?<!\w){a} {b}(?!\w)", low) else m[0]
-    return re.sub(r"(?<!\w)([^\W\d_]+) (?=([^\W\d_]+))", back, text)
+    text = re.sub(r"(?<!\w)([^\W\d_]+) (?=([^\W\d_]+))", back, text)
+    return re.sub(r"(?<!\w)(nolēm\w*|vienoj\w*|vienojās|piekrit\w*|piekrīt|teic\w*|saka|pateic\w*|uzskat\w*|domā\w*|zin\w*|informē\w*|paziņo\w*|ierosin\w*|norādīj\w*|atzin\w*|redz\w*|ceram?|lūdza?|svarīgi|skaidrs|labi) (?=ka\b)", r"\1, ", text, flags=re.I)       # nolēma, ka …
+
+
+def _rest(name: str, notes: str) -> str:
+    """What else stands in the line of a topic: "vasaras svētki??? nākamreiz" -> "Nākamreiz". The model leaves such small things out."""
+    stems = {w[:max(3, len(w) - 2)] for w in re.findall(r"\w{2,}", name.lower())}
+    for row in notes.splitlines():
+        words = list(re.finditer(r"\w{2,}", row.lower()))
+        same = [(w, s) for w in words for s in stems if w[0].startswith(s)]
+        if stems and {s for _, s in same} == stems and len(words) <= len(stems) + 8:
+            rest = line(row[same[-1][0].end():], 200).strip(" ?!.:;,–—-")
+            return f"{_big(rest)}." if re.search(r"[^\W\d_]{3}", rest) else ""
+    return ""
 
 
 def _big(text: str) -> str:
@@ -129,6 +142,7 @@ def _checked(data: dict, notes: str) -> dict:
         if not any(_plain(out["next"]) in _plain(f"{t['name']} {t['text']}") for t in out["topics"]):
             out["topics"].append({"name": out["next"], "text": ""})
         out["next"] = ""
+    out["topics"] = [{**t, "text": t["text"] or _rest(t["name"], notes)} for t in out["topics"]]
     out["decisions"] = [{"text": _commas(_big(t), notes)} for t in (text(x if isinstance(x, str) else x.get("text")) for x in items("decisions")) if len(t.split()) > 2 and true.numbers(t)]
     out["tasks"] = []
     for x in (x for x in items("tasks") if isinstance(x, dict)):

@@ -555,7 +555,7 @@ def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
             s = desk.run("digest", name, language=lang)
             h = s["helper"]
             text = " ".join([h["short"], *(x["text"] for x in h["rows"] if x["on"])])
-            r.expect(h["used"] >= 4 and len(h["short"].split()) > 10 and all(w in text for w in want) and not h["other"] and not re.search(r"\b20\d\d\.$", h["short"]), f"a summary of {name}", {"short": h["short"], "points": [(x["rank"], x["text"]) for x in h["rows"]]}, t, soft=True)
+            r.expect(h["used"] >= 4 and len(h["short"].split()) > 10 and all(w in text for w in want) and not h["other"] and not re.search(r"(?<![\d.])20\d\d\.$", h["short"]), f"a summary of {name}", {"short": h["short"], "points": [(x["rank"], x["text"]) for x in h["rows"]]}, t, soft=True)
             desk.save(s, folder)
 
     def minutes_(t):
@@ -662,6 +662,8 @@ def main():
     from app.models import ProviderConfig
     if gpu := gguf.detect_gpu():
         r.say(f"{gpu['name']}, {gpu['freeMiB'] / 1024:.1f} of {gpu['totalMiB'] / 1024:.1f} GB free")
+        if gpu["freeMiB"] < 0.7 * gpu["totalMiB"] and (users := gguf.gpu_users(6)):
+            r.say("Graphics memory is held by: " + ", ".join(f"{n} {v / 1024:.1f} GB" for n, v in users))
     folder = Path(tempfile.mkdtemp(prefix="klade_all_files_"))
     files = samples.make(folder / "samples")
     (results := folder / "results").mkdir()

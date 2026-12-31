@@ -17,7 +17,8 @@ from pathlib import Path
 
 from .base import LLMError
 
-INSTALL_HINT = "Run install-local-model.bat in the Klade folder"
+END = ".bat" if sys.platform == "win32" else ".sh"          # of the files in the Klade folder that a person starts
+INSTALL_HINT = f"Run install-local-model{END} in the Klade folder"
 _DLL_ORDER = ("cudart64_", "cublasLt64_", "cublas64_")   # dependency order
 _LOG: collections.deque = collections.deque(maxlen=400)   # recent llama.cpp log lines
 _OFFLOADED: list = []
