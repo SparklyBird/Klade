@@ -70,12 +70,12 @@ function wholePage() {
 }
 
 /** The page a finding is on, with a mark at the place. count: all pages, when only the first ones are drawn already. */
-export function PagePanel({ job, found, now, onPick, count, heads }) {
-  const [wanted, setPage] = useState(1)
+export function PagePanel({ job, found, now, onPick, count, heads, over, first = 1, whole }) {
+  const [wanted, setPage] = useState(first)
   const pages = count || job.slides
   const page = Math.max(1, Math.min(wanted, pages || 1))
   const mark = useRef(null)
-  const [fit, setFit] = useState(wholePage)
+  const [fit, setFit] = useState(whole || wholePage)
   const zoom = () => {
     setFit(!fit)
     try {
@@ -100,6 +100,7 @@ export function PagePanel({ job, found, now, onPick, count, heads }) {
         <div className="check-sheet">
           {heads}
           <img src={api.slideUrl(job.id, page, job.drawn)} alt={`Page ${page}`} onLoad={show} />
+          {over && over(page)}
           {found
             .filter((f) => f.page === page && f.box)
             .map((f, i) => (

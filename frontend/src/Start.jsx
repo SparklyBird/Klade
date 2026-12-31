@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { api } from './api.js'
-import { ALL_EXTS, BOOK_EXTS, CONVERT_EXTS, MAIL_EXTS, PICTURE_EXTS, SOURCE_EXTS, SWAP_EXTS, bytes, deckAmong, extOf, isAllowed, writingIn } from './format.js'
+import { ALL_EXTS, BOOK_EXTS, CONVERT_EXTS, MAIL_EXTS, PICTURE_EXTS, SOURCE_EXTS, STAMP_EXTS, SWAP_EXTS, bytes, deckAmong, extOf, isAllowed, writingIn } from './format.js'
 import { Alert, Close, Page } from './Icons.jsx'
 import { JobCard } from './JobCard.jsx'
 import Ready from './Ready.jsx'
@@ -425,6 +425,59 @@ ART.swap = (
     ))}
   </>
 )
+ART.hours = (
+  <>
+    <rect width="64" height="40" fill="#fff" />
+    <rect width="64" height="8" fill="#17785a" />
+    {[0, 1, 2, 3].map((r) => (
+      <g key={r}>
+        {bar(4, 12.5 + r * 7, 11, '#83827d')}
+        {[0, 1, 2, 3, 4, 5, 6].map((c) => (
+          <rect key={c} x={19 + c * 6} y={11 + r * 7} width="4.800" height="5" fill={c > 4 ? '#e7e6e1' : r === 1 && c > 1 ? '#e8b04a' : '#a9d3c4'} />
+        ))}
+      </g>
+    ))}
+  </>
+)
+ART.join = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    {[4, 15, 26].map((y) => (
+      <g key={y}>
+        <rect x="5" y={y} width="17" height="9" fill="#fff" />
+        <rect x="5" y={y} width="17" height="2.500" fill="#1e6b45" />
+        {bar(7, y + 4.5, 13, '#b9b7b1', 1.5)}
+      </g>
+    ))}
+    <path d="M25 20h8m-2.500-2.500L33 20l-2.500 2.500" stroke="#1e6b45" strokeWidth="1.500" fill="none" />
+    <rect x="37" y="4" width="22" height="31" fill="#fff" />
+    <rect x="37" y="4" width="22" height="4" fill="#1e6b45" />
+    {[11, 15, 19, 23, 27, 31].map((y) => bar(39.5, y, 17, '#83827d', 1.5))}
+  </>
+)
+ART.stamp = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    <rect x="12" y="3" width="40" height="37" fill="#fff" />
+    {[8, 12, 16].map((y, i) => bar(17, y, [30, 30, 18][i], '#b9b7b1', 1.5))}
+    <g transform="rotate(-9 38 28)">
+      <rect x="25" y="21" width="26" height="13" rx="1.500" fill="none" stroke="#1f3fa8" strokeWidth="1.500" />
+      {bar(29, 24, 18, '#1f3fa8')}
+      <path d="M29 31c2-3 3-3 4 0s3-2 5-1 5 0 8-1" stroke="#14202b" strokeWidth="1" fill="none" />
+    </g>
+  </>
+)
+ART.find = (
+  <>
+    <rect width="64" height="40" fill="#dddcd8" />
+    <path d="M5 9h15l3 4h25v21H5z" fill="#e8b04a" />
+    <path d="M9 16h35v3H9z" fill="#fff" opacity="0.700" />
+    <circle cx="42" cy="21" r="9" fill="#fff" stroke="#14202b" strokeWidth="2" />
+    {bar(37, 18, 10, '#c77700')}
+    {bar(37, 22, 7, '#b9b7b1')}
+    <path d="M48.500 27.500L56 35" stroke="#14202b" strokeWidth="3" strokeLinecap="round" />
+  </>
+)
 ART.mail = (
   <>
     <rect width="64" height="40" fill="#dddcd8" />
@@ -450,6 +503,7 @@ const GROUPS = [
       { id: 'invoices', name: 'Invoice table', text: 'Supplier, date, VAT and total, for one invoice or thirty.', exts: [...CONVERT_EXTS, '.xml'], many: ['Invoice table', 'All invoices in one Excel table.'], files: true },
       { id: 'receipts', name: 'Receipts', text: 'Photos of receipts become a table of expenses.', exts: CONVERT_EXTS, many: ['Receipts', 'All receipts in one table of expenses.'], files: true },
       { id: 'pages', name: 'PDF pages', text: 'Join, split, turn and reorder pages.', exts: ['.pdf', ...PICTURE_EXTS], many: ['PDF pages', 'Join them into one PDF, in any order.'], files: true },
+      { id: 'join', name: 'Join tables', text: 'Twelve monthly files become one table.', exts: CONVERT_EXTS, many: ['Join tables', 'All of them become one table.'], files: true },
       { id: 'names', name: 'Name and sort files', text: 'Scans get names with date, partner and amount.', exts: ALL_EXTS, many: ['Name and sort files', 'Date, partner and amount become the name.'], files: true },
     ],
   },
@@ -461,6 +515,7 @@ const GROUPS = [
       { id: 'compare', name: 'Compare', text: 'With another file: last year’s report, or an earlier draft.', exts: CONVERT_EXTS, many: ['Compare', 'What changed from one file to the other.'] },
       { id: 'ask', name: 'Ask questions', text: 'Answers with the sentence and the page. Uses AI.', exts: SOURCE_EXTS, many: ['Ask questions', 'About all files together. Uses AI.'] },
       { id: 'digest', name: 'Summary', text: 'A long file on one page, with page numbers. Uses AI.', exts: SOURCE_EXTS, many: ['Summary', 'All files on one page. Uses AI.'] },
+      { id: 'find', name: 'Find in files', text: 'Words, amounts and dates in all files of a folder.', exts: [], none: true },
       { id: 'dates', name: 'Dates and deadlines', text: 'From contracts and letters into your calendar.', exts: CONVERT_EXTS, many: ['Dates and deadlines', 'From all files into one calendar.'] },
       { id: 'match', name: 'Match two lists', text: 'What is missing in one of them, and which amounts differ.', exts: CONVERT_EXTS, many: ['Match two lists', 'Row by row, by number and amount.'], files: true, most: 2 },
       { id: 'partners', name: 'Check partners', text: 'VAT numbers and companies, against the public registers.', exts: CONVERT_EXTS, many: ['Check partners', 'The numbers from all files in one list.'], files: true },
@@ -480,6 +535,7 @@ const GROUPS = [
       { id: 'mail', name: 'Answer an e-mail', text: 'The main points and a draft of your answer. Uses AI.', exts: MAIL_EXTS },
       { id: 'minutes', name: 'Meeting minutes', text: 'Rough notes become decisions, tasks and dates. Uses AI.', exts: SOURCE_EXTS, many: ['Meeting minutes', 'From all notes together. Uses AI.'] },
       { id: 'swap', name: 'Change in many files', text: 'A new address, name or year, in all files at once.', exts: SWAP_EXTS, many: ['Change in many files', 'The same words, in all of them at once.'], files: true },
+      { id: 'stamp', name: 'Stamp and sign', text: '“True copy”, your signature, page numbers or a watermark.', exts: STAMP_EXTS, many: ['Stamp and sign', 'The same stamp on all of them.'], files: true },
       { id: 'bill', name: 'Make an invoice', text: 'As PDF, Word and XML. Your buyers are remembered.', exts: [], none: true },
     ],
   },
@@ -491,6 +547,7 @@ const GROUPS = [
       { id: 'paid', name: 'Paid or not', text: 'Your invoices against the bank statement.', exts: [...CONVERT_EXTS, '.xml'], many: ['Paid or not', 'The invoices against the bank statement.'], files: true },
       { id: 'calc', name: 'Calculate', text: 'Salaries, VAT, late interest and more, from the columns of a table.', exts: CONVERT_EXTS, files: true },
       { id: 'pay', name: 'Payment file', text: 'Salaries or bills in one file for the internet bank.', exts: CONVERT_EXTS, files: true },
+      { id: 'hours', name: 'Timesheet', text: 'The hours of every employee, with holidays and vacations.', from: 'The employees come from this file.', exts: CONVERT_EXTS, files: true },
       { id: 'slips', name: 'Payslips', text: 'One page for each employee, from a list of salaries.', exts: CONVERT_EXTS, files: true },
       { id: 'balance', name: 'Reconciliation statements', text: 'Invoices, payments and the balance of every partner, ready to sign.', exts: [...CONVERT_EXTS, '.xml'], many: ['Reconciliation statements', 'From invoices and the bank statement.'], files: true },
       { id: 'accounts', name: 'Accounts', text: 'Debit and credit for invoices and payments.', exts: [...CONVERT_EXTS, '.xml'], many: ['Accounts', 'Debit and credit for all of them.'], files: true },
@@ -513,7 +570,7 @@ const suited = (files) => {
   if (!kinds.length || kinds.length < files.length) return []
   if (files.length === 1) return kinds[0] === 'invoice' && BOOK_EXTS.includes(extOf(files[0].name)) ? ['calc', ...SUITS.invoice] : SUITS[kinds[0]] || []
   if (kinds.includes('statement') && kinds.some((k) => k === 'invoice' || k === 'table')) return ['paid', 'accounts', 'balance']
-  if (files.length === 2 && kinds.every((k) => k === 'table')) return ['match']
+  if (kinds.every((k) => k === 'table')) return files.length === 2 ? ['match', 'join'] : ['join']
   if (kinds.every((k) => k === 'report')) return files.length === 2 ? ['compare'] : ['check']
   if (kinds.every((k) => k === kinds[0])) return { invoice: ['invoices', 'accounts'], statement: ['bank', 'accounts'], contract: ['contract', 'dates'], scan: ['receipts', 'pages'] }[kinds[0]] || []
   return kinds.length > 2 ? ['names'] : []

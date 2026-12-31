@@ -59,7 +59,7 @@ const DEFAULT_OPTS = {
   formats: {},
 }
 
-const APART = ['balance', 'invoices', 'paid', 'pages', 'match', 'receipts', 'accounts', 'names'] // several photos are several documents here
+const APART = ['balance', 'invoices', 'paid', 'pages', 'match', 'receipts', 'accounts', 'names', 'join', 'stamp'] // several photos are several documents here
 const DEFAULT_WISH = { request: '', task: '', language: 'English', output: 'docx' } // for the helpers
 const DEFAULT_SUIT = { kind: 'xlsx', paper: 'same', look: 'word', layout: 'one', live: true, text: '' }
 const KEPT = ['look', 'layout', 'live', 'text'] // of the last workbook, for the next time
@@ -526,7 +526,7 @@ export default function App() {
       result for each file. other: the second file to compare. */
   function choose(door, several, other) {
     const next = { excel: 'convert', pdf: 'convert' }[door] || door
-    if (next === 'bill') return changeMode(next, true)
+    if (next === 'bill' || next === 'find' || (next === 'hours' && !chosen.length)) return changeMode(next, true)
     if (!chosen.length && !(pasting && text.trim())) {
       // the job first, its files later
       changeMode(next)
@@ -543,7 +543,7 @@ export default function App() {
       setHome(false)
       setMode(next)
       // the others have something to ask first
-      if (['invoices', 'bank', 'pages', 'hide', 'back', 'dates', 'receipts', 'accounts', 'explain', 'contract', 'names', 'calc', 'pay', 'slips', 'balance', 'partners', 'word', 'swap'].includes(next) || (['mail', 'digest', 'minutes'].includes(next) && engine.ready) || (next === 'paid' && chosen.length > 1) || (next === 'match' && chosen.length === 2) || (next === 'ask' && engine.ready) || (next === 'letters' && kinds.includes(true) && kinds.includes(false))) help(DEFAULT_WISH, next)
+      if (['invoices', 'bank', 'pages', 'hide', 'back', 'dates', 'receipts', 'accounts', 'explain', 'contract', 'names', 'calc', 'pay', 'slips', 'balance', 'partners', 'word', 'swap', 'hours', 'join', 'stamp'].includes(next) || (['mail', 'digest', 'minutes'].includes(next) && engine.ready) || (next === 'paid' && chosen.length > 1) || (next === 'match' && chosen.length === 2) || (next === 'ask' && engine.ready) || (next === 'letters' && kinds.includes(true) && kinds.includes(false))) help(DEFAULT_WISH, next)
       return
     }
     if (other) setOthers([other])
@@ -573,6 +573,7 @@ export default function App() {
 
   /** The files of the example go in. A check or a comparison begins at once, the others show first what can be chosen. */
   async function tryExample(which) {
+    if (which === 'find') return help({ ...DEFAULT_WISH, folder: examples.find[0], request: 'Blue Harbour' }, 'find')
     setStartError('')
     setStarting(true)
     try {
@@ -741,11 +742,11 @@ export default function App() {
   function help(said, as = mode) {
     discardResult()
     setWish(said)
-    generate(as, suit, as === 'write' || as === 'bill' ? [] : others, { helper: { ...said, language: as === 'proof' && said.task === 'translate' ? said.language : ['digest', 'minutes'].includes(as) ? said.tongue || '' : '', window: language() }, ...(APART.includes(as) && { joined: false }) }, as === 'bill' || (as === 'write' && !source))
+    generate(as, suit, as === 'write' || as === 'bill' || as === 'find' ? [] : others, { helper: { ...said, language: as === 'proof' && said.task === 'translate' ? said.language : ['digest', 'minutes'].includes(as) ? said.tongue || '' : '', window: language() }, ...(APART.includes(as) && { joined: false }) }, ['bill', 'find'].includes(as) || (['write', 'hours'].includes(as) && !source))
   }
 
   /* ---- one sentence, several jobs ------------------------------------------------------------- */
-  const DIRECT = ['write', 'ask', 'form', 'mail', 'translate', 'proof', 'digest', 'swap'] // these take the wish with them, the others hear it in their chat
+  const DIRECT = ['write', 'ask', 'form', 'mail', 'translate', 'proof', 'digest', 'swap', 'stamp', 'hours'] // these take the wish with them, the others hear it in their chat
   /** Starts step i with the files of the user, or with the result of the job before. */
   async function runStep(steps, i, jobs) {
     const s = steps[i]
@@ -768,7 +769,7 @@ export default function App() {
     chainRef.current = now
     setChain(now)
     try {
-      const none = as === 'bill' || (as === 'write' && !source && !follow)
+      const none = as === 'bill' || (['write', 'hours'].includes(as) && !source && !follow)
       const made = await submit(none || follow ? null : source, none || follow ? [] : others, as, wish, wordy, follow)
       if (chainRef.current !== now) {
         api.cancelJob(made.id).catch(() => {})

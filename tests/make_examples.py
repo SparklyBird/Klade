@@ -1,5 +1,6 @@
 """Writes the files of the examples folder:  python tests/make_examples.py
 Everything in them is invented. The annual report has mistakes on purpose, so that the check has something to find."""
+import datetime
 import sys
 from pathlib import Path
 
@@ -200,6 +201,10 @@ def main():
                                             "In July we recommend to come in the morning, because in the afternoon it is ofen full.").save("Letter with typing mistakes.docx")
     samples.receipts(FOLDER / "Receipts.pdf", RECEIPTS)
     (FOLDER / "Salaries January 2027.xlsx").write_bytes(tabular.workbook(tabular.PAYROLL, "Salaries"))
+    day = datetime.date
+    (FOLDER / "Sales October 2025.xlsx").write_bytes(tabular.workbook([["Date", "Customer", "Service", "Amount", "VAT"], [day(2025, 10, 3), "Morning Sailors Club", "Berths", 1850.0, 388.5], [day(2025, 10, 9), "Tom Fisher", "Berth", 160.0, 33.6], [day(2025, 10, 21), "Evening Tours Ltd", "Crane", 240.0, 50.4]], "October"))
+    (FOLDER / "Sales November 2025.xlsx").write_bytes(tabular.workbook([["Customer", "Date", "Amount EUR", "VAT", "Note"], ["Evening Tours Ltd", day(2025, 11, 4), 2475.5, 519.86, "paid in cash"], ["Tom Fisher", day(2025, 11, 12), 160.0, 33.6, None]], "November"))
+    (FOLDER / "Sales December 2025.csv").write_text("Date;Customer;Service;Sum;VAT\n01.12.2025;Morning Sailors Club;Winter storage;3 200,00;672,00\n15.12.2025;Harbour Cafe;Rent of the terrace;420,00;88,20\n15.12.2025;Harbour Cafe;Rent of the terrace;420,00;88,20\n", "utf-8")
     (FOLDER / "Payments January 2027.xlsx").write_bytes(tabular.workbook(tabular.PAYMENTS, "Payments"))
     (FOLDER / "Account card.xlsx").write_bytes(tabular.workbook(tabular.CARD, "Customers"))
     door_sensor(FOLDER / "Door sensor.pdf", words_first=True)

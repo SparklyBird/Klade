@@ -30,12 +30,12 @@ from app.server import app
 FIRST, ALL = int(os.getenv("KLADE_FIRST", "0")), bool(os.getenv("KLADE_ALL"))
 JOBS = [("summarize", {}), ("convert", {"output": "xlsx"}), ("convert", {"output": "pdf", "sheet": {"paper": "own", "look": "slate"}}), ("check", {}), ("restyle", {}), ("compare", {}), ("ask", {}), ("invoices", {}), ("bank", {}), ("paid", {}), ("letters", {}),
         ("proof", {"task": "proof"}), ("proof", {"task": "translate", "language": "Latvian"}), ("write", {}), ("next", {}), ("hide", {}), ("back", {}), ("pages", {}), ("dates", {}), ("match", {}), ("calc", {}), ("pay", {}), ("slips", {}), ("balance", {}), ("partners", {}),
-        ("receipts", {}), ("accounts", {}), ("explain", {}), ("contract", {}), ("form", {}), ("names", {}), ("mail", {}), ("word", {}), ("swap", {}), ("digest", {}), ("minutes", {})]
-MATES = {"compare": ["Report.docx"], "paid": ["Statement.csv"], "letters": ["Customers.csv"], "match": ["Ledger.xlsx"], "form": ["About us.docx"], "swap": ["Address.xlsx"]}
+        ("receipts", {}), ("accounts", {}), ("explain", {}), ("contract", {}), ("form", {}), ("names", {}), ("mail", {}), ("word", {}), ("swap", {}), ("digest", {}), ("minutes", {}), ("join", {}), ("stamp", {}), ("hours", {})]
+MATES = {"compare": ["Report.docx"], "paid": ["Statement.csv"], "letters": ["Customers.csv"], "match": ["Ledger.xlsx"], "form": ["About us.docx"], "swap": ["Address.xlsx"], "join": ["Supplier.csv"]}
 AI = {"summarize", "ask", "invoices", "bank", "paid", "proof", "write", "hide", "dates", "receipts", "accounts", "explain", "contract", "form", "names", "mail", "digest", "minutes"}
 BEST = {"summarize": "Report.docx", "convert": "Gada pārskats 2025.docx", "check": "Gada pārskats 2025.docx", "compare": "Report draft.docx", "ask": "Contract.docx", "invoices": "Invoice 1.docx", "bank": "Statement.csv", "paid": "Ledger.xlsx", "letters": "Letter.docx", "proof": "Mistakes.docx",
         "next": "Gada pārskats 2025.docx", "hide": "Contract.docx", "pages": "Report.pdf", "dates": "Contract.docx", "match": "Supplier.csv", "calc": "Salaries 2027-01.xlsx", "pay": "Payments.xlsx", "slips": "Salaries 2027-01.xlsx", "balance": "Account card.xlsx", "partners": "Partners.xlsx",
-        "receipts": "Receipts.pdf", "accounts": "Statement.csv", "explain": "Gada pārskats 2025.docx", "contract": "Rent contract.docx", "form": "Form.docx", "names": "Invoice 1.docx", "mail": "Mail.eml", "word": "Report.pdf", "swap": "Address 2025.docx", "digest": "Report.pdf", "minutes": "Meeting.txt"}
+        "receipts": "Receipts.pdf", "accounts": "Statement.csv", "explain": "Gada pārskats 2025.docx", "contract": "Rent contract.docx", "form": "Form.docx", "names": "Invoice 1.docx", "mail": "Mail.eml", "word": "Report.pdf", "swap": "Address 2025.docx", "digest": "Report.pdf", "minutes": "Meeting.txt", "join": "Ledger.xlsx", "stamp": "Report.pdf", "hours": "Salaries 2027-01.xlsx"}
 
 
 @pytest.fixture(scope="session")
@@ -174,21 +174,21 @@ def test_old_temporary_files_are_cleared(tmp_path, monkeypatch):
 
 
 # ── every click ──────────────────────────────────────────────────────────────────────────────────
-VERBS = "account add all back fine flow folder forget fixed ok part reply side subject tick ask before buyer change copy cut date do drop each forget group keep key link move never numbers off output pick row seller set skip style sum table text title turn unlink use whole year category name repeat remind file unknown".split()
-FIELDS = "bank suppliers date shop what who amount name price count unit rate number date due served kind lang why reason note ref reg vat iban country supplier total net category x".split()
-KINDS = "month year who polite short labels bars person company number account contact address own docx pdf xlsx pptx lv en ru x".split()
+VERBS = "account add all back fine flow folder forget fixed ok part reply side subject tick ask before buyer change copy cut date do drop each forget group keep key link move never numbers off output pick row seller set skip style sum table text title turn unlink use whole year category name repeat remind file unknown source once by order switch column place into month firm moved notes away clear cell set day on pages size color frame first".split()
+FIELDS = "bank suppliers date shop what who amount name price count unit rate number date due served kind lang why reason note ref reg vat iban country supplier total net category x stamp sign water numbers day night job city".split()
+KINDS = "month year who polite short labels bars person company number account contact address own docx pdf xlsx pptx lv en ru x vacation sick trip plan".split()
 
 
 def click(r: random.Random, verbs=VERBS, keys=()) -> dict:
     out = {"do": r.choice(verbs if r.random() < 0.85 else VERBS)}
     for key, values in (("n", [0, 0, 1, 2, 3, 7, 500]), ("row", [0, 1, 2, 90]), ("column", [-1, 0, 1, 2, 3, 40]), ("off", [True, False]), ("field", FIELDS), ("kind", KINDS), ("key", [*keys, "", "x"]), ("category", ["", "food", "rent", "nothing"]),
-                        ("text", [*JUNK, "12,50", "2026-05-01", "01.05.2026", "Anna Miller", "LV", "Make it shorter", "7710"]), ("some", [[], [0], [0, 1], [1, 0, 1], [99], list(range(50))])):
+                        ("text", [*JUNK, "12,50", "2026-05-01", "01.05.2026", "Anna Miller", "LV", "Make it shorter", "7710", "all", "1-2", "paid", "red", "1.5", "0.3;0.4", "2027-02", "vacation", "right"]), ("some", [[], [0], [0, 1], [1, 0, 1], [99], list(range(50))])):
         if r.random() < 0.6:
             out[key] = r.choice(values)
     return out
 
 
-@pytest.mark.parametrize("mode", ["ask", "invoices", "bank", "paid", "letters", "proof", "write", "next", "hide", "pages", "dates", "match", "bill", "receipts", "accounts", "explain", "contract", "form", "names", "mail"])
+@pytest.mark.parametrize("mode", ["ask", "invoices", "bank", "paid", "letters", "proof", "write", "next", "hide", "pages", "dates", "match", "bill", "receipts", "accounts", "explain", "contract", "form", "names", "mail", "join", "stamp", "hours"])
 def test_random_clicks_in_every_job(client, files, monkeypatch, mode):
     played(monkeypatch, "good")
     r, done = random.Random(FIRST), 0
@@ -214,7 +214,7 @@ def test_random_clicks_in_every_job(client, files, monkeypatch, mode):
     for _ in range(60):                                         # back to the beginning, as far as it is remembered
         if client.post(f"/api/jobs/{s['id']}/undo").status_code != 200:
             break
-    if done < 35 and mode not in ("bill", "bank", "proof", "accounts"):     # these remember things outside of the job
+    if done < 35 and mode not in ("bill", "bank", "proof", "accounts", "stamp", "hours"):     # these remember things outside of the job
         now = wait(client, s["id"])["helper"]
         assert {k: v for k, v in now.items() if k not in ("helping", "options", "extra")} == {k: v for k, v in before.items() if k not in ("helping", "options", "extra")}
 
@@ -284,7 +284,7 @@ def test_no_address_stumbles_over_nonsense(client, files, monkeypatch):
     played(monkeypatch, "good")
     r = random.Random(FIRST)
     ids = [wait(client, send(client, mode, more, files["good"][BEST[mode]], files).json()["id"])["id"] for mode, more in (("summarize", {}), ("convert", {"output": "xlsx"}), ("check", {}), ("hide", {}))]
-    left_out = {"/api/files/pick", "/api/files/clipboard", "/api/ocr", "/api/jobs/{job_id}/open", "/api/save-all", "/api/settings", "/api/settings/detect-key", "/api/settings/models"}
+    left_out = {"/api/files/pick", "/api/folder/pick", "/api/jobs/{job_id}/found", "/api/files/clipboard", "/api/ocr", "/api/jobs/{job_id}/open", "/api/save-all", "/api/settings", "/api/settings/detect-key", "/api/settings/models"}
     value = lambda: r.choice([None, True, 0, -1, 10 ** 12, 1.5, "", "x", "../../etc/passwd", "a" * 32, *ids, [], [1], {}, {"a": 1}, "tide", "#ff0000", "all"])
     routes = [(m.upper(), path, op) for path, ops in client.get("/openapi.json").json()["paths"].items() for m, op in ops.items() if path not in left_out] if client.get("/openapi.json").status_code == 200 else \
              [(m, x.path, {}) for x in app.routes if getattr(x, "methods", None) and x.path.startswith("/api") and x.path not in left_out for m in x.methods - {"HEAD", "OPTIONS"}]
@@ -333,10 +333,10 @@ def test_a_damaged_home_does_not_stop_klade(client, files, monkeypatch, tmp_path
         if list((home / "recent").glob("*/state.json")):
             break
         time.sleep(0.05)
-    for name in ("settings.json", "categories.json", "words.json", "invoices.json", "accounts.json"):
+    for name in ("settings.json", "categories.json", "words.json", "invoices.json", "accounts.json", "staff.json", "stamp.json", "firm.json"):
         for junk in (b"", b"{", b"[1, 2]", b'{"buyers": 5, "last": [], "seller": "x", "days": "many"}', bytes(range(256))):
             (home / name).write_bytes(junk)
-            for mode in ("bill", "bank", "proof", "accounts"):
+            for mode in ("bill", "bank", "proof", "accounts", "stamp", "hours"):
                 got = wait(client, send(client, mode, {"task": "proof"} if mode == "proof" else {}, files["good"].get(BEST.get(mode, "")), files).json()["id"])
                 assert got["status"] == "done", (name, junk, got["error"])
     for state in (home / "recent").glob("*/state.json"):

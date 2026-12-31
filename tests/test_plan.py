@@ -50,6 +50,17 @@ def files(tmp_path_factory):
     ("kopsavilkums latviešu valodā", [".pdf"], ["digest:Latvian"]),
     ("Uzraksti sapulces protokolu", [".txt"], ["minutes"]),
     ("write the minutes of the meeting from these notes", [".txt"], ["minutes"]),
+    ("join the tables", [".xlsx", ".xlsx"], ["join"]),
+    ("Apvieno tabulas", [".xlsx", ".csv"], ["join"]),
+    ("объедини таблицы", [".xlsx", ".xlsx"], ["join"]),
+    ("join the PDFs", [".pdf", ".pdf"], ["pages"]),
+    ("Pieliec zīmogu", [".pdf"], ["stamp"]),
+    ("add page numbers", [".pdf"], ["stamp"]),
+    ("put the stamp paid on it", [".pdf"], ["stamp"]),
+    ("поставь печать", [".pdf"], ["stamp"]),
+    ("turn it into a PDF, then sign it", [".docx"], ["pdf", "stamp"]),
+    ("Make a timesheet", [], ["hours"]),
+    ("sagatavo darba laika uzskaiti", [".xlsx"], ["hours"]),
     ("Jūras iela 1, Rīga -> Brīvības iela 5, Rīga", [".docx", ".xlsx"], ["swap"]),
     ("Nomaini „Zilais vilnis” uz „Baltais vilnis”", [".docx"], ["swap"]),
     ('change "A" to "B" and then make a PDF', [".docx"], []),            # two jobs, this needs the model
@@ -68,6 +79,11 @@ def test_a_change_brings_its_words_along():
                                        ("Sagatavo salīdzināšanas aktus", "balance"), ("сделай акт сверки", "balance"), ("check the VAT numbers", "partners"), ("pārbaudi partnerus", "partners"), ("проверь партнёров", "partners"), ("reconcile the lists", "match"), ("сверка списков", "match"), ("check for mistakes", "check")])
 def test_wishes_of_an_accountant(text, job):
     assert [s["job"] for s in plan.by_words(text, [".xlsx"])] == [job]
+
+
+def test_a_stamp_is_told_which_one():
+    assert plan.by_words("put the stamp paid on it", [".pdf"])[0]["wish"] == "put the stamp paid on it"
+    assert plan.problem([plan.step("stamp"), plan.step("pages")], [".pdf", ".pdf"]) and not plan.problem([plan.step("hours"), plan.step("pdf")], [])
 
 
 def test_a_check_is_told_to_read_the_text():

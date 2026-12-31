@@ -41,6 +41,10 @@ const ALSO = {
   digest: 'summarise summarize tldr kopsavilkums isuma apkopojums кратко резюме выжимка',
   minutes: 'protocol meeting protokols sapulce sede протокол собрание совещание',
   swap: 'replace rename find nomainit aizstat samainit заменить поменять',
+  hours: 'timesheet attendance working time darba laika uzskaite tabele stundas atvalinajums slimiba табель учет рабочего времени часы отпуск',
+  join: 'merge combine append consolidate apvienot tabulas kopa menesi объединить таблицы свести',
+  stamp: 'signature seal certify copy zimogs paraksts parakstit kopija pareiza lappusu numuri udenszime печать штамп подпись подписать копия верна водяной знак',
+  find: 'search look full text folder meklet atrast mape fails искать найти поиск папка',
   mail: 'email outlook reply letter epasts atbildet vestule письмо ответ почта',
 }
 

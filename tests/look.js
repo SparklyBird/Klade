@@ -81,7 +81,7 @@
   for (const el of things) {
     const label = el.getAttribute('aria-label') || el.innerText || el.title || el.placeholder || (el.labels && el.labels.length && [...el.labels].map((l) => l.innerText).join(' ')) || (el.getAttribute('aria-labelledby') && 'x')
     if (!label || !String(label).trim()) say('no name for a reader', el, el.outerHTML.slice(0, 80))
-    if (el.disabled || opts.quick || el.matches('.check-mark')) continue // marks lie where the mistakes are, the list has them too
+    if (el.disabled || opts.quick || el.matches('.check-mark, .stamp-handle')) continue // marks lie where the mistakes are, the list has them too
     const r = el.getBoundingClientRect()
     const x = r.left + r.width / 2
     const y = r.top + r.height / 2

@@ -8,10 +8,10 @@
 
 ![The first page of Klade](docs/start.png)
 
-- **36 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit. Or just say what you want.
+- **40 jobs in one window.** Drop a file, and Klade says what it is and which jobs fit. Or just say what you want.
 - **A chat beside the result.** "A chart of turnover and costs", "all Rimi payments are groceries", "how much was spent on fuel?", "take out the second invoice".
 - **Numbers are checked, not trusted.** A small model invents things. Every statement on a slide needs a sentence of the report behind it, with the same numbers. What does not fit is thrown away.
-- **Most jobs need no AI at all:** checking, comparing, converting, the same change in many files, calculating salaries and VAT, payslips, payment files for the bank, matching lists, PDF pages, invoices.
+- **Most jobs need no AI at all:** checking, comparing, converting, the same change in many files, finding words in a whole folder, joining tables, timesheets, stamps, calculating salaries and VAT, payslips, payment files for the bank, matching lists, PDF pages, invoices.
 - **English, Latvian and Russian** window, 12 color themes.
 - **Real Office files come out:** PowerPoint with editable charts, Excel with formulas, Word with tracked changes.
 
@@ -197,6 +197,25 @@ Then drop `Payments January 2027.xlsx` and choose **Payment file**. Fill in once
 
 The file is ISO 20022 XML (pain.001), which the internet banks in Latvia take. You upload and sign it there. Klade itself pays nothing.
 
+### The timesheet of a month
+
+Choose **Timesheet** and type the names once. Klade knows the public holidays of Latvia, and that the day before one is an hour shorter for everybody who works full time. You only write what was different, in the table or in words:
+
+> Anna on vacation 8.-12.03.
+> Peter worked 10 hours on 17.03.
+
+![A timesheet with vacation, sick leave and overtime](docs/timesheet.png)
+
+Hours, overtime, night hours, hours on days off and on public holidays are added up separately, as the Labour Law asks. The result is Excel with formulas and a PDF to sign. Next month starts with the same people. The second sheet has one row for each employee. Add a column with the pay, and **Payslips** takes the hours, overtime and night hours from it.
+
+### A true copy with a signature
+
+Drop `Price list - scan.pdf` and choose **Stamp and sign**. Klade looks for a place where nothing stands, and you can pull the stamp somewhere else. The signature is a photo of your own on white paper: Klade keeps only the ink.
+
+![A stamp and a signature on a scan](docs/stamp.png)
+
+"Paid", "Received", "Approved", page numbers and a watermark work the same way, also on 30 files at once. A picture of a signature is not an electronic signature. For that, sign the finished file with eParaksts.
+
 ### Who owes whom
 
 Drop `Account card.xlsx` and choose **Reconciliation statements**. Morning Ltd owes 121.00, Evening Ltd has paid 39.50 too much, and Noon Ltd owes nothing. Each partner gets a page both sides can sign:
@@ -235,6 +254,8 @@ Drop `Annual report 2025 - draft.docx` and `Annual report 2025.docx` and choose 
 | Any of these files | Name and sort files | `Invoice HT-77.docx` becomes `2025-10-01 Harbour Tools 242 EUR.docx` |
 | `Annual report 2025.docx` | Summary | The most important points on one page. A click on a point shows its sentence in the report |
 | `Annual report 2025.docx` and `Rental agreement.docx` | Change in many files: "Northport" becomes "Southport" | Changed copies of both, and a list of every place |
+| `Sales October 2025.xlsx`, `Sales November 2025.xlsx` and `Sales December 2025.csv` | Join tables | One table with 8 rows, though the columns have other names in every file. Sums by file and by month are formulas, and one row that stands there twice is found |
+| The folder `examples` | Find in files: "Blue Harbour" | 7 files, each with the lines where it stands, also in the scan |
 | `Rental agreement.docx` | Hide private data | "Signed by director [Person 1] for [Company 1]" |
 | `Reminder letter.docx` and `Customers.csv` | Letters from a table | Three letters, one for each customer |
 | `Invoice HT-77.docx` and `Invoice HT-81.docx` | Invoice table | Excel with number, dates, net, VAT and total |
@@ -317,6 +338,7 @@ Klade asks the server how much text the model can hold and cuts files into fitti
 - With a local model, or a server on your own computer, nothing leaves it. With a cloud key the text of your file goes to that company.
 - **Check partners** asks public registers online, but only when you press the button, and only with VAT and registration numbers.
 - The server listens on 127.0.0.1 only. There is no account and no statistics.
+- **Find in files** remembers the words of the files it has read, in `.klade/found.db` on your computer. **Forget what was read** deletes them. The picture of your signature is only there too.
 - Settings, last files and learned words are in `.klade` in your user folder. An API key is stored there in plain text.
 
 Read the results before you use them. Klade can see whether numbers agree, not whether they are true.

@@ -145,3 +145,39 @@ MINUTES = {
     "lv": dict(title="Sapulces protokols", date="Datums", place="Vieta", chair="Sapulci vada", secretary="Protokolē", people="Piedalās", absent="Nepiedalās", topics="Apspriestie jautājumi", decisions="Nolēma", tasks="Uzdevumi", what="Kas jādara", who="Atbildīgais", due="Termiņš", next="Nākamā sapulce"),
     "ru": dict(title="Протокол собрания", date="Дата", place="Место", chair="Председатель", secretary="Секретарь", people="Присутствовали", absent="Отсутствовали", topics="Что обсуждали", decisions="Решили", tasks="Задачи", what="Что сделать", who="Кто", due="Срок", next="Следующее собрание"),
 }
+
+HOURS = {
+    "en": dict(title="Timesheet", sheet="Timesheet", sums="Sums", total="Total", employee="Employee", days="Days", hours="Hours", norm="Planned", overtime="Overtime", night="Night hours", rest="Rest day hours", holiday="Holiday hours", absent="Absent", reg="Reg. No.",
+               whole="{x}, calendar days", norm_is="Normal working time of this month: {d} working days, {h} hours", made="Prepared by", checked="Approved by", week=("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"),
+               months=tuple(f"{m} {{y}}" for m in "January February March April May June July August September October November December".split()),
+               codes={"vacation": "V", "sick": "S", "trip": "T", "unpaid": "U", "away": "O"}, named={"vacation": "vacation", "sick": "sick leave", "trip": "business trip", "unpaid": "unpaid leave", "away": "other absence"}),
+    "lv": dict(title="Darba laika uzskaite", sheet="Darba laiks", sums="Kopsavilkums", total="Kopā", employee="Darbinieks", days="Dienas", hours="Stundas", norm="Norma", overtime="Virsstundas", night="Nakts stundas", rest="Stundas brīvdienās", holiday="Stundas svētkos", absent="Prombūtne", reg="Reģ. Nr.",
+               whole="{x}, kalendāra dienas", norm_is="Mēneša normālais darba laiks: {d} darba dienas, {h} stundas", made="Sagatavoja", checked="Apstiprināja", week=("P", "O", "T", "C", "Pk", "S", "Sv"),
+               months=tuple(f"{{y}}. gada {m}" for m in "janvāris februāris marts aprīlis maijs jūnijs jūlijs augusts septembris oktobris novembris decembris".split()),
+               codes={"vacation": "A", "sick": "S", "trip": "K", "unpaid": "B", "away": "C"}, named={"vacation": "atvaļinājums", "sick": "slimība", "trip": "komandējums", "unpaid": "bezalgas atvaļinājums", "away": "cita prombūtne"}),
+    "ru": dict(title="Табель рабочего времени", sheet="Табель", sums="Итоги", total="Итого", employee="Сотрудник", days="Дни", hours="Часы", norm="Норма", overtime="Сверхурочные часы", night="Ночные часы", rest="Часы в выходные", holiday="Часы в праздники", absent="Отсутствие", reg="Рег. №",
+               whole="{x}, календарные дни", norm_is="Нормальное рабочее время месяца: {d} рабочих дней, {h} часов", made="Подготовил", checked="Утвердил", week=("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"),
+               months=tuple(f"{m} {{y}} года" for m in "январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь".split()),
+               codes={"vacation": "О", "sick": "Б", "trip": "К", "unpaid": "Н", "away": "Д"}, named={"vacation": "отпуск", "sick": "больничный", "trip": "командировка", "unpaid": "отпуск без оплаты", "away": "другое отсутствие"}),
+}
+
+JOIN = {
+    "en": dict(title="Tables together", sheet="Together", source="File", total="Total", rows="Rows", by_file="By file", by="By {x}", by_month="By month", month="Month", none="(empty)"),
+    "lv": dict(title="Apvienotā tabula", sheet="Kopā", source="Fails", total="Kopā", rows="Rindas", by_file="Pa failiem", by="{x}, summas", by_month="Pa mēnešiem", month="Mēnesis", none="(tukšs)"),
+    "ru": dict(title="Общая таблица", sheet="Вместе", source="Файл", total="Итого", rows="Строки", by_file="По файлам", by="{x}, суммы", by_month="По месяцам", month="Месяц", none="(пусто)"),
+}
+
+STAMP = {
+    "en": dict(kinds={"copy": "TRUE COPY", "paid": "PAID", "received": "RECEIVED", "approved": "APPROVED", "booked": "ENTERED"}, water="DRAFT", file={"stamp": "stamped", "sign": "signed", "other": "copy"}, day="{d} {m} {y}", at="{x}, {day}", number="No. ____________", booked="Dr ________  Cr ________",
+               months="January February March April May June July August September October November December".split()),
+    "lv": dict(kinds={"copy": "KOPIJA PAREIZA", "paid": "APMAKSĀTS", "received": "SAŅEMTS", "approved": "APSTIPRINU", "booked": "IEGRĀMATOTS"}, water="PROJEKTS", file={"stamp": "ar zīmogu", "sign": "ar parakstu", "other": "kopija"}, day="{y}. gada {d}. {m}", at="{x}, {day}", number="Nr. ____________", booked="D ________  K ________",
+               months="janvārī februārī martā aprīlī maijā jūnijā jūlijā augustā septembrī oktobrī novembrī decembrī".split()),
+    "ru": dict(kinds={"copy": "КОПИЯ ВЕРНА", "paid": "ОПЛАЧЕНО", "received": "ПОЛУЧЕНО", "approved": "УТВЕРЖДАЮ", "booked": "ПРОВЕДЕНО"}, water="ЧЕРНОВИК", file={"stamp": "со штампом", "sign": "с подписью", "other": "копия"}, day="{d} {m} {y} года", at="{x}, {day}", number="№ ____________", booked="Дт ________  Кт ________",
+               months="января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split()),
+}
+
+FIND = {
+    "en": dict(title="Found", sheet="Found", file="File", folder="Folder", day="Changed", place="Where", text="Text", page="Page {n}", slide="Slide {n}", row="{s}, row {n}", line="Row {n}"),
+    "lv": dict(title="Atrasts", sheet="Atrasts", file="Fails", folder="Mape", day="Mainīts", place="Vieta", text="Teksts", page="{n}. lappuse", slide="{n}. slaids", row="{s}, {n}. rinda", line="{n}. rinda"),
+    "ru": dict(title="Найдено", sheet="Найдено", file="Файл", folder="Папка", day="Изменён", place="Место", text="Текст", page="Страница {n}", slide="Слайд {n}", row="{s}, строка {n}", line="Строка {n}"),
+}

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import config
 from .convert.suit import EXTS as CONVERT
-from .helpers import open_files
+from .helpers import open_files, stamp
 from .helpers.base import WORD, line, many, obj
 from .helpers.swap import pairs_in
 
@@ -68,14 +68,18 @@ JOBS = {
     "bank": _job("sorts the payments of a bank statement into categories", ANY | {".xml"}, ".xlsx", r"(?:sort|categor|kārto|šķiro|sakārto|рассорт|отсорт)[^.]{0,40}(?:payment|statement|maksājum|izrakst|платеж|выписк)|bank statement|konta izrakst|банковск\w+ выписк"),
     "accounts": _job("proposes bookkeeping accounts (debit, credit) for invoices and payments", ANY | {".xml"}, ".xlsx", r"bookkeeping|\bentries\b|\bdebit|grāmatojum|kontē|iegrāmato|debet|проводк|дебет"),
     "paid": _job("shows which invoices are paid, needs invoices and a bank statement", ANY | {".xml"}, ".xlsx", r"which[^.]{0,30}(?:paid|unpaid)|\bunpaid\b|(?:kuri|kas)[^.]{0,30}apmaksāt|neapmaksāt|какие[^.]{0,30}оплачен|неоплачен", 2),
+    "join": _job("puts the rows of many tables under each other in one Excel table, with sums by file", ANY, ".xlsx", r"(?:\bjoin|merge|combine|consolidate|put together)\w*[^.]{0,30}(?:tables?|excel|sheets?|months?|lists?)|one table (?:out )?of|(?:apvieno|saliec|savieno)\w*[^.]{0,30}(?:tabul|excel|mēneš|sarakst)|(?:объедин|свед|слей)\w*[^.]{0,30}(?:таблиц|excel|эксель|месяц|списк)"),
+    "stamp": _job("puts a stamp (true copy, paid, received, approved), the signature of the user, page numbers or a watermark on pages. Say in wish what", set(stamp.EXTS), ".pdf",
+                  r"\bstamp|\bsign(?:ed|ature)?\b|watermark|page numbers?|true copy|zīmog\w*|\bparakst(?:i|ī|u|s)\w*|ūdenszīm\w*|kopija pareiza|(?:numurē|lapu numur|lappušu numur)\w*|штамп\w*|печат[ьи]\b|подпи[шс]\w*|водян\w*|номера страниц|пронумер\w*"),
+    "hours": _job("makes the timesheet of a month: hours of every employee, holidays, vacations, sick leave. Month and absences go into wish", ANY, ".xlsx", r"time ?sheets?|working hours|darba laika uzskait\w*|(?:stundu|darba laika) tabel\w*|\bтабел\w*|уч[её]т рабочего времени", least=0),
     "names": _job("gives files names that say what is in them, and sorts them into folders", READS | {".xml"} | ANY | MAIL, "", r"renam|(?:sort|name|organi[sz]e)[^.]{0,20}files|pārsauc|pārdēvē|(?:sakārto|nosauc)[^.]{0,20}failus|переимен|(?:рассортируй|назови)[^.]{0,20}файлы"),
     "mail": _job("sums an e-mail up and drafts an answer. What the answer should say goes into wish", MAIL, "", r"\breply\b|\banswer (?:this|the|to)|e-?mail|atbild\w*|e-?past|ответь|ответ на|письмо", most=1),
 }
-MANY = {"word", "swap"}                                         # one result for each file, so the next step would get them in a zip
+MANY = {"word", "swap", "stamp"}                                         # one result for each file, so the next step would get them in a zip
 LAST = {"ask", "names", "mail", "dates", "bill", "pay"}               # nothing can follow, their result is no document
 _THEN = re.compile(r"\s*(?:[,;.]\s*)?(?:\band then\b|\bafter that\b|\bthen\b|\bun (?:tad|pēc tam)\b|\bpēc tam\b|\btad\b|\bи (?:потом|затем)\b|\bпотом\b|\bзатем\b)\s*|\s*;\s*|\s*[,.]\s+(?=[^\W\d_])|\s+(?:and|un|и)\s+", re.I)
 _CLASH = re.compile(r"contradict|pretrun|противореч", re.I)
-_BUT = re.compile(r"\bbut\b|except|without|\bonly\b|\bnot\b|leave|keep|with (?:a|the)|\bbet\b|izņemot|\bbez\b|\btikai\b|atstāj|кроме|только|\bбез\b|\bно\b|оставь|\d", re.I)
+_BUT = re.compile(r"\bbut\b|except|without|\bonly\b|\bnot\b|leave|keep|with (?:a|the)|\bbet\b|izņemot|\bbez\b|\btikai\b|atstāj|кроме|только|\bбез\b|\bно\b|\bоставь|\d", re.I)
 
 SYSTEM = """You plan which jobs of an office program do what the user wants. The program carries them out one after the other.
 Rules:
@@ -108,7 +112,7 @@ def by_words(text: str, exts: list) -> list:
     if (pairs := pairs_in(text)) and not any(j.words and re.search(j.words, _rest(text, pairs), re.I) for j in JOBS.values()):
         return [step("swap", "; ".join(f"{p['old']} -> {p['new']}" for p in pairs))]
     text = line(text, 600)
-    if re.match(JOBS["write"].words, text, re.I) and not any(re.search(JOBS[k].words, text, re.I) for k in ("explain", "bill", "mail", "form", "pay", "slips", "balance", *(("digest", "minutes") if exts else ()))):
+    if re.match(JOBS["write"].words, text, re.I) and not any(re.search(JOBS[k].words, text, re.I) for k in ("explain", "bill", "mail", "form", "pay", "slips", "balance", "hours", *(("digest", "minutes") if exts else ()))):
         kind = "pptx" if re.search(JOBS["summarize"].words, text, re.I) else "xlsx" if re.search(r"\bexcel\b", text, re.I) else "pdf" if re.search(r"\bpdf\b", text, re.I) else "docx"
         return [step("write", text, kind=kind)] if len(exts) < 2 else []
     if exts and text.endswith("?") and not any(re.search(JOBS[k].words, text, re.I) for k in ("explain", "compare", "paid")):
@@ -134,7 +138,7 @@ def by_words(text: str, exts: list) -> list:
         language = _language(part)
         if found[0] == "translate" and not language:
             return []
-        out.append(step(found[0], part if found[0] == "check" and _CLASH.search(part) else "", language=language if found[0] in ("translate", "summarize", "digest", "minutes") else ""))
+        out.append(step(found[0], part if found[0] in ("stamp", "hours") or found[0] == "check" and _CLASH.search(part) else "", language=language if found[0] in ("translate", "summarize", "digest", "minutes") else ""))
     return out if 0 < len(out) <= MOST else []
 
 

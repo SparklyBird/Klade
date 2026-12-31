@@ -55,6 +55,8 @@ class HelperOptions(BaseModel):
     task: Literal["", "proof", "translate", "short", "normal", "long"] = ""
     language: str = Field("", max_length=40)
     output: Literal["docx", "pdf", "xlsx", "pptx"] = "docx"
+    folder: str = Field("", max_length=1000)               # to look for words in, a path on this computer
+    scans: bool = True                                     # read pictures and scans in it too, that takes longer
     window: Literal["en", "lv", "ru"] = "en"               # the language Klade speaks: names of columns and categories
 
 
@@ -81,7 +83,7 @@ class CompareOptions(BaseModel):
 
 
 class JobOptions(BaseModel):
-    mode: Literal["summarize", "restyle", "convert", "check", "compare", "ask", "invoices", "bank", "letters", "proof", "write", "paid", "next", "hide", "back", "pages", "dates", "bill", "match", "calc", "pay", "slips", "balance", "partners", "receipts", "accounts", "explain", "contract", "form", "names", "mail", "word", "swap", "digest", "minutes"] = "summarize"
+    mode: Literal["summarize", "restyle", "convert", "check", "compare", "ask", "invoices", "bank", "letters", "proof", "write", "paid", "next", "hide", "back", "pages", "dates", "bill", "match", "calc", "pay", "slips", "balance", "partners", "receipts", "accounts", "explain", "contract", "form", "names", "mail", "word", "swap", "digest", "minutes", "hours", "join", "stamp", "find"] = "summarize"
     helper: HelperOptions = HelperOptions()
     output: Literal["auto", "pptx", "docx", "xlsx", "pdf"] = "auto"
     sheet: SheetOptions = SheetOptions()

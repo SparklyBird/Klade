@@ -535,7 +535,7 @@ function Options({ opts, onOpts, styleKind, targetKind }) {
 }
 
 /** extras: other files of the same job, [[format, what it is, file name]] */
-export function OpenResult({ job, short, extras = [] }) {
+export function OpenResult({ job, short, named, extras = [] }) {
   const [saved, setSaved] = useState('')
   const [chosen, setChosen] = useState('')
   const [error, setError] = useState('')
@@ -573,7 +573,7 @@ export function OpenResult({ job, short, extras = [] }) {
     <>
       <div className="row">
         <button type="button" className="btn primary" onClick={() => open(false)}>
-          {short || job.result.kind === 'pdf' ? 'Open' : `Open in ${kindName(job.result.kind)}`}
+          {named || (short || job.result.kind === 'pdf' ? 'Open' : `Open in ${kindName(job.result.kind)}`)}
         </button>
         <a className="btn ghost" href={url} download={job.result.filename} onClick={(e) => download(e, url, job.result.filename)}>
           <Download width={18} height={18} /> Download

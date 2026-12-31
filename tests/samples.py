@@ -12,7 +12,7 @@ import tabular
 from circuits import door_sensor, remote
 from docx import Document as Docx
 from docx.shared import Pt
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from prints import Print
 from pptx import Presentation
 from pptx.util import Inches
@@ -184,6 +184,20 @@ Anna checks the prices of three tents.
 
 Next meeting: 26.01.2026 at 10:00
 """
+
+
+def signature(size=(900, 500), paper_color=(214, 208, 196), pen=(30, 40, 120), shade=True) -> bytes:
+    """A photo of a signature: gray paper, darker on one side"""
+    im = Image.new("RGB", size, paper_color)
+    d = ImageDraw.Draw(im)
+    points = [(250, 300), (300, 180), (340, 320), (400, 210), (430, 300), (500, 250), (650, 260)]
+    d.line(points, fill=pen, width=9, joint="curve")
+    im = im.filter(ImageFilter.GaussianBlur(1.5))
+    if shade:
+        dark = Image.linear_gradient("L").rotate(90).resize(size).point(lambda v: 150 + v * 105 // 255)
+        im = Image.composite(im, Image.new("RGB", size, "black"), dark)
+    im.save(out := io.BytesIO(), "JPEG", quality=85)
+    return out.getvalue()
 
 
 def make(folder: Path) -> dict:

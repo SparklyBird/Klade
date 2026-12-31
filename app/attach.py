@@ -318,4 +318,25 @@ def pick() -> Optional[list]:
     return [Path(line) for line in r.stdout.decode("utf-8", "replace").splitlines() if line.strip()]
 
 
+_FOLDER = """
+import sys, tkinter
+from tkinter import filedialog
+sys.stdout.reconfigure(encoding="utf-8")
+root = tkinter.Tk(); root.withdraw(); root.attributes("-topmost", True); root.update()
+print(filedialog.askdirectory(parent=root, mustexist=True) or "")
+"""
+
+
+def pick_folder() -> Optional[str]:
+    """The window of the system for a folder. "" when nothing was chosen, None when there is no way to do that here."""
+    try:
+        r = subprocess.run([sys.executable, "-c", _FOLDER], capture_output=True, timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), env={**os.environ, "PYTHONUTF8": "1"})
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode:
+        return None
+    path = r.stdout.decode("utf-8", "replace").strip()
+    return str(Path(path)) if path else ""
+
+
 shelf = Shelf()

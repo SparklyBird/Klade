@@ -17,7 +17,7 @@ MOST = 400
 HOURS = ("hours", "overtime", "night", "holiday")
 FIND = {k: re.compile(v, re.I) for k, v in {
     "name": r"darbiniek|vārds|uzvārds|\bname\b|employee|worker|сотрудник|работник|фио|имя", "code": r"person\w* ?(?:kod|code|id|no)|\bp\.? ?k\.?$|перс\w* ?код|личный код", "job": r"amats|profesij|nodaļa|position|job|department|должност|отдел",
-    "overtime": r"virsstund|overtime|сверхур", "night": r"nakt\w* st|nakts|night|ночн", "holiday": r"svētk\w*|holiday hours|праздн\w* час", "hours": r"stund|hours|\bchas|час[ыо]в?\b"}.items()}
+    "overtime": r"virsstund|overtime|сверхур", "night": r"nakt\w* st|nakts|night|ночн", "holiday": r"svētk\w*|holiday hours|праздн\w* час|час\w* в праздн", "hours": r"stund|hours|\bchas|час[ыо]в?\b"}.items()}
 _RATE = re.compile(r"likme|rate|€|eur|ставк|piemaks|extra|summ", re.I)
 
 

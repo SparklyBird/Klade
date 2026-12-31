@@ -10598,6 +10598,958 @@
   "Iepriekšējā gada pārskats:",
   "Отчёт за прошлый год:"
  ],
+ "Vacation": [
+  "Atvaļinājums",
+  "Отпуск"
+ ],
+ "Sick leave": [
+  "Slimība",
+  "Больничный"
+ ],
+ "Business trip": [
+  "Komandējums",
+  "Командировка"
+ ],
+ "Unpaid leave": [
+  "Bezalgas atvaļinājums",
+  "Отпуск без оплаты"
+ ],
+ "Other absence": [
+  "Cita prombūtne",
+  "Другое отсутствие"
+ ],
+ "Usual hours a day. 4 is half time.": [
+  "Parastās stundas dienā. 4 ir pusslodze.",
+  "Обычные часы в день. 4 – это полставки."
+ ],
+ "Hours a day": [
+  "Stundas dienā",
+  "Часов в день"
+ ],
+ "Hours a day, {x}": [
+  "Stundas dienā, {x}",
+  "Часов в день, {x}"
+ ],
+ "Public holiday. A click makes it a working day.": [
+  "Svētku diena. Ar klikšķi tā kļūst par darba dienu.",
+  "Праздник. Щелчок делает его рабочим днём."
+ ],
+ "Day off. A click makes it a working day.": [
+  "Brīvdiena. Ar klikšķi tā kļūst par darba dienu.",
+  "Выходной. Щелчок делает его рабочим днём."
+ ],
+ "An hour shorter, because the next day is a public holiday. A click makes it a day off.": [
+  "Par stundu īsāka, jo nākamā diena ir svētku diena. Ar klikšķi tā kļūst par brīvdienu.",
+  "На час короче, потому что следующий день праздничный. Щелчок делает его выходным."
+ ],
+ "Working day. A click makes it a day off.": [
+  "Darba diena. Ar klikšķi tā kļūst par brīvdienu.",
+  "Рабочий день. Щелчок делает его выходным."
+ ],
+ "Hours": [
+  "Stundas",
+  "Часы"
+ ],
+ "Planned": [
+  "Norma",
+  "Норма"
+ ],
+ "Overtime": [
+  "Virsstundas",
+  "Сверх нормы"
+ ],
+ "Hours between 22:00 and 6:00. Klade cannot know them, so type them in.": [
+  "Stundas no 22.00 līdz 6.00. Klade tās nevar zināt, tāpēc ierakstiet tās.",
+  "Часы с 22:00 до 6:00. Klade не может их знать, поэтому введите их."
+ ],
+ "Night": [
+  "Naktī",
+  "Ночью"
+ ],
+ "Night hours, {x}": [
+  "Nakts stundas, {x}",
+  "Ночные часы, {x}"
+ ],
+ "Hours worked on weekends and public holidays": [
+  "Brīvdienās un svētku dienās nostrādātās stundas",
+  "Часы, отработанные в выходные и праздники"
+ ],
+ "Days off": [
+  "Brīvdienās",
+  "В выходные"
+ ],
+ "Take out": [
+  "Izņemt",
+  "Убрать"
+ ],
+ "Take out {x}": [
+  "Izņemt {x}",
+  "Убрать {x}"
+ ],
+ "Worked as planned": [
+  "Strādāja pēc plāna",
+  "Работал по плану"
+ ],
+ "Worked as planned: {x}": [
+  "Strādāja pēc plāna: {x}",
+  "Работал по плану: {x}"
+ ],
+ "Everything as planned again": [
+  "Atkal viss pēc plāna",
+  "Снова всё по плану"
+ ],
+ "Add employees": [
+  "Pievienot darbiniekus",
+  "Добавить сотрудников"
+ ],
+ "Who works for you?": [
+  "Kas pie jums strādā?",
+  "Кто у вас работает?"
+ ],
+ "One name on each line. A column copied from Excel works too.": [
+  "Katrā rindā viens vārds un uzvārds. Der arī no Excel nokopēta kolonna.",
+  "В каждой строке одно имя. Подойдёт и столбец, скопированный из Excel."
+ ],
+ "Klade remembers the names on this computer. Next month you start with them.": [
+  "Klade atceras vārdus šajā datorā. Nākamajā mēnesī sāksiet ar tiem.",
+  "Klade запоминает имена на этом компьютере. В следующем месяце вы начнёте с них."
+ ],
+ "Previous month": [
+  "Iepriekšējais mēnesis",
+  "Предыдущий месяц"
+ ],
+ "Next month": [
+  "Nākamais mēnesis",
+  "Следующий месяц"
+ ],
+ "{n} working day, {n2} hours|{n} working days, {n2} hours": [
+  [
+   "{n} darba diena, {n2} stundas",
+   "{n} darba dienas, {n2} stundas"
+  ],
+  [
+   "{n} рабочий день, {n2} ч",
+   "{n} рабочих дня, {n2} ч",
+   "{n} рабочих дней, {n2} ч"
+  ]
+ ],
+ "Type hours or a letter into a day:": [
+  "Ierakstiet dienā stundas vai burtu:",
+  "Впишите в день часы или букву:"
+ ],
+ "An empty day is as planned.": [
+  "Tukša diena ir pēc plāna.",
+  "Пустой день – по плану."
+ ],
+ "Somebody was away": [
+  "Kāds bija prombūtnē",
+  "Кто-то отсутствовал"
+ ],
+ "Everybody": [
+  "Visi",
+  "Все"
+ ],
+ "Reason": [
+  "Iemesls",
+  "Причина"
+ ],
+ "Enter": [
+  "Ierakstīt",
+  "Записать"
+ ],
+ "Or write it down": [
+  "Vai uzrakstiet vārdiem",
+  "Или напишите словами"
+ ],
+ "Klade did not understand this. A line needs a name, a day, and hours or a reason.": [
+  "To Klade nesaprata. Rindā vajag vārdu, dienu un stundas vai iemeslu.",
+  "Этого Klade не поняла. В строке нужны имя, день и часы или причина."
+ ],
+ "The new table": [
+  "Jaunā tabula",
+  "Новая таблица"
+ ],
+ "A column with the name of the file": [
+  "Kolonna ar faila nosaukumu",
+  "Столбец с именем файла"
+ ],
+ "{n} row stands there twice, take it once|{n} rows stand there twice, take them once": [
+  [
+   "{n} rinda ir divreiz, ņemt to vienreiz",
+   "{n} rindas ir divreiz, ņemt tās vienreiz"
+  ],
+  [
+   "{n} строка стоит дважды, взять её один раз",
+   "{n} строки стоят дважды, взять их один раз",
+   "{n} строк стоят дважды, взять их один раз"
+  ]
+ ],
+ "Sums by": [
+  "Summas pēc",
+  "Суммы по"
+ ],
+ "Sort by": [
+  "Kārtot pēc",
+  "Сортировать по"
+ ],
+ "As the files stand": [
+  "Failu secībā",
+  "В порядке файлов"
+ ],
+ "Click a name to change it. The arrow shows where a column comes from.": [
+  "Noklikšķiniet uz nosaukuma, lai to mainītu. Bultiņa parāda, no kurienes kolonna nāk.",
+  "Щёлкните по названию, чтобы изменить его. Стрелка показывает, откуда берётся столбец."
+ ],
+ "in {n} of {n2}": [
+  "{n} no {n2}",
+  "в {n} из {n2}"
+ ],
+ "Where it comes from: {x}": [
+  "No kurienes tā nāk: {x}",
+  "Откуда он берётся: {x}"
+ ],
+ "Where it comes from": [
+  "No kurienes tā nāk",
+  "Откуда он берётся"
+ ],
+ "Put it together with": [
+  "Apvienot ar",
+  "Объединить с"
+ ],
+ "Further left": [
+  "Vairāk pa kreisi",
+  "Левее"
+ ],
+ "Further right": [
+  "Vairāk pa labi",
+  "Правее"
+ ],
+ "There are no rows in these tables.": [
+  "Šajās tabulās nav rindu.",
+  "В этих таблицах нет строк."
+ ],
+ "True copy": [
+  "Kopija pareiza",
+  "Копия верна"
+ ],
+ "Approved": [
+  "Apstiprinu",
+  "Утверждаю"
+ ],
+ "Entered in the books": [
+  "Iegrāmatots",
+  "Проведено"
+ ],
+ "My own text": [
+  "Mans teksts",
+  "Свой текст"
+ ],
+ "Stamp": [
+  "Zīmogs",
+  "Штамп"
+ ],
+ "Signature": [
+  "Paraksts",
+  "Подпись"
+ ],
+ "On which pages": [
+  "Kurās lappusēs",
+  "На каких страницах"
+ ],
+ "On the last page": [
+  "Pēdējā lappusē",
+  "На последней странице"
+ ],
+ "On the first page": [
+  "Pirmajā lappusē",
+  "На первой странице"
+ ],
+ "On all pages": [
+  "Visās lappusēs",
+  "На всех страницах"
+ ],
+ "On some pages": [
+  "Dažās lappusēs",
+  "На некоторых страницах"
+ ],
+ "Stamp: pull it to another place": [
+  "Zīmogs: pavelciet to uz citu vietu",
+  "Штамп: перетащите его на другое место"
+ ],
+ "Signature: pull it to another place": [
+  "Paraksts: pavelciet to uz citu vietu",
+  "Подпись: перетащите её на другое место"
+ ],
+ "Pull it to another place": [
+  "Pavelciet uz citu vietu",
+  "Перетащите на другое место"
+ ],
+ "Name and surname": [
+  "Vārds un uzvārds",
+  "Имя и фамилия"
+ ],
+ "Position": [
+  "Amats",
+  "Должность"
+ ],
+ "Text of the stamp": [
+  "Zīmoga teksts",
+  "Текст штампа"
+ ],
+ "Frame": [
+  "Rāmis",
+  "Рамка"
+ ],
+ "Language of the stamp": [
+  "Zīmoga valoda",
+  "Язык штампа"
+ ],
+ "Slant": [
+  "Slīpums",
+  "Наклон"
+ ],
+ "Your signature": [
+  "Jūsu paraksts",
+  "Ваша подпись"
+ ],
+ "Another picture": [
+  "Cits attēls",
+  "Другая картинка"
+ ],
+ "Add a photo of the signature": [
+  "Pievienot paraksta fotoattēlu",
+  "Добавить фото подписи"
+ ],
+ "Delete it": [
+  "Dzēst",
+  "Удалить"
+ ],
+ "Sign on white paper and take a photo. Klade keeps only the ink, and only on this computer.": [
+  "Parakstieties uz balta papīra un nofotografējiet. Klade paturēs tikai tinti un tikai šajā datorā.",
+  "Распишитесь на белой бумаге и сфотографируйте. Klade сохранит только чернила и только на этом компьютере."
+ ],
+ "This is a picture. Where the law asks for an electronic signature, sign the finished file with eParaksts.": [
+  "Tas ir attēls. Kur likums prasa elektronisko parakstu, gatavo failu parakstiet ar eParaksts.",
+  "Это картинка. Где закон требует электронную подпись, подпишите готовый файл через eParaksts."
+ ],
+ "Bottom middle": [
+  "Apakšā vidū",
+  "Внизу посередине"
+ ],
+ "Bottom right": [
+  "Apakšā pa labi",
+  "Внизу справа"
+ ],
+ "Top right": [
+  "Augšā pa labi",
+  "Вверху справа"
+ ],
+ "First number": [
+  "Pirmais numurs",
+  "Первый номер"
+ ],
+ "Watermark": [
+  "Ūdenszīme",
+  "Водяной знак"
+ ],
+ "Nothing is on the pages yet. Choose something on the left.": [
+  "Lappusēs vēl nekā nav. Izvēlieties kaut ko kreisajā pusē.",
+  "На страницах пока ничего нет. Выберите что-нибудь слева."
+ ],
+ "The stamp covers something on page {n}. Pull it to a free place.": [
+  "Zīmogs {n}. lappusē kaut ko aizsedz. Pavelciet to uz brīvu vietu.",
+  "Штамп что-то закрывает на странице {n}. Перетащите его на свободное место."
+ ],
+ "The stamp covers something on {n} pages. Pull it to a free place, or make it smaller.": [
+  "Zīmogs kaut ko aizsedz vairākās lappusēs ({n}). Pavelciet to uz brīvu vietu vai samaziniet.",
+  "Штамп что-то закрывает на нескольких страницах ({n}). Перетащите его на свободное место или уменьшите."
+ ],
+ "Pull the stamp or the signature to where it should stand.": [
+  "Pavelciet zīmogu vai parakstu tur, kur tam jābūt.",
+  "Перетащите штамп или подпись туда, где они должны стоять."
+ ],
+ "Let Klade find a free place": [
+  "Lai Klade atrod brīvu vietu",
+  "Пусть Klade найдёт свободное место"
+ ],
+ "Pictures": [
+  "Attēli",
+  "Картинки"
+ ],
+ "In which folder?": [
+  "Kurā mapē?",
+  "В какой папке?"
+ ],
+ "A window is open": [
+  "Logs ir atvērts",
+  "Окно открыто"
+ ],
+ "Choose a folder": [
+  "Izvēlēties mapi",
+  "Выбрать папку"
+ ],
+ "What are you looking for?": [
+  "Ko jūs meklējat?",
+  "Что вы ищете?"
+ ],
+ "A name, an amount, a date, some words": [
+  "Vārds, summa, datums, daži vārdi",
+  "Имя, сумма, дата, несколько слов"
+ ],
+ "Read scans and photos too. The first time that takes longer.": [
+  "Lasīt arī skenētus failus un fotoattēlus. Pirmajā reizē tas aizņem vairāk laika.",
+  "Читать и сканы, и фотографии. В первый раз это займёт больше времени."
+ ],
+ "{n} file of an old Office (.doc, .xls) was not read. Save it in the new format.|{n} files of an old Office (.doc, .xls) were not read. Save them in the new format.": [
+  [
+   "{n} vecā Office fails (.doc, .xls) nav izlasīts. Saglabājiet to jaunajā formātā.",
+   "{n} vecā Office faili (.doc, .xls) nav izlasīti. Saglabājiet tos jaunajā formātā."
+  ],
+  [
+   "Не прочитан {n} файл старого Office (.doc, .xls). Сохраните его в новом формате.",
+   "Не прочитаны {n} файла старого Office (.doc, .xls). Сохраните их в новом формате.",
+   "Не прочитано {n} файлов старого Office (.doc, .xls). Сохраните их в новом формате."
+  ]
+ ],
+ "{n} scan was not read. Only its name can be found.|{n} scans were not read. Only their names can be found.": [
+  [
+   "{n} skenēts fails nav izlasīts. Var atrast tikai tā nosaukumu.",
+   "{n} skenēti faili nav izlasīti. Var atrast tikai to nosaukumus."
+  ],
+  [
+   "Не прочитан {n} скан. Найти можно только его имя.",
+   "Не прочитаны {n} скана. Найти можно только их имена.",
+   "Не прочитано {n} сканов. Найти можно только их имена."
+  ]
+ ],
+ "{n} file is only in the cloud and was not read.|{n} files are only in the cloud and were not read.": [
+  [
+   "{n} fails ir tikai mākonī un nav izlasīts.",
+   "{n} faili ir tikai mākonī un nav izlasīti."
+  ],
+  [
+   "{n} файл есть только в облаке и не прочитан.",
+   "{n} файла есть только в облаке и не прочитаны.",
+   "{n} файлов есть только в облаке и не прочитаны."
+  ]
+ ],
+ "{n} file could not be opened. Only its name can be found.|{n} files could not be opened. Only their names can be found.": [
+  [
+   "{n} failu nevarēja atvērt. Var atrast tikai tā nosaukumu.",
+   "{n} failus nevarēja atvērt. Var atrast tikai to nosaukumus."
+  ],
+  [
+   "Не удалось открыть {n} файл. Найти можно только его имя.",
+   "Не удалось открыть {n} файла. Найти можно только их имена.",
+   "Не удалось открыть {n} файлов. Найти можно только их имена."
+  ]
+ ],
+ "{n} file is too large and was not read.|{n} files are too large and were not read.": [
+  [
+   "{n} fails ir pārāk liels un nav izlasīts.",
+   "{n} faili ir pārāk lieli un nav izlasīti."
+  ],
+  [
+   "{n} файл слишком большой и не прочитан.",
+   "{n} файла слишком большие и не прочитаны.",
+   "{n} файлов слишком большие и не прочитаны."
+  ]
+ ],
+ "The folder is very large. {n} files were left out, choose a smaller folder for them.": [
+  "Mape ir ļoti liela. Izlaisti faili: {n}, tiem izvēlieties mazāku mapi.",
+  "Папка очень большая. Пропущено файлов: {n}, выберите для них папку поменьше."
+ ],
+ "{n} file in|{n} files in": [
+  [
+   "{n} fails mapē",
+   "{n} faili mapē"
+  ],
+  [
+   "{n} файл в папке",
+   "{n} файла в папке",
+   "{n} файлов в папке"
+  ]
+ ],
+ "Read the folder again": [
+  "Nolasīt mapi vēlreiz",
+  "Прочитать папку ещё раз"
+ ],
+ "The AI adds words that mean the same, in Latvian, English and Russian. It sees only your words, not your files.": [
+  "MI pievieno vārdus ar tādu pašu nozīmi latviešu, angļu un krievu valodā. Tas redz tikai jūsu vārdus, nevis failus.",
+  "ИИ добавит слова с тем же значением на латышском, английском и русском. Он видит только ваши слова, а не файлы."
+ ],
+ "Search for similar words too": [
+  "Meklēt arī līdzīgus vārdus",
+  "Искать и похожие слова"
+ ],
+ "Also:": [
+  "Arī:",
+  "Также:"
+ ],
+ "Only my words": [
+  "Tikai manus vārdus",
+  "Только мои слова"
+ ],
+ "Forgotten": [
+  "Aizmirsts",
+  "Забыто"
+ ],
+ "What Klade has read in all folders is deleted from this computer. Your files stay.": [
+  "Viss, ko Klade ir nolasījusi mapēs, tiek izdzēsts no šī datora. Jūsu faili paliek.",
+  "Всё, что Klade прочитала в папках, удаляется с этого компьютера. Ваши файлы остаются."
+ ],
+ "Forget what was read": [
+  "Aizmirst nolasīto",
+  "Забыть прочитанное"
+ ],
+ "{n} note about this folder|{n} notes about this folder": [
+  [
+   "{n} piezīme par šo mapi",
+   "{n} piezīmes par šo mapi"
+  ],
+  [
+   "{n} замечание об этой папке",
+   "{n} замечания об этой папке",
+   "{n} замечаний об этой папке"
+  ]
+ ],
+ "Everything is read. Type what you are looking for.": [
+  "Viss ir nolasīts. Ierakstiet, ko meklējat.",
+  "Всё прочитано. Введите, что вы ищете."
+ ],
+ "Nothing found for": [
+  "Nekas nav atrasts:",
+  "Ничего не найдено:"
+ ],
+ "All words have to be in one file. Try fewer words, or only a part of the name.": [
+  "Visiem vārdiem jābūt vienā failā. Mēģiniet ar mazāk vārdiem vai tikai ar daļu no nosaukuma.",
+  "Все слова должны быть в одном файле. Попробуйте меньше слов или только часть имени."
+ ],
+ "Best first": [
+  "Vispirms labākie",
+  "Сначала лучшие"
+ ],
+ "Newest first": [
+  "Vispirms jaunākie",
+  "Сначала новые"
+ ],
+ "The first {n} are shown.": [
+  "Parādīti pirmie {n}.",
+  "Показаны первые {n}."
+ ],
+ "Its name fits.": [
+  "Der tā nosaukums.",
+  "Подходит его имя."
+ ],
+ "and {n} more place|and {n} more places": [
+  [
+   "un vēl {n} vieta",
+   "un vēl {n} vietas"
+  ],
+  [
+   "и ещё {n} место",
+   "и ещё {n} места",
+   "и ещё {n} мест"
+  ]
+ ],
+ "Join tables": [
+  "Apvienot tabulas",
+  "Объединить таблицы"
+ ],
+ "Twelve monthly files become one table.": [
+  "Divpadsmit mēnešu faili kļūst par vienu tabulu.",
+  "Двенадцать месячных файлов становятся одной таблицей."
+ ],
+ "All of them become one table.": [
+  "Tie visi kļūst par vienu tabulu.",
+  "Все они становятся одной таблицей."
+ ],
+ "Find in files": [
+  "Meklēt failos",
+  "Найти в файлах"
+ ],
+ "Words, amounts and dates in all files of a folder.": [
+  "Vārdi, summas un datumi visos mapes failos.",
+  "Слова, суммы и даты во всех файлах папки."
+ ],
+ "Stamp and sign": [
+  "Zīmogs un paraksts",
+  "Штамп и подпись"
+ ],
+ "“True copy”, your signature, page numbers or a watermark.": [
+  "“Kopija pareiza”, jūsu paraksts, lappušu numuri vai ūdenszīme.",
+  "«Копия верна», ваша подпись, номера страниц или водяной знак."
+ ],
+ "The same stamp on all of them.": [
+  "Tas pats zīmogs uz visiem.",
+  "Один и тот же штамп на всех."
+ ],
+ "Timesheet": [
+  "Darba laika uzskaite",
+  "Табель"
+ ],
+ "The hours of every employee, with holidays and vacations.": [
+  "Katra darbinieka stundas, ar svētku dienām un atvaļinājumiem.",
+  "Часы каждого сотрудника, с праздниками и отпусками."
+ ],
+ "The employees come from this file.": [
+  "Darbinieki tiek ņemti no šī faila.",
+  "Сотрудники берутся из этого файла."
+ ],
+ "Puts the rows of many files under each other. Columns are matched by their names, also when one file says Amount and the other Sum. You see where every row is from, and sums by file or month stand beside it.": [
+  "Saliek daudzu failu rindas citu zem citas. Kolonnas tiek saskaņotas pēc nosaukumiem, arī ja vienā failā ir “Summa”, bet citā “Vērtība”. Redzams, no kurienes ir katra rinda, un blakus ir summas pa failiem vai mēnešiem.",
+  "Ставит строки многих файлов друг под другом. Столбцы подбираются по названиям, даже если в одном файле «Сумма», а в другом «Стоимость». Видно, откуда каждая строка, а рядом стоят суммы по файлам или месяцам."
+ ],
+ "Up to 30 tables in Excel, CSV, Word or PDF, or one file with many sheets": [
+  "Līdz 30 tabulām Excel, CSV, Word vai PDF formātā vai viens fails ar daudzām lapām",
+  "До 30 таблиц в Excel, CSV, Word или PDF либо один файл со многими листами"
+ ],
+ "One Excel table, with sums as formulas": [
+  "Viena Excel tabula, summas ir formulas",
+  "Одна таблица Excel, суммы – формулами"
+ ],
+ "Looks for words, amounts and dates in all files of a folder, also inside of scans. Other endings and other ways to write a number are found too. What was read once is found at once the next time.": [
+  "Meklē vārdus, summas un datumus visos mapes failos, arī skenētos. Atrod arī citas galotnes un citādi uzrakstītus skaitļus. Reiz nolasīto nākamreiz atrod uzreiz.",
+  "Ищет слова, суммы и даты во всех файлах папки, также в сканах. Находит и другие окончания, и числа, записанные иначе. Прочитанное однажды в следующий раз находится сразу."
+ ],
+ "A folder on this computer: Word, Excel, PowerPoint, PDF, e-mails, photos": [
+  "Mape šajā datorā: Word, Excel, PowerPoint, PDF, e-pasti, fotoattēli",
+  "Папка на этом компьютере: Word, Excel, PowerPoint, PDF, письма, фотографии"
+ ],
+ "The files with the lines where it stands, also as Excel": [
+  "Faili ar rindām, kurās tas ir, arī Excel tabulā",
+  "Файлы со строками, где это стоит, также в Excel"
+ ],
+ "Puts a stamp like “True copy” or “Paid”, your signature, page numbers or a watermark on the pages. Klade looks for a free place, and you can pull the stamp somewhere else.": [
+  "Uzliek lappusēm zīmogu, piemēram, “Kopija pareiza” vai “Apmaksāts”, jūsu parakstu, lappušu numurus vai ūdenszīmi. Klade atrod brīvu vietu, un zīmogu var pavilkt citur.",
+  "Ставит на страницы штамп, например «Копия верна» или «Оплачено», вашу подпись, номера страниц или водяной знак. Klade находит свободное место, а штамп можно перетащить."
+ ],
+ "PDF, scans, photos, Word or Excel, up to 30 files": [
+  "PDF, skenēti faili, fotoattēli, Word vai Excel, līdz 30 failiem",
+  "PDF, сканы, фотографии, Word или Excel, до 30 файлов"
+ ],
+ "Fills in the month for everybody, with the public holidays of Latvia and the shorter days before them. You only enter who was away or worked longer. The hours are added up as the law asks.": [
+  "Aizpilda mēnesi visiem, ar Latvijas svētku dienām un īsākām dienām pirms tām. Jāieraksta tikai, kurš bija prombūtnē vai strādāja ilgāk. Stundas tiek saskaitītas tā, kā prasa likums.",
+  "Заполняет месяц для всех, с праздниками Латвии и укороченными днями перед ними. Нужно внести только, кто отсутствовал или работал дольше. Часы подсчитываются так, как требует закон."
+ ],
+ "The names of your employees, typed or from a file": [
+  "Jūsu darbinieku vārdi, ierakstīti vai no faila",
+  "Имена ваших сотрудников, введённые или из файла"
+ ],
+ "Excel with formulas, and a PDF to sign": [
+  "Excel ar formulām un PDF parakstīšanai",
+  "Excel с формулами и PDF для подписи"
+ ],
+ "Make a timesheet": [
+  "Izveidot darba laika uzskaiti",
+  "Составить табель"
+ ],
+ "Make the timesheet": [
+  "Izveidot uzskaiti",
+  "Составить табель"
+ ],
+ "Getting the month ready": [
+  "Sagatavoju mēnesi",
+  "Готовлю месяц"
+ ],
+ "Make one table out of many": [
+  "Izveidot no daudzām tabulām vienu",
+  "Сделать из многих таблиц одну"
+ ],
+ "The rows of all files under each other, with sums by file.": [
+  "Visu failu rindas cita zem citas, ar summām pa failiem.",
+  "Строки всех файлов друг под другом, с суммами по файлам."
+ ],
+ "Join them": [
+  "Apvienot",
+  "Объединить"
+ ],
+ "Put a stamp or a signature on pages": [
+  "Uzlikt lappusēm zīmogu vai parakstu",
+  "Поставить на страницы штамп или подпись"
+ ],
+ "“True copy”, “Paid”, your signature, page numbers or a watermark.": [
+  "“Kopija pareiza”, “Apmaksāts”, jūsu paraksts, lappušu numuri vai ūdenszīme.",
+  "«Копия верна», «Оплачено», ваша подпись, номера страниц или водяной знак."
+ ],
+ "Putting the stamp on the pages": [
+  "Lieku zīmogu uz lappusēm",
+  "Ставлю штамп на страницы"
+ ],
+ "Find something in all files of a folder": [
+  "Atrast kaut ko visos mapes failos",
+  "Найти что-то во всех файлах папки"
+ ],
+ "Words, amounts and dates, also inside of scans.": [
+  "Vārdi, summas un datumi, arī skenētos failos.",
+  "Слова, суммы и даты, также в сканах."
+ ],
+ "Reading the folder": [
+  "Lasu mapi",
+  "Читаю папку"
+ ],
+ "No AI takes part here. Every value is copied from your files.": [
+  "MI šeit nepiedalās. Katra vērtība ir nokopēta no jūsu failiem.",
+  "ИИ здесь не участвует. Каждое значение скопировано из ваших файлов."
+ ],
+ "No AI takes part here. Your own file stays as it is, the stamp lies on top of a copy.": [
+  "MI šeit nepiedalās. Jūsu fails paliek, kāds ir, zīmogs ir uz kopijas.",
+  "ИИ здесь не участвует. Ваш файл остаётся как есть, штамп ложится на копию."
+ ],
+ "Nothing leaves this computer. Klade remembers the words of the files here, so the next search is quick.": [
+  "Nekas neatstāj šo datoru. Klade šeit atceras failu vārdus, tāpēc nākamā meklēšana ir ātra.",
+  "Ничего не покидает этот компьютер. Klade запоминает слова файлов здесь, поэтому следующий поиск быстрый."
+ ],
+ "Choose a folder first.": [
+  "Vispirms izvēlieties mapi.",
+  "Сначала выберите папку."
+ ],
+ "Drop all tables here": [
+  "Ievelciet šeit visas tabulas",
+  "Перетащите сюда все таблицы"
+ ],
+ "Excel, CSV, Word or PDF, up to 30 files. One Excel file with many sheets works too.": [
+  "Excel, CSV, Word vai PDF, līdz 30 failiem. Der arī viens Excel fails ar daudzām lapām.",
+  "Excel, CSV, Word или PDF, до 30 файлов. Подойдёт и один файл Excel со многими листами."
+ ],
+ "PDFs, scans, photos, Word or Excel, up to 30 files.": [
+  "PDF, skenēti faili, fotoattēli, Word vai Excel, līdz 30 failiem.",
+  "PDF, сканы, фотографии, Word или Excel, до 30 файлов."
+ ],
+ "Try it with example files": [
+  "Izmēģināt ar paraugu failiem",
+  "Попробовать на примерах"
+ ],
+ "{n} employee|{n} employees": [
+  [
+   "{n} darbinieks",
+   "{n} darbinieki"
+  ],
+  [
+   "{n} сотрудник",
+   "{n} сотрудника",
+   "{n} сотрудников"
+  ]
+ ],
+ "Ready to search": [
+  "Var meklēt",
+  "Можно искать"
+ ],
+ "Found in {n} file|Found in {n} files": [
+  [
+   "Atrasts {n} failā",
+   "Atrasts {n} failos"
+  ],
+  [
+   "Найдено в {n} файле",
+   "Найдено в {n} файлах",
+   "Найдено в {n} файлах"
+  ]
+ ],
+ "Open the list": [
+  "Atvērt sarakstu",
+  "Открыть список"
+ ],
+ "Timesheets": [
+  "Darba laika uzskaites",
+  "Табели"
+ ],
+ "Joined tables": [
+  "Apvienotas tabulas",
+  "Объединённые таблицы"
+ ],
+ "Stamped files": [
+  "Faili ar zīmogu",
+  "Файлы со штампом"
+ ],
+ "Searches": [
+  "Meklējumi",
+  "Поиски"
+ ],
+ "Stamped or signed": [
+  "Ar zīmogu vai parakstu",
+  "Со штампом или подписью"
+ ],
+ "Found in files": [
+  "Atrasts failos",
+  "Найдено в файлах"
+ ],
+ "Anna is on vacation from 12 to 16 January": [
+  "Anna ir atvaļinājumā no 12. līdz 16. janvārim",
+  "Анна в отпуске с 12 по 16 января"
+ ],
+ "Peter worked 10 hours on 15 January": [
+  "Pēteris 15. janvārī strādāja 10 stundas",
+  "Пётр 15 января работал 10 часов"
+ ],
+ "Laura works half time": [
+  "Laura strādā pusslodzi",
+  "Лаура работает на полставки"
+ ],
+ "Sums by month": [
+  "Summas pa mēnešiem",
+  "Суммы по месяцам"
+ ],
+ "Leave out the last file": [
+  "Izlaid pēdējo failu",
+  "Убери последний файл"
+ ],
+ "Sort by date": [
+  "Sakārto pēc datuma",
+  "Отсортируй по дате"
+ ],
+ "The stamp on all pages": [
+  "Zīmogu visās lappusēs",
+  "Штамп на всех страницах"
+ ],
+ "Make it red": [
+  "Sarkanā krāsā",
+  "Сделай его красным"
+ ],
+ "Put it at the top right": [
+  "Novieto to augšā pa labi",
+  "Поставь его вверху справа"
+ ],
+ "Looking for other words": [
+  "Meklēju citus vārdus",
+  "Ищу другие слова"
+ ],
+ "Looking through the folder": [
+  "Pārlūkoju mapi",
+  "Просматриваю папку"
+ ],
+ "Reading file {n} of {n2}": [
+  "Lasu {n}. failu no {n2}",
+  "Читаю файл {n} из {n2}"
+ ],
+ "Reading scan {n} of {n2}": [
+  "Lasu {n}. skenēto failu no {n2}",
+  "Читаю скан {n} из {n2}"
+ ],
+ "There are no files in this folder that Klade can read.": [
+  "Šajā mapē nav failu, ko Klade var nolasīt.",
+  "В этой папке нет файлов, которые Klade может прочитать."
+ ],
+ "There are no other words for names, numbers and dates.": [
+  "Vārdiem, skaitļiem un datumiem nav citu vārdu.",
+  "Для имён, чисел и дат нет других слов."
+ ],
+ "The AI knows no other words for this.": [
+  "MI nezina citus vārdus, kas nozīmē to pašu.",
+  "ИИ не знает других слов с тем же значением."
+ ],
+ "This folder does not exist: {x}": [
+  "Šādas mapes nav: {x}",
+  "Такой папки нет: {x}"
+ ],
+ "This file is not there any more. Press “Read the folder again”.": [
+  "Šī faila vairs nav. Nospiediet “Nolasīt mapi vēlreiz”.",
+  "Этого файла больше нет. Нажмите «Прочитать папку ещё раз»."
+ ],
+ "No folder window could be opened here. Type or paste its path.": [
+  "Mapes logu šeit nevarēja atvērt. Ierakstiet vai ielīmējiet tās ceļu.",
+  "Окно выбора папки не открылось. Введите или вставьте её путь."
+ ],
+ "There are no names of employees in this file.": [
+  "Šajā failā nav darbinieku vārdu.",
+  "В этом файле нет имён сотрудников."
+ ],
+ "Add the employees first.": [
+  "Vispirms pievienojiet darbiniekus.",
+  "Сначала добавьте сотрудников."
+ ],
+ "Choose who, why and from when.": [
+  "Izvēlieties, kurš, kāpēc un no kura datuma.",
+  "Выберите, кто, почему и с какого дня."
+ ],
+ "These days are in another month.": [
+  "Šīs dienas ir citā mēnesī.",
+  "Эти дни в другом месяце."
+ ],
+ "“{x}” is neither hours nor one of the letters.": [
+  "“{x}” nav ne stundas, ne kāds no burtiem.",
+  "«{x}» – это не часы и не одна из букв."
+ ],
+ "“{x}” is no number of hours.": [
+  "“{x}” nav stundu skaits.",
+  "«{x}» – это не число часов."
+ ],
+ "Say which days, and how many hours.": [
+  "Pasakiet, kuras dienas un cik stundu.",
+  "Скажите, какие дни и сколько часов."
+ ],
+ "There is no table with columns in these files.": [
+  "Šajos failos nav tabulas ar kolonnām.",
+  "В этих файлах нет таблицы со столбцами."
+ ],
+ "The table is very long. Only its first {n} rows are in the file.": [
+  "Tabula ir ļoti gara. Failā ir tikai tās pirmās {n} rindas.",
+  "Таблица очень длинная. В файле только её первые {n} строк."
+ ],
+ "\"{x}\" is very large. Only its first {n} rows were read.": [
+  "\"{x}\" ir ļoti liela. Nolasītas tikai tās pirmās {n} rindas.",
+  "\"{x}\" очень большой. Прочитаны только его первые {n} строк."
+ ],
+ "At least one table has to stay.": [
+  "Jāpaliek vismaz vienai tabulai.",
+  "Должна остаться хотя бы одна таблица."
+ ],
+ "At least one column has to stay.": [
+  "Jāpaliek vismaz vienai kolonnai.",
+  "Должен остаться хотя бы один столбец."
+ ],
+ "These two columns stand side by side in the same file, so they cannot become one.": [
+  "Šīs divas kolonnas ir blakus vienā failā, tāpēc tās nevar apvienot.",
+  "Эти два столбца стоят рядом в одном файле, поэтому их нельзя объединить."
+ ],
+ "There is no such column.": [
+  "Tādas kolonnas nav.",
+  "Такого столбца нет."
+ ],
+ "There is no signature in this picture. Write it on white paper with a dark pen and take the photo from close by.": [
+  "Šajā attēlā nav paraksta. Parakstieties uz balta papīra ar tumšu pildspalvu un fotografējiet no tuvuma.",
+  "На этой картинке нет подписи. Распишитесь на белой бумаге тёмной ручкой и сфотографируйте вблизи."
+ ],
+ "Write the pages like 1-3, 5.": [
+  "Rakstiet lappuses šādi: 1-3, 5.",
+  "Пишите страницы так: 1-3, 5."
+ ],
+ "Add a picture of the signature first.": [
+  "Vispirms pievienojiet paraksta attēlu.",
+  "Сначала добавьте картинку подписи."
+ ],
+ "Klade needs Word or LibreOffice to turn {x} into pages. Save it as a PDF first.": [
+  "Lai {x} pārvērstu lappusēs, vajadzīgs Word vai LibreOffice. Vispirms saglabājiet to kā PDF.",
+  "Чтобы превратить {x} в страницы, нужен Word или LibreOffice. Сначала сохраните его как PDF."
+ ],
+ "{x} has an electronic signature. The new copy does not have it any more, so keep the original.": [
+  "Failam {x} ir elektroniskais paraksts. Jaunajā kopijā tā vairs nav, tāpēc saglabājiet oriģinālu.",
+  "У файла {x} есть электронная подпись. В новой копии её уже нет, поэтому сохраните оригинал."
+ ],
+ "First day": [
+  "Pirmā diena",
+  "Первый день"
+ ],
+ "Last day": [
+  "Pēdējā diena",
+  "Последний день"
+ ],
+ "Anna on vacation 12.-16.01.": [
+  "Anna atvaļinājumā 12.-16.01.",
+  "Анна в отпуске 12.-16.01."
+ ],
+ "Peter worked 10 hours on 15.01.": [
+  "Pēteris 15.01. strādāja 10 stundas",
+  "Пётр 15.01. работал 10 часов"
+ ],
+ "Away": [
+  "Prombūtne",
+  "Отсутствие"
+ ],
+ "Size": [
+  "Izmērs",
+  "Размер"
+ ],
  "A total does not add up": [
   "Summa nesakrīt",
   "Сумма не сходится"

@@ -422,6 +422,20 @@ class Page:
         c.FPDFPage_GenerateContent(page)
         self._letters = self._lines = self._drawn = None
 
+    @_alone
+    def put(self, piece: "Piece", x: float, y: float, k: float = 1):
+        """A piece of another PDF on top of this page, upright as the page is shown. x, y: its upper left corner, k: how much larger"""
+        page = self.pdf._page(self.number)
+        thing = c.FPDF_NewFormObjectFromXObject(piece.x)
+        if not thing:
+            raise ValueError("This piece cannot be put on the page.")
+        zero, right, up = self._inside(x, y + k * piece.high), self._inside(x + k, y + k * piece.high), self._inside(x, y + k * (piece.high - 1))
+        c.FPDFPageObj_Transform(thing, right[0] - zero[0], right[1] - zero[1], up[0] - zero[0], up[1] - zero[1], *zero)
+        c.FPDFPage_InsertObject(page, thing)
+        if not c.FPDFPage_GenerateContent(page):
+            raise ValueError("This page cannot be written.")
+        self._letters = self._lines = self._drawn = None
+
 
 def _one_color(areas: list) -> list:
     """Every cell of a row is colored on its own. Side by side and in the same color they are one area."""
@@ -490,11 +504,18 @@ def _together(letters: list) -> list:
     return [[Line(_over(x.box for x in line if x.box and x.text.strip()), line) for line in block] for block in blocks]
 
 
+class Piece(NamedTuple):
+    """A page of another PDF, ready to be put on many pages. Its fonts and pictures are in the file only once."""
+    x: object
+    wide: float
+    high: float
+
+
 class Pdf:
     """with open(path) as pdf: for page in pdf"""
 
     def __init__(self, data: Optional[bytes] = None):
-        self._data, self._at, self._now = data, None, None
+        self._data, self._at, self._now, self._pieces = data, None, None, []
         with _lock:
             if data is None:
                 self._doc = c.FPDF_CreateNewDocument()
@@ -517,6 +538,9 @@ class Pdf:
     def close(self):
         if self._doc:
             self._leave()
+            for x in self._pieces:
+                c.FPDF_CloseXObject(x)
+            self._pieces = []
             c.FPDF_CloseDocument(self._doc)
             self._doc = self._data = None
 
@@ -574,6 +598,22 @@ class Pdf:
             other._leave()                                      # what was changed on the open page is written down
             if not c.FPDF_ImportPagesByIndex(self._doc, other._doc, (ctypes.c_int * len(pages))(*pages), len(pages), len(self)):
                 raise ValueError("These pages cannot be copied.")
+
+    @_alone
+    def piece(self, other: "Pdf", number: int = 0) -> Piece:
+        """A page of another file, for Page.put"""
+        size = other[number].rect
+        other._leave()
+        x = c.FPDF_NewXObjectFromPage(self._doc, other._doc, number)
+        if not x:
+            raise ValueError("This page cannot be used as a piece.")
+        self._pieces.append(x)
+        return Piece(x, size.width, size.height)
+
+    @_alone
+    def signed(self) -> bool:
+        """Whether somebody signed this file electronically. Every change breaks such a signature."""
+        return c.FPDF_GetSignatureCount(self._doc) > 0
 
     @_alone
     def data(self) -> bytes:

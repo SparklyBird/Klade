@@ -175,6 +175,23 @@ def _quick(picture: Image.Image, languages: str = "eng", wide: int = 1250) -> st
     return _page(small, languages)[1]
 
 
+def skim(pictures, stopped: Callable[[], bool] = lambda: False) -> list:
+    """Only the words of pages, line by line, as fast as they can be had: to find a file, not to copy numbers from it."""
+    out, languages = [], ALL
+    for picture in pictures:
+        if stopped():
+            break
+        picture = picture if picture.mode in ("RGB", "L") else picture.convert("RGB")
+        text = _quick(picture, languages, 1700)
+        if _quality(text) < 0.45:                               # it lies on its side, or on its head
+            standing = _upright(picture)
+            again = _quick(standing if standing.size != picture.size else picture.rotate(180), ALL, 1700)
+            text = max(text, again, key=_quality)
+        languages = _languages(text)
+        out.append(text)
+    return out
+
+
 def _strip(picture: Image.Image) -> Image.Image:
     """The quarter of a page with the most text on it. That is enough to see which way it lies."""
     high = picture.height // 4

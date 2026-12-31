@@ -15,12 +15,14 @@ import openpyxl
 import pytest
 from docx import Document as Docx
 from fastapi.testclient import TestClient
+from reportlab.pdfgen import canvas
 
 from app import config, jobs, pdf as pdfs, server
 from app.check.rules import WRONG, check
 from app.convert import pieces
 from app.convert.suit import Read, Suit, make
-from app.helpers import back, bill, hide, invoices, language, match, nextyear
+from app.calc import rates
+from app.helpers import back, bill, hide, hours, invoices, join, language, match, nextyear, stamp
 from app.helpers.base import Desk
 from app.models import HelperOptions
 from app.server import app
@@ -321,3 +323,108 @@ def test_differences_put_together_give_the_new_text(seed):
         new = " ".join(parts)
         changes = [{"a": a, "b": b, "to": to, "off": False, "why": ""} for a, b, to in language._changes(old, new)]
         assert language._applied(old, changes) == new, (old, new)
+
+
+# ── many tables become one ───────────────────────────────────────────────────────────────────────
+HEADS = {"day": ["Date", "Datums", "Дата", "date"], "who": ["Customer", "Client", "Klients", "Клиент"], "sum": ["Amount", "Amount EUR", "Summa", "Сумма"], "vat": ["VAT", "PVN", "НДС", "VAT amount"], "note": ["Note", "Piezīme", "Notes", "Комментарий"]}
+
+
+@seeds
+def test_every_row_arrives_in_its_column(tmp_path, seed):
+    r, wanted, files = random.Random(seed), [], []
+    for k in range(r.randrange(2, 6)):
+        cols = ["day", "who", "sum", *[c for c in ("vat", "note") if r.random() < 0.7]]
+        r.shuffle(cols)
+        wb = openpyxl.Workbook()
+        wb.active.append([r.choice(HEADS[c]) for c in cols])
+        total = 0
+        for _ in range(r.randrange(3, 25)):
+            row = {"day": datetime.date(2027, r.randrange(1, 13), r.randrange(1, 29)), "who": r.choice(NAMES), "sum": r.randrange(1, 500_000) / 100, "vat": r.randrange(1, 9000) / 100, "note": " ".join(r.sample(WORDS, 2))}
+            row = {c: row[c] for c in cols}
+            total += row["sum"]
+            wb.active.append([row[c] for c in cols])
+            wanted.append((f"File {k}", *(row.get(c) for c in ("day", "who", "sum", "vat", "note"))))
+        for line_ in wb.active.iter_rows(min_row=2):
+            for c, cell in zip(cols, line_):
+                cell.number_format = "dd.mm.yyyy" if c == "day" else "#,##0.00" if c in ("sum", "vat") else "General"
+        if r.random() < 0.5 and cols[0] in ("who", "note"):     # a row with the total is no row of the list
+            wb.active.append(["Total" if i == 0 else round(total, 2) if c == "sum" else None for i, c in enumerate(cols)])
+        wb.save(path := tmp_path / f"File {k}.xlsx")
+        files.append(path)
+    r.shuffle(files)
+    d = desk(tmp_path, *files)
+    state = join.read(d)
+    made = join.build(d, state)
+    assert made.view["count"] == len(wanted), made.view["columns"]
+    place = {key: next((i for i, c in enumerate(state["columns"]) if c["name"] in names), None) for key, names in HEADS.items()}
+    assert all(sum(c["name"] in names for c in state["columns"]) <= 1 for names in HEADS.values()), [c["name"] for c in state["columns"]]
+    got = []
+    ws = openpyxl.load_workbook(made.path)["Together"]
+    for row in ws.iter_rows(min_row=2, max_row=len(wanted) + 1, values_only=True):
+        cell = lambda key, row=row: None if place[key] is None else row[1 + place[key]]
+        got.append((row[0], cell("day").date(), cell("who"), cell("sum"), cell("vat"), cell("note")))
+    assert Counter(got) == Counter(wanted)
+    by = join.build(d, {**state, "by": place["who"]}).view["sums"][1]["rows"]
+    for name in {w[2] for w in wanted}:
+        assert [x for x in by if x[0] == name][0][2 if place["sum"] < (place["vat"] if place["vat"] is not None else 99) else 3].replace(",", "") == f"{sum(w[3] for w in wanted if w[2] == name):.2f}"
+
+
+# ── the timesheet ────────────────────────────────────────────────────────────────────────────────
+@seeds
+def test_the_sums_of_a_timesheet(tmp_path, seed):
+    """Counted again day by day, without the functions of Klade"""
+    r = random.Random(seed)
+    year, month = r.randrange(2024, 2032), r.randrange(1, 13)
+    free = {datetime.date.fromisoformat(d) if isinstance(d, str) else d for y in (year, year + 1) for d in rates.holidays(y)}
+    people = [{**hours._person(name, "", r.choice([8, 8, 4, 6, 7.5])), "marks": {str(r.randrange(1, 29)): r.choice([*hours.CODES, 10.0, 0.0, 5.0]) for _ in range(r.randrange(0, 12))}, "night": r.choice([0, 6.5])} for name in r.sample(NAMES, 4)]
+    state = {"month": f"{year}-{month:02d}", "moved": {}, "firm": dict.fromkeys(("name", "reg", "iban", "bic", "city", "street"), ""), "people": people, "left": []}
+    made = hours.build(desk(tmp_path, lang=r.choice(["en", "lv", "ru"])), state)
+    flat = openpyxl.load_workbook(made.path).worksheets[1]
+    for k, p in enumerate(people):
+        norm = whole = over = rest = feast = days = 0
+        day = datetime.date(year, month, 1)
+        while day.month == month:
+            holiday, weekend = day in free, day.weekday() > 4
+            due = 0 if holiday or weekend else p["day"] - (day + datetime.timedelta(days=1) in free and p["day"] == 8)
+            mark = p["marks"].get(str(day.day))
+            done = due if mark in (None, "trip") else 0 if isinstance(mark, str) else mark
+            norm, whole, days = norm + due, whole + done, days + (done > 0)
+            if holiday:
+                feast += done
+            elif weekend:
+                rest += done
+            else:
+                over += max(0, done - due)
+            day += datetime.timedelta(days=1)
+        assert [c.value or 0 for c in flat[k + 2][:8]] == [p["name"], days, whole, norm, over, p["night"], rest, feast]
+
+
+# ── stamps ───────────────────────────────────────────────────────────────────────────────────────
+@seeds
+def test_a_stamp_never_leaves_the_page(tmp_path, seed):
+    r = random.Random(seed)
+    with pdfs.Pdf() as doc:
+        for _ in range(3):
+            size = r.choice([(595, 842), (842, 595), (420, 595), (1191, 842), (230, 700)])
+            out = io.BytesIO()
+            c = canvas.Canvas(out, pagesize=size)
+            c.drawString(30, size[1] / 2, "words")
+            if r.random() < 0.5:
+                c.setPageRotation(r.choice([90, 180, 270]))
+            c.showPage()
+            c.save()
+            with pdfs.open(out.getvalue()) as one:
+                doc.add(one)
+        doc.save(tmp_path / "a.pdf")
+    d = desk(tmp_path, tmp_path / "a.pdf")
+    state = stamp.read(d)
+    state["stamp"].update(kind=r.choice(stamp.KINDS[:-1]), size=r.choice([0.6, 1, 1.8]), turn=r.randrange(-30, 31), pages="all", at=r.choice([None, [r.random(), r.random()], [0, 1]]))
+    state["numbers"]["on"] = r.random() < 0.5
+    state["water"]["on"] = r.random() < 0.5
+    made = stamp.build(d, state)
+    for page in made.view["places"]:
+        for what, x0, y0, x1, y1, _ in page:
+            assert what == "water" or -0.001 <= x0 < x1 <= 1.001 and -0.001 <= y0 < y1 <= 1.001, page
+    title = stamp.words(state).splitlines()[0]
+    with pdfs.open(made.path) as doc:
+        assert all("words" in p.text() for p in doc) and all(set(title.split()) <= set(p.text().split()) for p in doc if state["stamp"]["turn"] == 0)

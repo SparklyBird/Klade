@@ -1,4 +1,5 @@
 import logging
+import re
 import shutil
 import tempfile
 import threading
@@ -330,6 +331,10 @@ class JobManager:
         """Of a helper, for the list of last files."""
         if job.opts.mode == "write":
             return job.state["title"]
+        if job.opts.mode == "find":
+            return Path(job.state["folder"]).name + (f": {job.state['query']}" if job.state["query"] else "")
+        if job.opts.mode == "hours":
+            return f"{job.state['month'][5:]}.{job.state['month'][:4]}"
         if job.opts.mode == "bill":
             return job.view["title"] + (f", {job.state['buyer']['name']}" if job.state["buyer"]["name"] else "")
         return (job.source_name or "Text") + (f" (+{len(job.others)})" if job.others else "")
@@ -607,7 +612,8 @@ class JobManager:
             content = pieces.read(path, ext, folder, job.data_json if other is None else None)
         if not content.pieces:
             raise UserError(f"{f'{name} has' if other else 'The document has'} no readable content.")
-        job.warnings.extend(content.warnings)
+        read_ = [re.sub(r'(is very large\.) The PDF shows its first (\d+) rows and .*', r'\1 Only its first \2 rows were read.', w) for w in content.warnings] if job.opts.mode in HELPERS else content.warnings       # a helper makes no PDF of it
+        job.warnings.extend(w for w in read_ if w not in job.warnings)
         if not content.title or path is not None and content.title == path.stem:
             content.title = Path(name).stem
         return Read.of(content)
@@ -635,7 +641,7 @@ class JobManager:
 
     def _recognise(self, job: Job):
         """Scans and photos become PDFs with text first. The rest of Klade does not notice the difference."""
-        if job.source_path is None or job.opts.mode == "pages":          # pages are only moved, nobody has to read them
+        if job.source_path is None or job.opts.mode in ("pages", "stamp"):          # pages are only moved, nobody has to read them
             return
         if job.scan_note:                                       # it was read before
             job.warnings.append(job.scan_note)

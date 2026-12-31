@@ -244,6 +244,7 @@ def test_every_example_is_there_and_goes_into_its_job(client):  # noqa: F811
     from app.config import PICTURES, SOURCE_EXTS
     from app.server import HELPER_EXTS
     offered = client.get("/api/examples").json()
+    assert offered.pop("find") == [str(examples.FOLDER)]        # this job takes the folder itself
     assert set(offered) == set(examples.FOR)
     for job, names in offered.items():
         for name in names:

@@ -7733,3 +7733,603 @@ p {
 .paper-who input[data-gap] {
   border-color: var(--attn);
 }
+
+/* ---- timesheet ---------------------------------------------------------------------------------- */
+.hours {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin-top: 14px;
+}
+
+.hours-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+}
+
+.hours-month {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hours-month b {
+  min-width: 11ch;
+  font-size: 19px;
+  text-align: center;
+}
+
+.hours-firm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.hours-firm input {
+  width: 210px;
+}
+
+.hours-firm + .hours-firm input {
+  width: 140px;
+}
+
+.hours-top > span {
+  margin-right: auto;
+}
+
+.hours-grid {
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.hours-grid table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hours-grid th,
+.hours-grid td {
+  padding: 0;
+  border-bottom: 1px solid var(--rule-2);
+  text-align: center;
+}
+
+.hours-grid thead th {
+  padding: 4px 3px;
+  background: var(--field);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.hours-grid thead th[data-kind] {
+  padding: 0;
+}
+
+.hours-grid thead button {
+  display: grid;
+  width: 100%;
+  min-width: 25px;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hours-grid thead button:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.hours-grid thead b {
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.hours-grid [data-moved] b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.hours-grid [data-kind='rest'] {
+  background: color-mix(in srgb, var(--ink) 7%, var(--paper));
+}
+
+.hours-grid [data-kind='holiday'] {
+  background: color-mix(in srgb, var(--danger) 15%, var(--paper));
+}
+
+.hours-grid thead [data-kind='short'] b::after {
+  content: '−';
+  margin-left: 1px;
+  color: var(--attn);
+}
+
+.hours-grid tbody th,
+.hours-grid thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 188px;
+  padding-left: 6px;
+  background: var(--paper);
+  text-align: left;
+}
+
+.hours-grid thead th:first-child {
+  padding-left: 12px;
+  background: var(--field);
+}
+
+.hours-grid input {
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  padding: 2px 5px;
+  border-color: transparent;
+  background: transparent;
+  font: inherit;
+}
+
+.hours-grid input:hover,
+.hours-grid input:focus {
+  border-color: var(--rule);
+  background: var(--paper);
+}
+
+.hours-grid td input {
+  padding: 2px 0;
+  text-align: center;
+}
+
+.hours-each {
+  min-width: 44px;
+}
+
+.hours-night {
+  min-width: 46px;
+}
+
+.hours-night input {
+  border-color: var(--rule-2);
+}
+
+.hours-grid td > button:not(.icon-btn) {
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: text;
+}
+
+.hours-grid td > button:not(.icon-btn):hover {
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.hours-grid td[data-own] > button {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.hours-grid td[data-code] {
+  background: color-mix(in srgb, var(--attn) 24%, var(--paper));
+}
+
+.hours-grid [data-sum] {
+  padding: 0 5px;
+  white-space: nowrap;
+}
+
+.hours-grid thead [data-sum] {
+  white-space: normal;
+}
+
+.hours-tools {
+  white-space: nowrap;
+}
+
+.hours-tools .icon-btn {
+  width: 26px;
+  height: 26px;
+}
+
+.hours-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  margin: 0;
+}
+
+.hours-keys b {
+  color: var(--ink);
+}
+
+.hours-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.hours-more .btn,
+.hours-first .btn {
+  justify-self: start;
+}
+
+.hours-more textarea,
+.hours-first textarea,
+.stamp textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+}
+
+.hours-more .notice ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.hours-first {
+  max-width: 560px;
+}
+
+.hours-two [data-both] {
+  grid-column: 1 / -1;
+}
+
+.hours-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 12px;
+}
+
+.calc-box h2 label {
+  font: inherit;
+}
+
+/* ---- many tables, one table ---------------------------------------------------------------------- */
+.join-files,
+.join-columns {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.join-files {
+  overflow-y: auto;
+  max-height: 260px;
+}
+
+.join-files span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.join-files small,
+.join-columns small {
+  flex: none;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.join-columns small[data-few] {
+  color: var(--warn);
+}
+
+.join-columns li > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.join-columns .line-text,
+.join-columns .line-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.join-columns [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.join-columns li[data-off] .line-text {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+
+.join-from {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 8px 25px;
+  padding: 10px 12px 12px;
+  background: var(--field);
+}
+
+/* ---- stamp and signature ------------------------------------------------------------------------- */
+.stamp-head b {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.stamp-look {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.stamp-colors {
+  display: flex;
+  gap: 8px;
+}
+
+.stamp-colors button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--rule);
+  cursor: pointer;
+}
+
+.stamp-colors [aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
+.stamp-pages {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.stamp input[type='range'] {
+  min-height: 24px;
+  padding: 0;
+  accent-color: var(--tint);
+}
+
+.stamp-ink {
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  background: #fff;
+  text-align: center;
+}
+
+.stamp-ink img {
+  max-width: 100%;
+  max-height: 74px;
+}
+
+.stamp-handle {
+  position: absolute;
+  padding: 0;
+  border: 1px dashed transparent;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.stamp-handle:hover,
+.stamp-handle:focus-visible,
+.stamp-handle[data-moved] {
+  border-color: #1f3fa8;
+  background: color-mix(in srgb, #1f3fa8 9%, transparent);
+}
+
+.stamp-handle[data-moved] {
+  cursor: grabbing;
+}
+
+.stamp-how {
+  margin: 0;
+  text-align: center;
+}
+
+/* ---- words in a folder --------------------------------------------------------------------------- */
+.find-form {
+  display: grid;
+  gap: 16px;
+}
+
+.find-folder {
+  display: flex;
+  gap: 8px;
+}
+
+.find-folder input {
+  flex: 1;
+  min-width: 0;
+}
+
+.find-known {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.find-known .link {
+  overflow: hidden;
+  max-width: 240px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.find {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  max-width: 1080px;
+  margin: 16px auto 0;
+}
+
+.find-sort select {
+  width: auto;
+}
+
+.find-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.find-bar > svg {
+  position: absolute;
+  left: 13px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+.find-bar input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding-left: 42px;
+  font-size: 18px;
+}
+
+.find-bar .btn {
+  min-height: 46px;
+}
+
+.find-tools,
+.find-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+
+.find-tools b {
+  color: var(--ink);
+}
+
+.find-sort {
+  gap: 8px;
+}
+
+.find-left summary {
+  color: var(--warn);
+  font-size: 14.5px;
+  cursor: pointer;
+}
+
+.find-left ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.find-none {
+  padding: 40px 0;
+  text-align: center;
+}
+
+.find-hits,
+.find-hits ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.find-hits {
+  display: grid;
+  gap: 10px;
+}
+
+.find-hits > li {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px 16px 13px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.find-hits > li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+}
+
+.find-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 650;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.find-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.find-about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.find-about i {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.find-hits ul {
+  display: grid;
+  gap: 4px;
+}
+
+.find-hits ul li {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.find-hits ul small {
+  margin-right: 9px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.find-hits mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--attn) 34%, transparent);
+  color: inherit;
+  font-weight: 600;
+}
+
+.find-hits .note {
+  margin: 0;
+}

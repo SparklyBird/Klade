@@ -17,6 +17,7 @@ export const CONVERT_EXTS = ['.docx', '.xlsx', '.xlsm', '.csv', '.pdf', '.pptx',
 
 export const MAIL_EXTS = ['.eml', '.msg']
 export const ALL_EXTS = [...SOURCE_EXTS, '.xml', ...MAIL_EXTS] // bank statements and electronic invoices come as XML
+export const STAMP_EXTS = ['.pdf', '.docx', '.xlsx', '.xlsm', '.pptx', ...PICTURE_EXTS] // what has pages
 export const SWAP_EXTS = ['.docx', '.xlsx', '.xlsm', '.csv', '.pptx', '.txt', '.md'] // the same change in many files
 export const BOOK_EXTS = ['.xlsx', '.xlsm', '.csv'] // these can only become a PDF
 export const SAME_EXTS = ['.docx', '.pptx', '.xlsx', '.xlsm'] // Office can save these as PDF as they are

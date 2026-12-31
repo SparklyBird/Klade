@@ -10,9 +10,11 @@ FOR = {
     "pay": ("Payments January 2027.xlsx",), "slips": ("Salaries January 2027.xlsx",), "calc": ("Salaries January 2027.xlsx",),
     "letters": ("Reminder letter.docx", "Customers.csv"), "form": ("Application form.docx", _CONTRACT), "names": (*_BILLS, "Receipts.pdf"), "swap": (_REPORT, _CONTRACT),
     "word": ("Price list - scan.pdf",), "pages": ("Receipts.pdf", "Door sensor.pdf"), "proof": ("Letter with typing mistakes.docx",), "mail": ("E-mail from a customer.eml",), "minutes": ("Notes of a meeting.txt",),
+    "join": ("Sales October 2025.xlsx", "Sales November 2025.xlsx", "Sales December 2025.csv"), "stamp": ("Price list - scan.pdf",),
 }
 
 
 def there() -> dict:
     """{job: names of its files}, only those that are complete"""
-    return {job: list(names) for job, names in FOR.items() if all((FOLDER / n).is_file() for n in names)}
+    out = {job: list(names) for job, names in FOR.items() if all((FOLDER / n).is_file() for n in names)}
+    return {**out, "find": [str(FOLDER)]} if out else {}                                    # the folder itself

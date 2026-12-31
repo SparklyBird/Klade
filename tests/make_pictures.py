@@ -8,6 +8,7 @@ The scan needs the language files of the text recognition, KLADE_TESSDATA is the
 import datetime
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -15,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
@@ -176,6 +177,50 @@ def of_word(w, page):
 def of_minutes(w, page):
     w.helper("minutes", "Notes of a meeting.txt")
     page.wait_for_timeout(1500)
+
+
+def of_timesheet(w, page):
+    w.go("hours")
+    page.locator(".hours-first textarea").fill("Anna Miller\nPeter Smith\nLaura Brown\nTom Green")
+    page.locator(".hours-first .btn").click()
+    page.wait_for_selector(".hours-grid")
+    late = datetime.date.today() > datetime.date(2027, 3, 31)
+    for _ in range(60):
+        if page.locator(".hours-month b").inner_text() == "March 2027":
+            break
+        page.locator(".hours-month .icon-btn").nth(int(not late)).click()
+        page.wait_for_timeout(700)
+    page.locator(".hours-more textarea").first.fill("Anna on vacation 8.-12.03.\nPeter worked 10 hours on 17.03.\nPeter worked 5 hours on 20.03.\nLaura was sick 3.-5.03.\nTom on a business trip 23.-24.03.")
+    page.locator(".hours-more .calc-box .btn").nth(1).click()
+    page.locator(".hours-firm input").first.fill("Blue Harbour Ltd")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(2500)
+    return 740
+
+
+def of_stamp(w, page):
+    w.helper("stamp", "Price list - scan.pdf")
+    for name, text in (("firm", "Blue Harbour Ltd"), ("name", "Anna Miller"), ("job", "Director"), ("city", "Northport")):
+        page.locator(f".stamp [id$='-{name}']").fill(text)
+        page.keyboard.press("Tab")
+        page.wait_for_timeout(500)
+    page.set_input_files(".stamp input[type=file]", {"name": "signature.png", "mimeType": "image/png", "buffer": signed()})
+    page.wait_for_selector(".stamp-ink")
+    page.wait_for_timeout(3000)
+    return 876
+
+
+def signed() -> bytes:
+    """A signature nobody has"""
+    im = Image.new("RGB", (1100, 420), "white")
+    d, spots = ImageDraw.Draw(im), []
+    for i in range(700):
+        t = i / 700
+        spots.append((90 + 900 * t + 55 * math.sin(t * 34), 215 - (150 * (1 - t) ** 2 + 26) * math.sin(t * 47 + 0.6) * (0.55 + 0.45 * math.cos(t * 9))))
+    d.line(spots, fill=(28, 44, 120), width=8, joint="curve")
+    d.line([(120, 330), (640, 300), (1010, 262)], fill=(28, 44, 120), width=6)
+    im.save(out := io.BytesIO(), "PNG")
+    return out.getvalue()
 
 
 def of_say(w, page):

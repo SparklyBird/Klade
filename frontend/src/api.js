@@ -116,6 +116,16 @@ export const api = {
   stopPlan: () => request('/plan', { method: 'DELETE' }),
   words: () => request('/words'),
   forgetWord: (before, after) => request('/words/forget', { method: 'POST', json: { before, after } }),
+  signatureUrl: (time) => `${BASE}/signature?v=${time}`,
+  keepSignature: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request('/signature', { method: 'POST', form })
+  },
+  forgetSignature: () => request('/signature', { method: 'DELETE' }),
+  pickFolder: () => request('/folder/pick', { method: 'POST' }),
+  openFound: (id, n, folder) => request(`/jobs/${id}/found`, { method: 'POST', json: { n, folder } }),
+  forgetFound: () => request('/found', { method: 'DELETE' }),
   help: (id, body) => request(`/jobs/${id}/helper`, { method: 'POST', json: body }),
   fix: (id, changes) => request(`/jobs/${id}/fix`, { method: 'POST', json: { changes } }),
   okay: (id, key, off = false) => request(`/jobs/${id}/okay`, { method: 'POST', json: { key, off } }),

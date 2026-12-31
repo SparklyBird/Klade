@@ -544,6 +544,64 @@ class Walk(Hands):
         self.rest(900)
         self.see("swap, not found")
 
+    def at_hours(self):
+        self.go("hours")
+        self.done(".hours", ms=600)
+        self.see("hours, nobody yet")
+        self.page.locator(".hours textarea").last.fill("Anna Miller\nPeter Smith\nAleksandrs Krastiņš-Vītoliņš")
+        self.click(".hours .btn.ghost", -1, 900)
+        for _ in range(60):                                     # always the same month, and one with public holidays
+            if (now := self.state()["helper"]["month"]) == "2026-12":
+                break
+            self.click(".hours-month .icon-btn", int(now < "2026-12"), 500)
+        self.page.locator(".hours-more textarea").first.fill("Anna on vacation 7.-11.12.\nPeter worked 10 hours on 15.12.\nSomething else")
+        self.click(".hours-more .calc-box .btn", 1, 1200)
+        self.see("hours, a month")
+        self.go("hours", "Salaries 2027-01.xlsx")
+        self.done(".hours", ms=900)
+        self.see("hours, from a list")
+
+    def at_join(self):
+        self.go("join")
+        self.see("join, to begin with")
+        self.go("join", "Ledger.xlsx", "Supplier.csv")
+        self.done(ms=900)
+        self.see("join, done")
+        self.click(".join-columns .icon-btn", 1)
+        self.page.locator(".calc-side select").first.select_option(index=1)
+        self.rest(1200)
+        self.see("join, where a column comes from")
+
+    def at_stamp(self):
+        self.go("stamp", "Report.pdf")
+        self.done(".stamp .check-page img", ms=900)
+        self.see("stamp, a true copy")
+        import samples
+        (ink := next(iter(self.files.values())).parent / "signature.jpg").write_bytes(samples.signature())
+        self.page.set_input_files(".stamp input[type=file]", str(ink))
+        self.page.wait_for_selector(".stamp-ink")
+        self.click(".stamp-head input", 2, 900)
+        self.click(".stamp-head input", 3, 1200)
+        self.see("stamp, everything at once")
+        self.page.locator(".calc-which").select_option("own")
+        self.rest(1200)
+        self.see("stamp, own words")
+
+    def at_find(self):
+        self.go("find")
+        self.see("find, to begin with")
+        self.page.locator(".find-folder input").fill(str(next(iter(self.files.values())).parent))
+        self.page.locator(".find-form > .field input").nth(1).fill("Harbour")
+        self.page.locator(".find-form .ledger-tick input").uncheck()
+        self.click(".helper-setup .btn.primary")
+        self.done(".find", ms=900)
+        self.click(".find-left summary")
+        self.see("find, some files")
+        self.page.locator(".find-bar input").fill("submarine")
+        self.key("Enter")
+        self.rest(900)
+        self.see("find, nothing")
+
     def at_say(self):
         self.home()
         self.drop("Contract.docx")

@@ -23,11 +23,11 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from . import __version__, attach, config, examples, helpers, jobs, kinds, loading, ocr, recent, styles
+from . import __version__, attach, config, examples, finder, helpers, jobs, kinds, loading, ocr, recent, styles
 from . import plan as plans
 from .convert import looks as sheet_looks
 from .convert.suit import EXTS as CONVERT_EXTS
-from .helpers import bank, kept, open_files
+from .helpers import bank, find, kept, open_files, stamp
 from .jobs import Job, manager, new_job_id
 from .llm import LLMError, PROVIDER_LABELS, detect_provider, gguf, list_models, pick_default_model, runtime
 from .llm.local import find_projector, resolve_model_path
@@ -95,7 +95,7 @@ async def save_upload(up: UploadFile, dest_base: Path, allowed: set) -> Path:
 MOST_FILES = 30
 TABLES = {".xlsx", ".xlsm", ".csv"}
 HELPER_EXTS = {"letters": {".docx"} | TABLES, "next": {".docx"} | TABLES, "proof": {".docx"}, "bank": CONVERT_EXTS | bank.EXTS, "invoices": CONVERT_EXTS | bank.EXTS, "paid": CONVERT_EXTS | bank.EXTS,
-               "hide": {".docx", ".pdf", ".txt", ".md"}, "back": {".docx", ".txt", ".md"}, "pages": {".pdf"}, "dates": CONVERT_EXTS, "match": CONVERT_EXTS, "calc": CONVERT_EXTS, "pay": CONVERT_EXTS, "slips": CONVERT_EXTS, "balance": CONVERT_EXTS | bank.EXTS, "partners": CONVERT_EXTS, "receipts": CONVERT_EXTS, "accounts": CONVERT_EXTS | bank.EXTS, "explain": CONVERT_EXTS, "contract": CONVERT_EXTS, "form": config.SOURCE_EXTS, "names": config.SOURCE_EXTS | CONVERT_EXTS | bank.EXTS | {".eml", ".msg"}, "mail": {".eml", ".msg"}, "word": {".pdf"}, "swap": open_files.EXTS}
+               "hide": {".docx", ".pdf", ".txt", ".md"}, "back": {".docx", ".txt", ".md"}, "pages": {".pdf"}, "dates": CONVERT_EXTS, "match": CONVERT_EXTS, "calc": CONVERT_EXTS, "pay": CONVERT_EXTS, "slips": CONVERT_EXTS, "balance": CONVERT_EXTS | bank.EXTS, "partners": CONVERT_EXTS, "receipts": CONVERT_EXTS, "accounts": CONVERT_EXTS | bank.EXTS, "explain": CONVERT_EXTS, "contract": CONVERT_EXTS, "form": config.SOURCE_EXTS, "names": config.SOURCE_EXTS | CONVERT_EXTS | bank.EXTS | {".eml", ".msg"}, "mail": {".eml", ".msg"}, "word": {".pdf"}, "swap": open_files.EXTS, "hours": CONVERT_EXTS | {".txt", ".md"}, "join": CONVERT_EXTS, "stamp": stamp.EXTS}
 
 
 def _name_of(up: UploadFile) -> str:
@@ -125,9 +125,14 @@ async def create_job(source: Optional[UploadFile], text: Optional[str], style: O
     has_source = source is not None and bool(source.filename) or before is not None
     if opts.mode == "write" and not opts.helper.request.strip():
         raise HTTPException(422, "Say what the file should be about.")
+    if opts.mode == "find":
+        try:
+            find.folder_of(opts.helper.folder)
+        except UserError as e:
+            raise HTTPException(422, str(e))
     if helpers.needs_model(opts.mode, opts.helper) and not has_model(cfg):
         raise HTTPException(400, "This needs the AI. Open Settings and choose a model or enter an API key.")
-    if not has_source and not (text and text.strip()) and opts.mode not in ("write", "bill"):
+    if not has_source and not (text and text.strip()) and opts.mode not in ("write", "bill", "hours", "find"):
         raise HTTPException(422, "Provide a document or paste text.")
     if opts.mode == "restyle" and not (style is not None and style.filename):
         raise HTTPException(422, "Upload a document to use as style.")
@@ -140,7 +145,7 @@ async def create_job(source: Optional[UploadFile], text: Optional[str], style: O
         raise HTTPException(422, "Choose what to compare.")
     if len(others) >= MOST_FILES:
         raise HTTPException(422, f"At most {MOST_FILES} files at once.")
-    if others and not (opts.joined or opts.mode in ("check", "compare", "summarize", "ask", "invoices", "bank", "letters", "paid", "next", "pages", "dates", "match", "receipts", "accounts", "explain", "contract", "form", "names", "balance", "partners", "word", "swap", "digest", "minutes")):
+    if others and not (opts.joined or opts.mode in ("check", "compare", "summarize", "ask", "invoices", "bank", "letters", "paid", "next", "pages", "dates", "match", "receipts", "accounts", "explain", "contract", "form", "names", "balance", "partners", "word", "swap", "digest", "minutes", "join", "stamp")):
         raise HTTPException(422, "Send one file after the other.")
     allowed = CONVERT_EXTS if opts.mode in ("convert", "check", "compare") else HELPER_EXTS.get(opts.mode, config.SOURCE_EXTS)
     allowed = allowed | (config.PICTURES if opts.mode not in ("letters", "proof", "next", "back", "match", "mail", "swap") else set())
@@ -158,7 +163,7 @@ async def create_job(source: Optional[UploadFile], text: Optional[str], style: O
             for i, o in enumerate(others, 2):
                 path = await save_upload(o, job.workdir / f"source{i}", allowed)
                 job.others.append((path, path.suffix.lower(), _name_of(o)))
-        elif opts.mode in ("write", "bill"):
+        elif opts.mode in ("write", "bill", "hours", "find"):
             job.source_name = ""
         else:
             job.pasted_text, job.source_name = text, "Pasted text"
@@ -923,7 +928,7 @@ def example_list():
 
 @app.get("/api/examples/{name}")
 def example_file(name: str):
-    if not any(name in names for names in examples.there().values()):
+    if not any(name in names for job, names in examples.there().items() if job != "find"):
         raise HTTPException(404, "Not found")
     return FileResponse(examples.FOLDER / name, filename=name)
 
@@ -1067,6 +1072,70 @@ def file_picture(file_id: str):
         return Response(file.picture(320, flat=False)[0], media_type="image/png")
     except UserError as e:
         raise HTTPException(404, str(e))
+
+
+# ---- files that "Find in files" found ---------------------------------------------------------------
+class FoundBody(BaseModel):
+    n: int = Field(ge=0, le=100_000)
+    folder: bool = False
+
+
+@app.post("/api/jobs/{job_id}/found")
+def found_open(job_id: str, body: FoundBody):
+    """Opens a file from the list, or the folder it lies in. Only what Klade found can be opened, never any other path."""
+    job = manager.get(job_id)
+    hits = job.view["hits"] if job and job.opts.mode == "find" and job.status == "done" else []
+    if body.n >= len(hits):
+        raise HTTPException(404, "Result not ready")
+    path = Path(hits[body.n]["path"])
+    if not path.is_file():
+        raise HTTPException(404, "This file is not there any more. Press “Read the folder again”.")
+    try:
+        show(path, body.folder)
+    except OSError as e:
+        raise HTTPException(500, f"Could not open the file: {e.strerror or e}")
+    return {"path": str(path)}
+
+
+@app.delete("/api/found")
+def found_forget():
+    """Everything Klade has read in folders is deleted from this computer. The files themselves stay."""
+    finder.forget()
+    return {"gone": True}
+
+
+@app.post("/api/folder/pick")
+def folder_from_window():
+    """Opens the window of the system to choose a folder."""
+    path = attach.pick_folder()
+    if path is None:
+        raise HTTPException(501, "No folder window could be opened here. Type or paste its path.")
+    return {"path": path}
+
+
+# ---- the signature for "Stamp and sign" ------------------------------------------------------------
+@app.get("/api/signature")
+def signature_picture():
+    if not stamp.signature().is_file():
+        raise HTTPException(404, "No such picture")
+    return FileResponse(stamp.signature(), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/signature")
+async def signature_new(file: UploadFile = File(...)):
+    """The ink alone is kept, on this computer only."""
+    data = await file.read(config.MAX_UPLOAD_MB * 1024 * 1024 + 1)
+    try:
+        wide, high = await run_in_threadpool(stamp.keep_signature, data)
+    except UserError as e:
+        raise HTTPException(400, str(e))
+    return {"wide": wide, "high": high}
+
+
+@app.delete("/api/signature")
+def signature_gone():
+    stamp.signature().unlink(missing_ok=True)
+    return {"gone": True}
 
 
 @app.delete("/api/jobs/{job_id}/chat")
