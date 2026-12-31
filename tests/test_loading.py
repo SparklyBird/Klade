@@ -154,7 +154,7 @@ def test_the_real_window(window, home):
     import tkinter
     try:
         tkinter.Tk().destroy()
-    except tkinter.TclError:
+    except (tkinter.TclError, RuntimeError):                    # RuntimeError: a Python that was built for another Tk
         pytest.skip("no screen")
     (home / "look.json").write_text(json.dumps(COLORS), "utf-8")
     run = subprocess.Popen([sys.executable, str(loading.WINDOW), str(home / "look.json")], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
