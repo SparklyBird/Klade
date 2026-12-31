@@ -113,7 +113,7 @@ def act(desk: Desk, state: dict, a: dict) -> dict:
         return {**state, "also": _wider(desk, [t for t, _ in finder.terms(state["query"])])}
     if do == "exact":
         return {**state, "also": {}}
-    if do == "again":
-        report = _gather(desk, folder_of(state["folder"]), state["scans"])
-        return {**state, "report": report}
+    if do in ("again", "scans"):                                # scans: read them too
+        scans = state["scans"] or do == "scans"
+        return {**state, "scans": scans, "report": _gather(desk, folder_of(state["folder"]), scans)}
     raise UserError("This is not possible here.")

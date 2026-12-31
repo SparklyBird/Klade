@@ -798,7 +798,7 @@ class JobManager:
                 self._let_go(job)
         with job.dressing:                                      # a click that is being carried out comes first
             job.cfg, job.stop = cfg, threading.Event()
-            job.helping = {"text": str(action.get("text", ""))[:1000], "status": "working", "message": "Asking the registers" if job.opts.mode == "partners" else "Waiting for the model", "error": ""}
+            job.helping = {"text": str(action.get("text", ""))[:1000], "status": "working", "message": "Asking the registers" if job.opts.mode == "partners" else "Looking through the folder" if job.opts.mode == "find" and action.get("do") != "wider" else "Waiting for the model", "error": ""}
             self.pool.submit(work)
 
     def talk(self, job: Job, text: str, cfg: ProviderConfig):

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { api } from './api.js'
 import { date } from './Helpers.jsx'
 import { Alert, Glass } from './Icons.jsx'
@@ -93,6 +93,42 @@ function Marked({ text, marks }) {
   )
 }
 
+/** Pictures nobody has read yet: because it was not wanted, or because the text recognition is not on this computer. */
+function Scans({ n, send, busy }) {
+  const [ocr, setOcr] = useState(null)
+  const go = useRef(null)
+  go.current = (s) => {
+    setOcr(s)
+    if (s.ready && ocr && ocr.working) send({ do: 'scans' })
+  }
+  useEffect(() => {
+    api.ocr().then(setOcr).catch(() => {})
+  }, [])
+  useEffect(() => {
+    if (!ocr || !ocr.working) return undefined
+    const timer = setInterval(() => api.ocr().then((s) => go.current(s)).catch(() => {}), 500)
+    return () => clearInterval(timer)
+  }, [ocr && ocr.working])
+  if (!ocr) return null
+  const start = () => (ocr.ready ? send({ do: 'scans' }) : api.getOcr().then((s) => go.current({ ...s, working: s.working || s.ready })).catch((e) => setOcr({ ...ocr, error: e.message })))
+  return (
+    <div className="notice find-scans" data-tone="warn">
+      <Alert width={16} height={16} />
+      <div>
+        <span>{n === 1 ? '1 scan was not read. Only its name can be found.' : `${n} scans were not read. Only their names can be found.`}</span>{' '}
+        {ocr.working ? (
+          <span role="status">Downloading, {Math.round((ocr.share || 0) * 100)}%</span>
+        ) : (
+          <button type="button" className="link" disabled={busy} onClick={start}>
+            {ocr.ready ? 'Read them too' : `Get the text recognition (${ocr.megabytes} MB, once) and read them`}
+          </button>
+        )}
+        {ocr.error && <p>{ocr.error}</p>}
+      </div>
+    </div>
+  )
+}
+
 /** What was found: the file, the place in it, and the line. */
 export default function Found({ job, view, send, busy }) {
   const id = useId()
@@ -114,7 +150,6 @@ export default function Found({ job, view, send, busy }) {
   }
   const left = [
     report.old > 0 && (report.old === 1 ? '1 file of an old Office (.doc, .xls) was not read. Save it in the new format.' : `${report.old} files of an old Office (.doc, .xls) were not read. Save them in the new format.`),
-    report.scans > 0 && (report.scans === 1 ? '1 scan was not read. Only its name can be found.' : `${report.scans} scans were not read. Only their names can be found.`),
     report.cloud > 0 && (report.cloud === 1 ? '1 file is only in the cloud and was not read.' : `${report.cloud} files are only in the cloud and were not read.`),
     report.wrong > 0 && (report.wrong === 1 ? '1 file could not be opened. Only its name can be found.' : `${report.wrong} files could not be opened. Only their names can be found.`),
     report.large > 0 && (report.large === 1 ? '1 file is too large and was not read.' : `${report.large} files are too large and were not read.`),
@@ -166,12 +201,21 @@ export default function Found({ job, view, send, busy }) {
           </button>
         )}
       </div>
+      {view.helping && view.helping.status === 'working' && (
+        <div role="status">
+          <p className="run-msg note">{view.helping.message}</p>
+          <span className="ledger-bar">
+            <span style={{ width: `${Math.max(3, Math.round(100 * (view.helping.share || 0)))}%` }} />
+          </span>
+        </div>
+      )}
       {wrong && (
         <p className="notice" data-tone="error" role="alert">
           <Alert width={16} height={16} />
           <span>{wrong}</span>
         </p>
       )}
+      {report.scans > 0 && <Scans n={report.scans} send={send} busy={busy} />}
       {left.length > 0 && (
         <details className="find-left">
           <summary>{left.length === 1 ? '1 note about this folder' : `${left.length} notes about this folder`}</summary>

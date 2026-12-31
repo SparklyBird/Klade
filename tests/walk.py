@@ -590,7 +590,9 @@ class Walk(Hands):
     def at_find(self):
         self.go("find")
         self.see("find, to begin with")
-        self.page.locator(".find-folder input").fill(str(next(iter(self.files.values())).parent))
+        folder = next(iter(self.files.values())).parent
+        (folder / "Old letter.doc").write_bytes(b"from another time")
+        self.page.locator(".find-folder input").fill(str(folder))
         self.page.locator(".find-form > .field input").nth(1).fill("Harbour")
         self.page.locator(".find-form .ledger-tick input").uncheck()
         self.click(".helper-setup .btn.primary")

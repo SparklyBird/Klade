@@ -11550,6 +11550,14 @@
   "Izmērs",
   "Размер"
  ],
+ "Read them too": [
+  "Nolasīt arī tos",
+  "Прочитать и их"
+ ],
+ "Get the text recognition ({n} MB, once) and read them": [
+  "Lejupielādēt teksta atpazīšanu ({n} MB, vienreiz) un nolasīt tos",
+  "Скачать распознавание текста ({n} МБ, один раз) и прочитать их"
+ ],
  "A total does not add up": [
   "Summa nesakrīt",
   "Сумма не сходится"

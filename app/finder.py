@@ -196,7 +196,20 @@ def _open() -> sqlite3.Connection:
 
 
 def forget():
-    _store().unlink(missing_ok=True)
+    """Nothing that was read is left. A file that another search still reads cannot be deleted on Windows, so it is emptied first."""
+    if not _store().is_file():
+        return
+    db = _open()
+    try:
+        db.execute("DELETE FROM files")
+        db.commit()
+        db.execute("VACUUM")
+    finally:
+        db.close()
+    try:
+        _store().unlink(missing_ok=True)
+    except OSError as e:
+        log.info("found.db stays, empty: %s", e)
 
 
 def _pack(rows: list) -> bytes:

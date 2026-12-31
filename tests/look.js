@@ -94,6 +94,8 @@
     }
     const hit = document.elementFromPoint(x, y)
     if (hit && ['.pop-body', '.stage', '.present', '.app[data-chat] .chat'].some((x) => hit.closest(x) && !el.closest(x))) continue // these lie over the page on purpose
+    const over = hit && hit.closest('th')
+    if (over && getComputedStyle(over).position === 'sticky') continue // a column that stays while the table is moved below it
     if (el.matches('.spot') && hit && hit.closest('.swap')) continue
     if (!hidden && hit && hit !== el && !el.contains(hit) && !hit.contains(el) && !(el.labels && [...el.labels].some((l) => l.contains(hit)))) say('covered by something else', el, `${hit.tagName.toLowerCase()}.${typeof hit.className === 'string' ? hit.className : ''}`)
     if (Math.min(r.width, r.height) < 14 && !el.matches('input[type=radio], input[type=checkbox], .link, summary, a')) say('very small to click', el, `${Math.round(r.width)}x${Math.round(r.height)}`)

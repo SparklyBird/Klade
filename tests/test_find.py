@@ -46,7 +46,7 @@ def fill(folder: Path):
     (folder / "~$Plāns.pptx").write_bytes(b"lock")
     (folder / "damaged.docx").write_bytes(b"PK\x03\x04 broken")
     (folder / ".hidden").mkdir()
-    (folder / ".hidden" / "x.txt").write_text("Vējrādis")
+    (folder / ".hidden" / "x.txt").write_text("Vējrādis", "utf-8")
     (folder / "program.exe").write_bytes("MZ Vējrādis".encode("utf-8"))
 
 
@@ -183,6 +183,7 @@ def test_in_the_window(client, tmp_path, monkeypatch):
     assert client.post(f"/api/jobs/{job['id']}/found", json={"n": 99}).status_code == 404
     (folder / "jauns.txt").write_text("HT-77 vēlreiz", "utf-8")
     assert act(client, job, do="again")["helper"]["count"] == 3
+    assert act(client, job, do="scans")["helper"]["scans"]
     v = act(client, job, do="find", text="")["helper"]
     assert v["count"] == 0 and v["hits"] == []
     assert client.delete("/api/found").json() == {"gone": True}
