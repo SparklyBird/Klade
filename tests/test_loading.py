@@ -74,18 +74,21 @@ def test_the_share_never_goes_back_and_never_says_ready(window, monkeypatch):
 def test_the_last_start_is_the_measure_of_the_next(home):
     first = Pace()
     assert (first.load, first.open) == (4.0, 1.5) and first.at(0) == 0 and first.at(99_999) == pytest.approx(4 / 5.5)
-    Pace.keep([[100 + 10 * i, i / 20] for i in range(101)], 5.0, 2.5)
+    first.keep([[100 + 10 * i, i / 20] for i in range(101)], 5.0, 2.5)
     now = Pace()
     assert len(now.way) <= 42 and now.way[-1] == [1100, 5.0] and now.at(600) == pytest.approx(2.5 / 7.5, abs=0.01)
     shares = [now.at(n) for n in range(0, 1300, 7)]
     assert shares == sorted(shares) and shares[-1] == pytest.approx(5 / 7.5)
+    now.keep([[100, 0.0], [600, 0.5], [1100, 1.0]], 1.0, 0.5)                       # a fast start after a slow one: the middle
+    later = Pace()
+    assert (later.load, later.open, later.way) == (3.0, 1.5, [[100, 0.0], [600, 1.5], [1100, 3.0]])
     for broken in ("", "[]", '{"load": 1}', '{"load": 1, "open": 1, "way": [[5, 1], [4, 2]]}', '{"load": 0, "open": 1, "way": [[1, 0], [2, 1]]}', '{"load": "x", "open": 1, "way": [[1, 0], [2, 1]]}'):
         (home / "pace.json").write_text(broken, "utf-8")
         assert Pace().load == 4.0, broken
 
 
 def test_what_the_window_is_told(heard, home, monkeypatch):
-    Pace.keep([[len(sys.modules), 0.0], [len(sys.modules) + 40, 1.0]], 1.0, 0.5)
+    Pace().keep([[len(sys.modules), 0.0], [len(sys.modules) + 40, 1.0]], 1.0, 0.5)
     it, seen = Loading(), threading.Event()
     it.loading()
     for i in range(8):

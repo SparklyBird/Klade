@@ -40,12 +40,12 @@ class Pace:
     really done: when loading takes longer today, it waits."""
 
     def __init__(self):
-        self.load, self.open, self.way = PACE["load"], PACE["open"], PACE["way"]
+        self.load, self.open, self.way, self.known = PACE["load"], PACE["open"], PACE["way"], False
         try:
             kept = json.loads(_file("pace.json").read_text("utf-8"))
             way = [[int(n), float(t)] for n, t in kept["way"]]
             if len(way) > 1 and all(a[0] < b[0] and a[1] <= b[1] for a, b in zip(way, way[1:])) and 0.05 < kept["load"] < 600 and 0.05 < kept["open"] < 600:
-                self.load, self.open, self.way = float(kept["load"]), float(kept["open"]), way
+                self.load, self.open, self.way, self.known = float(kept["load"]), float(kept["open"]), way, True
         except (OSError, ValueError, KeyError, TypeError):
             pass
 
@@ -60,11 +60,13 @@ class Pace:
                 return max(0.0, t + (t2 - t) * (count - n) / (n2 - n)) / self.whole
         return self.load / self.whole
 
-    @staticmethod
-    def keep(way: list, load: float, opened: float):
-        some = way[::1 + len(way) // 40]
-        if some[-1] != way[-1]:
-            some.append(way[-1])
+    def keep(self, way: list, load: float, opened: float):
+        """The first start after the computer was switched on takes three times as long as the next one, so it is the middle of old and new."""
+        now, then = (load + self.load) / 2 if self.known else load, (opened + self.open) / 2 if self.known else opened
+        some = [[n, t * now / load] for n, t in way[::1 + len(way) // 40]]
+        if some[-1][0] != way[-1][0]:
+            some.append([way[-1][0], way[-1][1] * now / load])
+        load, opened = now, then
         try:
             _file("pace.json").write_text(json.dumps({"load": round(load, 2), "open": round(max(opened, 0.06), 2), "way": [[n, round(t, 2)] for n, t in some]}), "utf-8")
         except OSError:
@@ -76,6 +78,7 @@ class Loading:
 
     def __init__(self):
         self.pace, self.said, self.began, self.base = Pace(), queue.Queue(), 0.0, 0.0
+        self.fresh = not _file("window").exists()               # the browser has never made its window: that takes long, but only once
         self.window = None
         if not os.getenv("KLADE_NO_LOADING"):
             try:
@@ -139,7 +142,8 @@ class Loading:
                 while not seen.wait(0.05) and time.monotonic() < until and (self.window is None or self.window.poll() is None):
                     pass                                        # on Windows it goes by itself as soon as Klade is in front
                 if len(way) > 1 and not self.base and time.monotonic() < until:
-                    Pace.keep(way, since - self.began, time.monotonic() - since)
+                    opened = time.monotonic() - since
+                    self.pace.keep(way, since - self.began, min(opened, 1.2) if self.fresh else opened)
                 break
             else:
                 self._send(said)
