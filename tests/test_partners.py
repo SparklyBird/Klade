@@ -150,3 +150,23 @@ def test_the_chat_cannot_go_online(client, web, monkeypatch):
             break
         time.sleep(0.02)
     assert len(s["helper"]["rows"]) == 7 and web.asked == []
+
+
+@pytest.mark.parametrize("text, name", [("SIA “Rīta Osta”, reģ. Nr. 40003999003", "SIA “Rīta Osta”"), ("Pircējs: AS Dienvidi Reg. No. 40003999003", "AS Dienvidi"), ("„Zvans” SIA PVN LV40003999003", "Zvans SIA"), ("Zvērināta revidente\nSIA Revidents un Co Vienot. reģ. Nr. 40003999003", "SIA Revidents un Co"), ("Reģistrācijas Nr., vieta un datums", "")])
+def test_the_name_beside_a_number(text, name):
+    assert partners._firm(text) == name
+
+
+def test_the_first_page_of_a_report_is_no_list_of_partners(client):
+    """Its labels were taken for names: "Reģistrācijas Nr., vieta un datums" """
+    import io
+
+    from docx import Document as Docx
+    d, rows = Docx(), [("Sabiedrības nosaukums", "SIA “RĪTA OSTA”"), ("Juridiskais statuss", "Sabiedrība ar ierobežotu atbildību"), ("Reģistrācijas Nr., vieta un datums", "40003999003 Rīga, 22.08.2005"), ("Revidents:", "Anna Ozola\nZvērināta revidente\nSIA Vakara Revīzija\nVienot. reģ. Nr. 40003999018")]
+    t = d.add_table(len(rows), 2)
+    for r, row in enumerate(rows):
+        for c, text in enumerate(row):
+            t.cell(r, c).text = text
+    d.save(out := io.BytesIO())
+    s = run(client, "partners", [("Report.docx", out.getvalue())])
+    assert [(r["name"], r["reg"]) for r in s["helper"]["rows"]] == [("SIA “RĪTA OSTA”", "40003999003"), ("SIA Vakara Revīzija", "40003999018")]

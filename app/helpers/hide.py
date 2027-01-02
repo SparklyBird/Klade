@@ -43,7 +43,9 @@ _RULES = [
     ("company", re.compile(rf"(?:{_NAME}[ \u00a0]){{1,3}}(?:SIA|UAB|OÜ|Ltd\.?|LLC|GmbH|Inc\.?)(?!\w)")),
 ]
 _ROLE = r"(?:valdes loceklis|valdes locekle|valdes priekšsēdētāj\w*|direktor\w*|vadītāj\w*|grāmatved\w*|revident\w*|dalībniek\w*|pārstāv\w*|kontaktperson\w*|director|manager|accountant|auditor|signed by|директор\w*|бухгалтер\w*|аудитор\w*|представител\w*)"
-_PEOPLE = [re.compile(rf"(?i:{_ROLE})\s*[:,–-]?\s*({_NAME}\s{_NAME})(?!\w)"), re.compile(rf"(?<!\w)({_NAME}\s{_NAME})\s*[,–\n(-]\s*(?i:{_ROLE})")]
+_PEOPLE = [re.compile(rf"(?i:{_ROLE})\s*[:,–-]?\s*({_NAME}\s{_NAME})(?!\w)"), re.compile(rf"(?<!\w)({_NAME}\s{_NAME})\s*[,–\n(-]\s*(?i:{_ROLE})"),
+           re.compile(rf"(?<!\w)(?i:(?:drawn|designed|checked|approved|prepared|created|written|reviewed|issued) by|author|contact|(?:zīmēja|rasēja|izstrādāja|sagatavoja|pārbaudīja|apstiprināja|sastādīja|projektēja|autor[se]|izpildītāj[sa])|(?:начертил|разработал|проверил|утвердил|составил|подготовил)а?|автор|исполнитель)[ \t]*:\s*((?:{_NAME}|[{_C}]\.)[ \u00a0]{_NAME})(?!\w)")]       # the corner of a drawing
+_FIRM = re.compile(rf"(?<!\w)(?i:company|client|customer|firma|uzņēmums|klients|pasūtītājs|компания|фирма|клиент|заказчик)[ \t]*:\s{{0,3}}([{_C}][^\s,;|:]+(?:[ \u00a0][^\s,;|:]+){{0,3}})[ \t]*(?=\n|$|[;|]|,[ ][^,:\n]{{1,20}}:)")
 _NOT_NAMES = re.compile(r"(?i)\b(?:latvija\w*|republika\w*|gada|pārskat\w*|finanšu|sabiedrīb\w*|eiropas|ministru|kabineta|bank\w*|report|annual|board|company|limited|zvērināt\w*|peļņas|naudas|neto|uzņēmumu|sertifikāt\w*|licen\w*|nr|vienot\w*|apliecīb\w*|līgum\w*|rēķin\w*|līzing\w*)\b")
 _SOFT = {"n": "nņ", "l": "lļ", "k": "kķ", "g": "gģ", "d": "dž", "t": "tš", "s": "sš", "z": "zž", "c": "cč", "ņ": "nņ", "ļ": "lļ", "š": "sšt", "ž": "zžd", "č": "cč"}
 
@@ -59,9 +61,14 @@ Rules:
 - Reply with ONE JSON object only."""
 
 
+def _bare(company: str) -> str:
+    """SIA “Riverside” -> Riverside"""
+    return " ".join(re.sub(r"[\"“”„«»']", " ", re.sub(rf"(?<!\w){_FORM}(?!\w)", " ", company)).split()).strip(" ,.")
+
+
 def _core(company: str) -> str:
-    """SIA “Riverside” -> riverside. Empty when the rest is too short to stand for itself."""
-    text = " ".join(re.sub(r"[\"“”„«»']", " ", re.sub(rf"(?<!\w){_FORM}(?!\w)", " ", company)).split()).strip(" ,.").lower()
+    """SIA “Riverside” -> riverside. Empty when the rest is so short that it could be any word."""
+    text = _bare(company).lower()
     return text if len(text) > 4 else ""
 
 
@@ -73,13 +80,23 @@ def _loose(text: str, kind: str) -> str:
         name = r"[\s\u00a0]+".join(re.escape(w) for w in core.split())
         return rf"(?i:(?<!\w)(?:{_FORM}[\s\u00a0]*)?[\"“”„«']?[\s\u00a0]?{name}(?!\w)[\"”“»']?(?:,?[\s\u00a0]*{_FORM}(?!\w))?)"
     if kind != "person":
-        return r"(?<!\w)" + r"[\s\u00a0]*".join(re.escape(w) for w in words) + r"(?!\w)"
+        exact = r"(?<!\w)" + r"[\s\u00a0]*".join(re.escape(w) for w in words) + r"(?!\w)"
+        if kind == "company" and len(short := _bare(text)) > 2 and short != text:                 # SIA “Owl” is Owl too, but an owl is none
+            return rf"(?:{exact}|(?<!\w)[\"“„«]?(?:{'|'.join(re.escape(x) for x in dict.fromkeys((short, short.title(), short.upper())))})(?!\w)[\"”“»]?)"
+        return exact
     out = []
     for w in words:
         stem = w[:max(3, len(w) - 2)] if len(w) > 3 else w
         last = stem[-1].lower()
         out.append(re.escape(stem[:-1]) + (f"[{_SOFT[last]}]" if last in _SOFT and len(w) > 3 else re.escape(stem[-1])) + (r"\w{0,4}" if len(w) > 3 else r"\w{0,2}"))
     return r"(?<!\w)" + r"[\s\u00a0]+".join(out) + r"(?!\w)"
+
+
+def _surname(word: str) -> str:
+    """The pattern for a surname alone. A short one gets few endings: Egle, Egles and Eglei, but not Eglīte"""
+    if len(word) > 4:
+        return _loose(word, "person")
+    return rf"(?<!\w)(?:{re.escape(word[:-1])}\w{{1,2}}|{re.escape(word)}s?)(?!\w)" if word[-1].lower() in "aeiouāēīūаеиоуыэюя" else rf"(?<!\w){re.escape(word)}\w{{0,2}}(?!\w)"
 
 
 def find(text: str) -> "OrderedDict[str, str]":
@@ -97,6 +114,10 @@ def find(text: str) -> "OrderedDict[str, str]":
             name = " ".join(m[1].split())
             if not _NOT_NAMES.search(name) and not re.search(rf"(?i){_ROLE}", name):
                 out.setdefault(name, "person")
+    for m in _FIRM.finditer(text):
+        name = " ".join(m[1].split()).strip(".")
+        if len(name) > 2 and not any(name in x or x in name for x in out):
+            out[name] = "company"
     return out
 
 
@@ -167,8 +188,8 @@ class _Cover:
                 self.rules.append((re.compile(_loose(words, o["kind"])), label, o))
             if o["kind"] == "person" and len(o["text"].split()) > 1:                      # and the surname alone
                 last = o["text"].split()[-1]
-                if len(last) > 4:
-                    self.rules.append((re.compile(_loose(last, "person")), label, o))
+                if len(last) > 2:
+                    self.rules.append((re.compile(_surname(last)), label, o))
         self.rules.sort(key=lambda r: -len(r[2]["text"]))
         self.style = style
 
@@ -344,6 +365,14 @@ def read(desk: Desk) -> dict:
         raise UserError("The document has no readable content.")
     desk.say(0.1, "Looking for codes and accounts")
     found, llm, missed = find(text), desk.model(), 0
+    if desk.files and desk.files[0][1] == ".pdf":
+        with pdfs.open(desk.files[0][0]) as doc:
+            few = len(doc) <= 6
+        if few and (read_ := desk.content(*desk.files[0])).plan:         # a drawing: in its corner the name stands below "Company:", and only its reader sees that
+            plain = " ".join(text.split())
+            for words, kind in find("\n".join(p.text for p in read_.pieces if p.text)).items():
+                if words in plain:
+                    found.setdefault(words, kind)
     if llm is not None:
         named, missed = _asked(llm, text, desk.say, desk.stopped)
         for words, kind in named.items():

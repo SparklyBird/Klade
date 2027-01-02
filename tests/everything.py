@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(HERE)]
 REAL_HOME = Path(os.getenv("KLADE_HOME") or next((Path.home() / n for n in (".klade", ".tldeck") if (Path.home() / n).is_dir()), Path.home() / ".klade"))
-TEMP = ROOT / "test-temp"                                                      # on the drive of Klade, drive C: may be full
+TEMP = Path(os.getenv("KLADE_TEST_TEMP") or ROOT / "test-temp")                                                      # on the drive of Klade, drive C: may be full
 shutil.rmtree(TEMP, ignore_errors=True)
 TEMP.mkdir(exist_ok=True)
 os.environ.update({k: str(TEMP) for k in ("TMP", "TEMP", "TMPDIR")})
@@ -316,19 +316,26 @@ def office(r: Report, desk: Desk, folder: Path):
 
 
 # ── the model ────────────────────────────────────────────────────────────────────────────────────
-def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
-    """What the real model makes of files whose right answers are known."""
-    from app import jobs, server, spelling
-    from app.llm import build_llm, local
+def real_model() -> tuple:
+    """(the local model of the user, all of the settings), or (None, {})"""
     from app.models import ProviderConfig
-
     try:
         kept = json.loads((REAL_HOME / "settings.json").read_text("utf-8"))
     except (OSError, ValueError):
         kept = {}
     if kept.get("mode") != "local" or not str(kept.get("modelPath", "")).strip():
+        return None, {}
+    return ProviderConfig(mode="local", model_path=kept["modelPath"], writer_path=kept.get("writerPath") or "", n_ctx=kept.get("nCtx") or 8192, n_gpu_layers=kept.get("nGpuLayers", -1)), kept
+
+
+def model(r: Report, desk: Desk, folder: Path, steps: set = frozenset()):
+    """What the real model makes of files whose right answers are known."""
+    from app import jobs, server, spelling
+    from app.llm import build_llm, local
+
+    cfg, _ = real_model()
+    if cfg is None:
         return r.add("LOOK", "The model was not tested", "Choose a local model in Settings first.")
-    cfg = ProviderConfig(mode="local", model_path=kept["modelPath"], writer_path=kept.get("writerPath") or "", n_ctx=kept.get("nCtx") or 8192, n_gpu_layers=kept.get("nGpuLayers", -1))
     some = [(what, path, server.check_model(path, cfg.n_ctx)["message"]) for what, path in (("Model for Latvian texts", cfg.writer_path), ("Model", cfg.model_path)) if path]
     for what, path, note in some:                               # looked at before the memory is full
         since = time.time()
@@ -662,8 +669,6 @@ def main():
     from app.models import ProviderConfig
     if gpu := gguf.detect_gpu():
         r.say(f"{gpu['name']}, {gpu['freeMiB'] / 1024:.1f} of {gpu['totalMiB'] / 1024:.1f} GB free")
-        if gpu["freeMiB"] < 0.7 * gpu["totalMiB"] and (users := gguf.gpu_users(6)):
-            r.say("Graphics memory is held by: " + ", ".join(f"{n} {v / 1024:.1f} GB" for n, v in users))
     folder = Path(tempfile.mkdtemp(prefix="klade_all_files_"))
     files = samples.make(folder / "samples")
     (results := folder / "results").mkdir()

@@ -296,7 +296,7 @@ Klade opens the `.gguf` file directly with `llama-cpp-python`. No LM Studio, no 
 
 **A second model for Latvian.** Most small models understand Latvian but invent words when they write it. A model made for the languages of the EU, like EuroLLM 9B Instruct, writes real Latvian, but it calculates and answers worse. So Settings has a second field, "Model for Latvian texts". Klade uses it to translate into Latvian, to correct Latvian and to write new Latvian files. Slides, questions, invoices, the chat and everything that needs facts from a file stay with the first model. Only one of them is in the graphics memory at a time, so a change takes as long as loading it. The field can stay empty.
 
-**GPU layers.** `-1` is automatic: everything if it fits, otherwise as many layers as your free graphics memory holds. If loading fails, Klade retries with fewer. Any other number is used as given. `0` is CPU only. When other programs hold the graphics memory, Klade names them and says how much each takes. Close them, and with the next question Klade loads the model again with more layers on the GPU.
+**GPU layers.** `-1` is automatic: everything if it fits, otherwise as many layers as your free graphics memory holds. If loading fails, Klade retries with fewer. Any other number is used as given. `0` is CPU only. When a game was closed in the meantime, the next question loads the model again with more layers on the GPU.
 
 **Context size** is how much text the model reads per step. The default is 8192.
 
@@ -399,6 +399,8 @@ cd frontend && npm install && npm run build         # only after UI changes
 
 `test-everything.bat --only office` runs one part, `test-everything.bat --only model --steps contradictions` one step with your model. "LOOK" in the list means that the model answered differently than expected, which can still be right.
 
+**`test-my-files.bat`** does the same with your own files. A double-click takes the files that lie beside the folder of Klade, or drop files onto it. Every job gets every file it takes, in the real window and with your model, and everything it makes is opened and compared with the file it came from. It also makes mistakes on purpose, in a copy, and looks whether Klade finds them. Your files are only read, and nothing is sent anywhere. With a model it takes an hour or two, so start it before you go to sleep. `test-my-files.bat --no-model` is ready in about 15 minutes, `--jobs digest,hide` runs only some jobs. The report is `my-files-report.zip`. It holds texts and pictures of your files, so give it only to somebody who may see them.
+
 `tests/test_everything.py` gives every job every kind of file, about 80 of them: damaged, locked, renamed, empty, huge. It also plays a model that answers nonsense or stops in the middle. A longer run: set `KLADE_ALL=1` and `KLADE_SEEDS=100`. `KLADE_FIRST` is the number of the first random file, so a failure can be repeated.
 
 After a wanted change of the window: `python tests/walk.py en --remember` writes down what every page has now, and `python tests/make_pictures.py` takes the pictures of this page again.
@@ -407,7 +409,7 @@ After a wanted change of the window: `python tests/walk.py en --remember` writes
 
 - **"The local model runtime is not installed" or "too old for this model".** Close Klade, run `install-local-model.bat`.
 - **"It works, but only on the CPU".** Same fix. If it falls back to CPU again, update the NVIDIA driver.
-- **Local model is very slow.** Klade tells which programs take the graphics memory, on the page of the result and in Settings. Close them, or use a smaller model.
+- **Local model is very slow.** Close games and other programs that use graphics memory, or use a smaller model.
 - **Many statements removed.** The model is too weak for this report. Try a stronger one.
 - **No slide pictures.** They need PowerPoint or LibreOffice on this computer.
 - **Word or PowerPoint hangs while Klade draws pages.** Set `KLADE_OFFICE=0`, then only LibreOffice is used.

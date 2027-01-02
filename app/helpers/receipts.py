@@ -199,6 +199,10 @@ def read(desk: Desk) -> dict:
             failed.append([name, str(e)])
             continue
         got = 0
+        whole = [t for _, t in parts] + ([p.text for p in desk.content(path, ext, name).pieces if p.text] if ext != ".pdf" else [])
+        if kinds.of_text("\n".join(whole)) == "report":         # the slides or pages of a report, each on its own, look like nothing
+            failed.append([name, kinds.WRONG["report", "receipt"]])
+            continue
         for page, text in parts:
             if kinds.of_text(text) in ("report", "statement", "contract") or len(rows) >= _ROOF:
                 continue

@@ -104,7 +104,6 @@ def _load(path: Path, n_ctx: int, requested: int):
     gpu = gguf.detect_gpu()
     layers = plan_gpu_layers(desc, n_ctx, requested, gpu)
     total = desc.get("layers") or 0
-    slow = gguf.crowded(desc, n_ctx, gpu) if requested < 0 else ""
     while True:
         runtime.clear_log()
         t = time.monotonic()
@@ -127,7 +126,7 @@ def _load(path: Path, n_ctx: int, requested: int):
             layers = int(now * 0.75)   # automatic mode: retry with fewer layers on the GPU
     log.info("loaded %s in %.1f s, GPU layers %s", path.name, time.monotonic() - t,
              runtime.offloaded_layers() or layers)
-    llm._klade_plan = {"desc": desc, "layers": layers, "slow": slow}
+    llm._klade_plan = {"desc": desc, "layers": layers, "part": requested < 0 <= layers < total}
     return llm, n_ctx
 
 
@@ -149,7 +148,7 @@ def held_here() -> float:
 def _roomier(llm, n_ctx: int) -> bool:
     """Whether much more of a model would fit now than when it was loaded: a game was closed since then"""
     plan = getattr(llm, "_klade_plan", None)
-    if not plan or not plan["slow"]:
+    if not plan or not plan["part"]:
         return False
     gpu, total = gguf.detect_gpu(), plan["desc"]["layers"]
     if not gpu:
@@ -194,7 +193,6 @@ class LocalLLM(LLM):
                     _close(_CACHE.pop((str(path), n_ctx, n_gpu_layers))[0])
                 there = _in_memory(*self._file)
         self._llm, n_ctx = there
-        self.slow = (getattr(self._llm, "_klade_plan", None) or {}).get("slow", "")
         self.projector = find_projector(path)
         if self.projector is None:
             self.blind = f"This model cannot see pictures yet. Run let-ai-see-pictures{runtime.END} in the Klade folder once, it adds what is missing (122 MB)."

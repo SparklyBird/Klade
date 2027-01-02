@@ -5036,9 +5036,9 @@
   "Nav zināms",
   "Неизвестно"
  ],
- "Every name comes back in one form, so check the endings of the words.": [
-  "Katrs vārds atgriežas vienā formā, tāpēc pārbaudiet vārdu galotnes.",
-  "Каждое имя возвращается в одной форме, поэтому проверьте окончания слов."
+ "Where the sentence is as before, a name comes back as it was. In new sentences check the endings of the words.": [
+  "Kur teikums ir kā agrāk, vārds atgriežas tāds, kāds bija. Jaunos teikumos pārbaudiet vārdu galotnes.",
+  "Где предложение осталось прежним, имя возвращается в той же форме. В новых предложениях проверьте окончания слов."
  ],
  "There is no place like [Person 1] in this file.": [
   "Šajā failā nav tādu vietu kā [Persona 1].",
@@ -11566,25 +11566,9 @@
   "Gandrīz viss darbojas videokartē: apmēram {n} no {n2} slāņiem ({t}).",
   "Почти вся она работает на видеокарте: около {n} из {n2} слоёв ({t})."
  ],
- "It is bigger than your graphics memory ({t}).": [
-  "Tas ir lielāks par videokartes atmiņu ({t}).",
-  "Она больше, чем видеопамять ({t})."
- ],
- "About {n} of {n2} layers run on the GPU, the rest on the CPU, so it is slower.": [
-  "Apmēram {n} no {n2} slāņiem darbojas videokartē, pārējie procesorā, tāpēc tas ir lēnāks.",
-  "Около {n} из {n2} слоёв работают на видеокарте, остальные на процессоре, поэтому она медленнее."
- ],
- "Other programs hold {x} of {x2} GB of graphics memory, so the AI is slow.": [
-  "Citas programmas aizņem {x} no {x2} GB videokartes atmiņas, tāpēc MI ir lēns.",
-  "Другие программы занимают {x} из {x2} ГБ видеопамяти, поэтому ИИ работает медленно."
- ],
- "Most of it: {x}.": [
-  "Visvairāk: {x}.",
-  "Больше всего: {x}."
- ],
- "Close what you do not need.": [
-  "Aizveriet to, kas nav vajadzīgs.",
-  "Закройте то, что не нужно."
+ "About {n} of {n2} layers run on the GPU, the rest on the CPU, so it is slower ({t}).": [
+  "Apmēram {n} no {n2} slāņiem darbojas videokartē, pārējie procesorā, tāpēc tas ir lēnāks ({t}).",
+  "Около {n} из {n2} слоёв работают на видеокарте, остальные на процессоре, поэтому она медленнее ({t})."
  ],
  "It works, but only on the CPU, which is slow.": [
   "Tas darbojas, bet tikai ar procesoru, un tas ir lēni.",
@@ -11769,6 +11753,22 @@
  "Unsupported array element type {n}.": [
   "Neatbalstīts elementu veids {n}.",
   "Неподдерживаемый тип элементов {n}."
+ ],
+ "Klade found no text in this picture.": [
+  "Klade šajā attēlā teksta neatrada.",
+  "Klade не нашёл текста на этой картинке."
+ ],
+ "{x}: Klade found no text in this picture.": [
+  "{x}: Klade šajā attēlā teksta neatrada.",
+  "{x}: Klade не нашёл текста на этой картинке."
+ ],
+ "Left out: {x}: Klade found no text in this picture.": [
+  "Izlaists: {x}: Klade šajā attēlā teksta neatrada.",
+  "Пропущено: {x}: Klade не нашёл текста на этой картинке."
+ ],
+ "This looks like an annual report, not like a receipt.": [
+  "Tas izskatās pēc gada pārskata, nevis pēc čeka.",
+  "Это похоже на годовой отчёт, а не на чек."
  ],
  "A total does not add up": [
   "Summa nesakrīt",

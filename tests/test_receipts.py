@@ -71,3 +71,16 @@ def test_photos(client, tmp_path, monkeypatch, n, angle):
     r = run(client, "receipts", [("photo.jpg", photo.read_bytes())])["helper"]["rows"][0]
     want = receipts.one(RECEIPTS[n])
     assert [r[k] for k in ("date", "total", "vat", "category")] == [want[k] for k in ("date", "total", "vat", "category")], r
+
+
+@pytest.mark.parametrize("mode, error", [("receipts", "This looks like an annual report, not like a receipt."), ("bank", "This looks like an annual report, not like a bank statement."), ("invoices", "This looks like an annual report, not like an invoice.")])
+def test_a_report_is_none_of_these_in_any_format(client, files, mode, error):  # noqa: F811
+    """As Excel a loan with its rate and its last day was taken for a payment of 5 euros."""
+    report = files["Gada pārskats 2025.docx"]
+    s = run(client, "convert", [(report.name, report.read_bytes())])
+    sheet = client.get(f"/api/jobs/{s['id']}/download").content
+    for name, data in (("Gada pārskats.xlsx", sheet), (report.name, report.read_bytes())):
+        job = client.post("/api/jobs", data={"options": f'{{"mode": "{mode}"}}'}, files=[("source", (name, data))]).json()["id"]
+        from test_helpers import wait
+        s = wait(client, job)
+        assert s["status"] == "error" and s["error"] == error, (name, s["error"])

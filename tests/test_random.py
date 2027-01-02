@@ -143,7 +143,7 @@ def private(r: random.Random) -> tuple:
     people, firms = r.sample(NAMES, 3), [f"SIA “{f}”" for f in r.sample(FIRMS, 2)]
     codes = [f"{r.randint(10, 28)}{r.randint(10, 12)}{r.randint(50, 99)}-{r.randint(10000, 29999)}", f"LV{r.randint(10, 99)}HABA{r.randint(10 ** 12, 10 ** 13 - 1)}", f"+371 2{r.randint(1000000, 9999999)}", f"{r.choice(WORDS)}@{r.choice(WORDS)}.example", f"4000{r.randint(1000000, 9999999)}"]
     lines = [f"Līgumu paraksta valdes loceklis {people[0]} un direktore {people[1]}.", f"{firms[0]} maksā {firms[1]} par remontu {r.randint(100, 9000)},50 EUR.", f"Personas kods {codes[0]}, konts {codes[1]}.", f"Tālrunis {codes[2]}, pasts {codes[3]}.", f"{firms[1]}, reģ. Nr. {codes[4]}.",
-             f"Grāmatvede {people[2]} pārbauda rēķinus.", f"{firms[0]} birojs ir slēgts.", "Līgums ir spēkā vienu gadu.", f"Valdes loceklis {people[0]} atbild par drošību."]
+             f"Grāmatvede {people[2]} pārbauda rēķinus.", f"{firms[0]} birojs ir slēgts.", "Līgums ir spēkā vienu gadu.", f"Valdes loceklis {people[0]} atbild par drošību.", f"Īpašniece ir {firms[1].split('“')[1][:-1]}, tā raksta {people[2].split()[1]}."]
     r.shuffle(lines)
     return people, firms, codes, lines
 

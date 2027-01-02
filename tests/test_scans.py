@@ -117,6 +117,30 @@ def test_two_columns_of_text_are_no_table(tmp_path):
     assert not [b for b in read_pdf(tmp_path / "b.pdf").blocks if b.kind == "table"]
 
 
+def test_a_foot_that_is_written_first_does_not_move_the_tables(tmp_path):
+    """Excel writes the foot of a page before everything else. All tables of the page then stood before its text, and "Check for mistakes"
+    compared every amount with the wrong note."""
+    c = canvas.Canvas(str(tmp_path / "a.pdf"), pagesize=A4)
+    for page in range(3):
+        c.setFont("Helvetica", 9)
+        c.drawString(60, 30, f"Harbour Tools, page {page + 1}")
+        for n in range(3):
+            top = 760 - 220 * n
+            c.setFont("Helvetica-Bold", 14)
+            c.drawString(60, top, f"{3 * page + n + 1}. Note about {['boats', 'ropes', 'oars'][n]}")
+            c.setFont("Helvetica", 10)
+            for r, row in enumerate([("", "2025", "2024"), (f"Kind {n}", "1 200", "900"), ("Others", "45", "50"), ("Total", "1 245", "950")]):
+                for x, text in zip((60, 300, 420), row):
+                    c.drawString(x, top - 30 - 16 * r, text)
+        c.showPage()
+    c.save()
+    doc = read_pdf(tmp_path / "a.pdf")
+    kinds_ = [b.kind for b in doc.blocks if b.kind in ("heading", "table")]
+    assert kinds_ == ["heading", "table"] * 9, kinds_
+    titles = [t.title for t in Read.of(pieces.read(tmp_path / "a.pdf", ".pdf", tmp_path, None)).tables]
+    assert titles[:3] == ["1. Note about boats", "2. Note about ropes", "3. Note about oars"] and len(titles) == 9
+
+
 def test_long_names_in_two_lines_stay_one_row():
     words = [(10, 10, 60, 18, "Costs"), (200, 10, 230, 18, "2025"), (10, 24, 110, 32, "Wages"), (200, 24, 230, 32, "100"), (10, 38, 150, 46, "Social security"),
              (200, 38, 230, 46, "20"), (10, 49, 120, 57, "contributions"), (10, 64, 60, 72, "Sum"), (200, 64, 230, 72, "120")]
@@ -279,6 +303,54 @@ def test_photos_are_the_pages_of_one_document(client, languages, tmp_path):
     picture().rotate(90, expand=True).save(tmp_path / "page 2.jpg")         # held sideways
     job = run(client, [tmp_path / "page 1.jpg", tmp_path / "page 2.jpg"], {"mode": "check", "joined": True}, 180)
     assert job["status"] == "done" and job["slides"] == 2, job["error"]
+
+
+def landscape(seed=3) -> Image.Image:
+    """Hills, a sun and a few trees: a picture without a word"""
+    rnd, im = random.Random(seed), Image.new("RGB", (1400, 900), "#9fc4e8")
+    d = ImageDraw.Draw(im)
+    d.ellipse((1050, 80, 1210, 240), fill="#f6d365")
+    for color, high in (("#7a9e7e", 480), ("#4f7a5b", 600), ("#2f5240", 740)):
+        d.polygon([(0, 900), *((x, high + rnd.randint(-90, 90)) for x in range(0, 1500, 100)), (1400, 900)], fill=color)
+    for _ in range(14):
+        x, y, h = rnd.randint(40, 1360), rnd.randint(560, 860), rnd.randint(40, 130)
+        d.line((x, y, x, y - h), fill="#3b2a1e", width=7)
+        d.ellipse((x - h // 3, y - h - h // 2, x + h // 3, y - h // 3), fill="#27452f")
+    return im
+
+
+def test_signs_without_sense_are_no_text():
+    for text, good in (("AJ \u043e \u041c wv | \u0418 A \\ a N = 7 \u0438 014 A", False), ("", False), ("| - _ . 7", False), ("Room 12", True), ("STOP", True), ("Kop\u0101 12,40 EUR", True), ("x " * 90 + "Harbour tools were sold to eleven customers this morning", True)):
+        assert ocr._has_text(text) == good, text
+
+
+@needs_ocr
+def test_a_picture_without_text(client, languages, tmp_path):
+    landscape().save(tmp_path / "hills.jpg")
+    report(tmp_path / "Report.docx", 2025)
+    for options in ({"mode": "convert", "output": "xlsx"}, {"mode": "dates"}, {"mode": "invoices"}, {"mode": "check"}):
+        job = run(client, [tmp_path / "hills.jpg"], options, 120)
+        assert (job["status"], job["error"]) == ("error", "Klade found no text in this picture."), options
+    job = run(client, [tmp_path / "hills.jpg"], {"mode": "convert", "output": "pdf"}, 120)           # a picture as PDF is still useful
+    assert job["status"] == "done" and not job["warnings"], job["error"]
+    with pdfs.open(client.get(f"/api/jobs/{job['id']}/download").content) as d:
+        assert len(d) == 1 and d[0].pictures() and not d[0].text().strip()
+    job = run(client, [tmp_path / "hills.jpg", tmp_path / "Report.docx"], {"mode": "dates"}, 120)    # the other file is used
+    assert job["status"] == "done" and job["source"] == "Report.docx" and not job["others"] and "Left out: hills.jpg: Klade found no text in this picture." in job["warnings"], job["error"]
+    job = run(client, [tmp_path / "Report.docx", tmp_path / "hills.jpg"], {"mode": "match"}, 120)
+    assert job["error"] == "hills.jpg: Klade found no text in this picture."
+
+
+@needs_ocr
+def test_a_photo_of_a_list_is_matched(client, languages, tmp_path):
+    """The door was open for photos, and then the server did not take them."""
+    picture().save(tmp_path / "photo.jpg")
+    other = [list(r) for r in SHEET]
+    other[4][2:] = ["4 280", "3 860"]
+    report(tmp_path / "Report.docx", 2025, other)
+    job = run(client, [tmp_path / "photo.jpg", tmp_path / "Report.docx"], {"mode": "match"}, 180)
+    assert job["status"] == "done", job["error"]
+    assert job["helper"]["count"]["other"] == 1, job["helper"]["count"]
 
 
 # ── two files side by side ───────────────────────────────────────────────────────────────────────

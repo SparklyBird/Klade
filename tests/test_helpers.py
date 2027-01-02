@@ -711,6 +711,21 @@ def test_private_data_leaves_a_pdf(client):
     assert "Miller" not in text and "20000001" not in text and "example" not in text and "The rent is 450.00 euro." in text and "signs." in text
 
 
+@pytest.mark.parametrize("text, found", [("Drawn By: Peter Ostas", {"Peter Ostas": "person"}), ("Zīmēja: P. Krastiņš\nPārbaudīja: Anna Upe", {"P. Krastiņš": "person", "Anna Upe": "person"}), ("REV: 1.0, Company: BRIGHT, Sheet: 1/2", {"BRIGHT": "company"}), ("Company:\nBright Lamps\nDate:", {"Bright Lamps": "company"}),
+                                         ("Customer: the one who pays", {}), ("Company:\nDate: 2025-04-18", {}), ("Klients: Persona, kas pērk preci un par to samaksā visu summu", {}), ("Author: see page 2", {})])
+def test_names_after_their_label(text, found):
+    assert dict(hide.find(text)) == found
+
+
+def test_the_corner_of_a_drawing_is_hidden_too(client, tmp_path):
+    from circuits import door_sensor
+    door_sensor(tmp_path / "d.pdf")
+    s = run(client, "hide", [("d.pdf", (tmp_path / "d.pdf").read_bytes())])
+    assert [(o["text"], o["kind"]) for o in s["helper"]["items"]] == [("A. Miller", "person")]
+    with pdfs.open(got(client, s)) as out:
+        assert not any("Miller" in p.text() for p in out)
+
+
 def test_names_from_the_model_must_stand_in_the_text(client, monkeypatch):
     with_model(monkeypatch, lambda system, user: {"people": ["Zane Upe", "Nobody Here"], "companies": [], "places": []})
     s = run(client, "hide", text="Yesterday Zane Upe came. Zanei Upei patika.")
@@ -844,6 +859,31 @@ def test_names_come_back(client):
     assert client.delete("/api/recent").status_code == 200
     s = wait(client, send(client, "back", text="[Persona 1] raksta.").json()["id"])
     assert s["status"] == "error" and "does not know the names" in s["error"]
+
+
+def test_names_come_back_with_their_endings(client):
+    """A label stands for a name in every form. Where the sentence is as before, the same form returns"""
+    from app import recent
+    lines = ["Valdes loceklis Jānis Ozoliņš", "Jānim Ozoliņam pieder Zilā Laiva.", "Ozoliņa paraksts ir SIA “Zilā Laiva” līgumā.", "Bez Jāņa Ozoliņa neviens neraksta."]
+    s = run(client, "hide", [("a.docx", word(*lines))], window="lv")
+    raw = got(client, s)
+    for _ in range(100):                                        # the list of last files is written a moment later
+        if [d for d in recent.states("hide") if d["id"] == s["id"]]:
+            break
+        time.sleep(0.1)
+    texts = [p.text for p in Docx(io.BytesIO(raw)).paragraphs]
+    assert texts[1] == "[Persona 1] pieder [Uzņēmums 1]." and not re.search("Ozoli|Zil", " ".join(texts))
+    back = run(client, "back", [("a - hidden.docx", raw)], window="lv")
+    assert [p.text for p in Docx(io.BytesIO(got(client, back))).paragraphs] == lines
+    changed = Docx(io.BytesIO(raw))                             # an AI wrote a sentence in front, and one is gone
+    changed.paragraphs[0].insert_paragraph_before("[Persona 1] vada uzņēmumu.")
+    gone = changed.paragraphs[3]._element
+    gone.getparent().remove(gone)
+    changed.save(b := io.BytesIO())
+    back = run(client, "back", [("a - hidden.docx", b.getvalue())], window="lv")
+    assert [p.text for p in Docx(io.BytesIO(got(client, back))).paragraphs] == ["Jānis Ozoliņš vada uzņēmumu.", lines[0], lines[1], lines[3]]
+    said = run(client, "back", text="Sveiki! [Persona 1] pieder [Uzņēmums 1].", window="lv")       # pasted from a chat
+    assert said["helper"]["text"] == "Sveiki! Jānim Ozoliņam pieder Zilā Laiva."
 
 
 def test_names_come_back_under_black_bars(client):

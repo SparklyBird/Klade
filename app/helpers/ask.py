@@ -70,7 +70,7 @@ class Files:
 
     def place(self, quote: str) -> dict:
         """Where a quote stands: file, page there, page in the preview and the part of it, the heading above it."""
-        index, doc = self.material.index, self.doc
+        index, doc, quote = self.material.index, self.doc, re.sub(r"^#+ ", "", quote)            # the mark of a heading, for the model
         i, page = index.locate_block(quote), index.locate_page(quote)
         out = {"quote": quote, "file": self.names[0], "page": None, "leaf": None, "box": None, "heading": ""}
         block = doc.blocks[i] if i is not None else None

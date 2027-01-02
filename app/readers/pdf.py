@@ -301,10 +301,12 @@ def _read(file: pdf.Pdf, path: Path) -> Document:
                 out.append(pending.pop(0)[1])
 
         for blk in blocks:
-            flush_tables(blk["y0"])
             lines = [l for l in blk["lines"]
                      if not (l["margin"] and (re.sub(r"\d+", "#", l["text"]) in repeated
                                               or re.fullmatch(r"\W*\d+\W*", l["text"])))]
+            if not lines:                                       # the foot of the page. Some programs write it first, and then all tables would stand before the text
+                continue
+            flush_tables(blk["y0"])
             cur = None  # (kind, level, text)
             for l in lines:
                 lvl = hlevel(l["size"], l["bold"], len(lines) == 1 and len(l["text"]) <= 90

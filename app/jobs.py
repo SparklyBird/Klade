@@ -58,6 +58,7 @@ class Job:
     others: list = field(default_factory=list)    # [(path, extension, name)]: more reports for one deck, or the second file to compare
     scan: bool = False              # the source was read from pictures
     scan_note: str = ""             # and what the user should know about that
+    bare: bool = False              # a picture without any text, which becomes a PDF as it is
     need: str = ""                  # what is missing: "ocr" = the language files of the text recognition
     style_path: Optional[Path] = None
     pasted_text: Optional[str] = None
@@ -67,7 +68,6 @@ class Job:
     progress: float = 0.0
     message: str = ""
     warnings: list = field(default_factory=list)
-    slow: str = ""                                              # why the model is slow at the moment. Not kept with the job
     look_warnings: list = field(default_factory=list)
     stats: dict = field(default_factory=dict)
     sources: list = field(default_factory=list)   # where every statement comes from
@@ -208,7 +208,7 @@ class JobManager:
         if job.result:
             res = {k: job.result[k] for k in ("filename", "size", "kind")}
         return {"id": job.id, "status": status, "stage": job.stage, "progress": round(job.progress, 3),
-                "message": job.message, "warnings": [*job.warnings, *([job.slow] if job.slow else [])], "slow": job.slow, "stats": job.stats,
+                "message": job.message, "warnings": job.warnings, "stats": job.stats,
                 "sources": job.sources if status == "done" else [],
                 "removed": job.removed if status == "done" else [],
                 "result": res, "error": job.error, "preview": job.preview, "slides": len(job.slides), "parts": job.parts if job.slides else [], "drawn": job.drawn, "version": job.version,
@@ -307,7 +307,7 @@ class JobManager:
             others = [[f"other{i}{p.suffix}", ext, name] for i, (p, ext, name) in enumerate(job.others)]
         if s is not None and s.example:
             files["example" + s.example.suffix] = s.example
-        facts = {"options": job.opts.model_dump(mode="json"), "source_name": job.source_name, "text": job.pasted_text, "ext": job.source_ext, "others": others, "scan_note": job.scan_note, "scan": job.scan, "saved_style": job.saved_style,
+        facts = {"options": job.opts.model_dump(mode="json"), "source_name": job.source_name, "text": job.pasted_text, "ext": job.source_ext, "others": others, "scan_note": job.scan_note, "scan": job.scan, "bare": job.bare, "saved_style": job.saved_style,
                  "fixes": job.fixes, "okay": job.okay, "doubts": job.doubts, "suit": s and {**{k: getattr(s, k) for k in ("kind", "paper", "look", "example_key", "example_name", "changes", "layout", "live", "text", "names")}, "marks": list(s.marks), "extras": list(s.extras), "columns": [[t, c, v] for (t, c), v in s.columns.items()]},
                  "chat": [{**e, "files": [{**f, "id": ""} for f in e.get("files", [])]} for e in job.chat if e["status"] != "working"]}
         if job.state is not None:
@@ -350,7 +350,7 @@ class JobManager:
         def find(name):
             return next((p for n, p in here.items() if n.rsplit(".", 1)[0] == name), None)
         opts = JobOptions(**{k: v for k, v in d["options"].items() if k in JobOptions.model_fields})
-        job = Job(job_id, workdir, opts, ProviderConfig(), source_path=find("source"), source_ext=d["ext"], source_name=d["source_name"], pasted_text=d["text"], scan=d["scan"], scan_note=d["scan_note"],
+        job = Job(job_id, workdir, opts, ProviderConfig(), source_path=find("source"), source_ext=d["ext"], source_name=d["source_name"], pasted_text=d["text"], scan=d["scan"], scan_note=d["scan_note"], bare=d.get("bare", False),
                   others=[(here[name], ext, shown) for name, ext, shown in d["others"]], chat=d["chat"], saved_style=d["saved_style"], okay=d.get("okay") or [], doubts=d.get("doubts"))
         if d.get("state") is not None:
             job.state, job.cfg = d["state"], cfg or ProviderConfig()
@@ -611,10 +611,10 @@ class JobManager:
             folder = job.workdir / path.stem                # two files must not share their temporary ones
             folder.mkdir(exist_ok=True)
             content = pieces.read(path, ext, folder, job.data_json if other is None else None)
-        if not content.pieces:
+        if not content.pieces and not (job.bare and other is None):
             raise UserError(f"{f'{name} has' if other else 'The document has'} no readable content.")
         read_ = [re.sub(r'(is very large\.) The PDF shows its first (\d+) rows and .*', r'\1 Only its first \2 rows were read.', w) for w in content.warnings] if job.opts.mode in HELPERS else content.warnings       # a helper makes no PDF of it
-        job.warnings.extend(w for w in read_ if w not in job.warnings)
+        job.warnings.extend(w for w in read_ if w not in job.warnings and not job.bare)
         if not content.title or path is not None and content.title == path.stem:
             content.title = Path(name).stem
         return Read.of(content)
@@ -653,19 +653,32 @@ class JobManager:
         else:
             pages = False
         scans = [i for i, (path, ext, _) in enumerate(files) if pages or ocr.is_scan(path, ext)]
-        read = 0
+        read, blank = 0, []
         for n, i in enumerate(scans):
             path, ext, name = files[i]
             out = job.workdir / f"read{i}.pdf"
 
             def progress(share, text, n=n):
                 self._progress(job, "reading", 0.02 + 0.5 * (n + share) / len(scans), text)
-            read += ocr.recognise(path, ext, out, progress, job.cancel.is_set)
+            looked, found = ocr.recognise(path, ext, out, progress, job.cancel.is_set)
             if job.cancel.is_set():
                 raise Cancelled()
             files[i] = (out, ".pdf", name)
+            read += found
+            blank += [] if found else [i]
+        job.bare = bool(blank) and len(files) == 1 and job.opts.mode == "convert" and job.opts.output == "pdf"
+        if blank and not job.bare and job.opts.mode not in ("names", "word"):        # they have something to do with a picture, too
+            if len(files) == 1 or len(blank) == len(files):
+                raise UserError("Klade found no text in this picture.")
+            if job.opts.mode in ("compare", "letters", "next", "match"):
+                raise UserError(f"{files[blank[0]][2]}: Klade found no text in this picture.")
+            job.warnings += [f"Left out: {files[i][2]}: Klade found no text in this picture." for i in blank]
+            files, scans = [f for i, f in enumerate(files) if i not in blank], [i - sum(b < i for b in blank) for i in scans if i not in blank]
         if scans:
-            (job.source_path, job.source_ext, _), job.others, job.scan = files[0], files[1:], 0 in scans
+            (job.source_path, job.source_ext, job.source_name), job.others, job.scan = files[0], files[1:], 0 in scans
+        elif blank:
+            (job.source_path, job.source_ext, job.source_name), job.others = files[0], files[1:]
+        if read:
             job.scan_note = f"The text was read from {'a picture' if read == 1 else f'{read} pictures'}. Some letters and numbers can be wrong, so compare the numbers with the original."
             job.warnings.append(job.scan_note)
 
@@ -713,7 +726,6 @@ class JobManager:
                         job.warnings.append(f"The AI did not take part: {redact(str(e), [c.api_key])}")
                         return None
                 llm = job.desk.cache["llm"]
-                job.slow = getattr(llm, "slow", "")
                 llm.should_stop = lambda: job.cancel.is_set() or job.stop.is_set()
                 return llm
 
@@ -924,7 +936,7 @@ class JobManager:
             return
         if job.style_path:
             job.styles[job.style_key] = job.style_path
-        suit = Suit(kind, o.paper if job.source_ext in SAME or job.scan else "own", o.look or "word", job.style_path, job.style_key if job.style_path else "", job.style_key.split("|")[0] if job.style_path else "", layout=o.layout, live=o.live, text=o.text, changes=styles.changes(o.saved),
+        suit = Suit(kind, "same" if job.bare else o.paper if job.source_ext in SAME or job.scan else "own", o.look or "word", job.style_path, job.style_key if job.style_path else "", job.style_key.split("|")[0] if job.style_path else "", layout=o.layout, live=o.live, text=o.text, changes=styles.changes(o.saved),
                     extras=extra.at_once(job.read.content.plan))
         job.saved_style = o.saved
         try:
@@ -1308,7 +1320,6 @@ class JobManager:
                 out = Outcome(undo=True)
             else:
                 llm = build_llm(cfg)
-                job.slow = getattr(llm, "slow", "")
                 llm.should_stop = job.stop.is_set
                 llm.on_reply = lambda asked, raw: replies.append(raw)
 
@@ -1425,7 +1436,6 @@ class JobManager:
                 job.stats = {"sections": len(plan.sections), "ai_used": False}
             else:
                 llm = build_llm(job.cfg)
-                job.slow = getattr(llm, "slow", "")
                 plan, stats, warns = summarize(doc, llm, job.opts, lambda s, f, m: self._progress(job, s, f, m),
                                                job.cancel.is_set)
                 job.removed = stats.pop("removed", [])

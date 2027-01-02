@@ -42,12 +42,6 @@ export function RunView({ job, running, failure, onReset, onCancel, onRetry }) {
             <span style={{ width: `${Math.max(4, Math.round(((job && job.progress) || 0) * 100))}%` }} />
           </div>
           <p className="run-msg">{(job && job.message) || 'Starting'}</p>
-          {job && job.slow && (
-            <p className="notice" data-tone="warn">
-              <Alert width={16} height={16} />
-              <span>{job.slow}</span>
-            </p>
-          )}
         </>
       )}
       <div className="row">

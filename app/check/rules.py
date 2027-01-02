@@ -382,6 +382,8 @@ class Check:
         for p in self.content.pieces:
             if p.kind in ("heading", "title"):
                 heading = p.text
+                if re.fullmatch(r"Slide \d+", p.text):          # the name Klade gives to a slide without a title
+                    continue
             lines += [(t, src, heading, p.page) for t, src in ([(p.text, p.src)] if p.text else [(c.text, c.src) for r in (p.grid.rows if p.grid else ()) for c in r if c is not None and c.text])]
         whole = "\n".join(x[0] for x in lines)
         lang = spelling.language(whole)

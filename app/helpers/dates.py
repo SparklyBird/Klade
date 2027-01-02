@@ -64,7 +64,7 @@ def _named(llm, rows: list, say, stopped):
             continue
         for x in data.get("items", []) if isinstance(data, dict) else []:
             if isinstance(x, dict) and isinstance(x.get("n"), int) and 1 <= x["n"] <= len(part):
-                r, name = part[x["n"] - 1], line(x.get("name"), 90).rstrip(".")
+                r, name = part[x["n"] - 1], line(x.get("name"), 90).rstrip(".").lstrip("•·-–— ")
                 if name and numbers_in(name, [r["text"]]):
                     r["name"] = name
                 if x.get("matters") == "no" and not r["deadline"]:
@@ -74,7 +74,7 @@ def _named(llm, rows: list, say, stopped):
 def _short(r: dict) -> str:
     """Without a model: the sentence itself, without its date."""
     text = re.sub(r"\s*\(?\d{1,2}[./]\d{1,2}[./]\d{4}\.?\)?|\d{4}\.\s?gada \d{1,2}\.\s?\w+", " …", r["text"])
-    text = " ".join(text.split())
+    text = " ".join(text.split()).lstrip("•·-–— ")
     return text if len(text) <= 70 else text[:68].rsplit(" ", 1)[0] + " …"
 
 

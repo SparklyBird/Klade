@@ -97,8 +97,9 @@ def _bare(page) -> bool:
     return sum(place.cut(page.rect).area for place, _, _ in page.pictures()) > 0.4 * page.rect.area
 
 
-def recognise(path, ext: str, out: Path, progress: Callable[[float, str], None] = lambda share, text: None, cancelled: Callable[[], bool] = lambda: False) -> int:
-    """Writes a PDF with text. path: also a list of pictures that are its pages. How many pages were read is the answer. Pages that have text already stay as they are."""
+def recognise(path, ext: str, out: Path, progress: Callable[[float, str], None] = lambda share, text: None, cancelled: Callable[[], bool] = lambda: False) -> tuple:
+    """Writes a PDF with text. path: also a list of pictures that are its pages. How many pages were looked at is the answer, and on how many
+    of them there was text. Pages that have text already stay as they are."""
     if not ready():
         raise Missing("This is a scan or a photo. Klade needs its text recognition for it.")
     made, notes = pdf.Pdf(), {}
@@ -138,7 +139,7 @@ def recognise(path, ext: str, out: Path, progress: Callable[[float, str], None] 
         made.close()
         if source is not None:
             source.close()
-    return len(notes)
+    return len(notes), sum(not n.get("blank") for n in notes.values())
 
 
 def _ink(picture: Image.Image) -> float:
@@ -164,10 +165,19 @@ def _legible(picture: Image.Image) -> Image.Image:
     return picture.resize((round(picture.width * k), round(picture.height * k)), Image.LANCZOS)
 
 
+def _real(text: str) -> int:
+    """How many words and numbers it has, and not just signs"""
+    return sum(bool(re.fullmatch(r"\W*(?:[^\W\d_][^\W\d_A-Z\u0410-\u042f]{2,}|[^\W\d_a-z\u0430-\u044f]{3,}|[\d.,/]*\d{2}[\d.,/]*)\W*", w)) for w in text.split())
+
+
 def _quality(text: str) -> float:
     """How much of it looks like words and numbers. Letters on their side give a mess."""
-    found = text.split()
-    return sum(bool(re.fullmatch(r"\W*(?:[^\W\d_][^\W\d_A-Z\u0410-\u042f]{2,}|[^\W\d_a-z\u0430-\u044f]{3,}|[\d.,/]*\d{2}[\d.,/]*)\W*", w)) for w in found) / max(12, len(found))
+    return _real(text) / max(12, len(text.split()))
+
+
+def _has_text(text: str) -> bool:
+    """In a picture without any text the recognition still sees a few signs: branches, windows, the edge of a cloud."""
+    return _real(text) >= 8 or _real(text) > 0.3 * len(text.split())
 
 
 def _quick(picture: Image.Image, languages: str = "eng", wide: int = 1250) -> str:
@@ -314,8 +324,10 @@ def _add(made: pdf.Pdf, picture: Image.Image, rect: Optional[pdf.Rect], language
     page, text = _page(im, languages, rect is None)
     if _quality(text) < 0.75 and _on_its_head(im):
         im = im.rotate(180)
-        page, _ = _page(im, languages, rect is None)
+        page, text = _page(im, languages, rect is None)
     found, look, *page = page
+    if blank := not _has_text(text):
+        found = []
     if rect is None:                                            # a photo: as big as A4
         wide = 595 if im.width < im.height else 842
         size = wide, wide * im.height / im.width
@@ -326,6 +338,8 @@ def _add(made: pdf.Pdf, picture: Image.Image, rect: Optional[pdf.Rect], language
     with pdf.open(pdf.sheet(look, size, words=words)) as one:
         made.add(one)
     drawn = [tuple(v * k for v in x) for x in page[1]]
+    if blank:
+        return {"lines": [], "drawn": [], "bold": [], "dots": [], "blank": True}
     lines = _tables(words, drawn, [(a * k, b * k) for a, b in page[2]])
     return {"lines": [[round(v, 1) for v in x] for x in lines], "drawn": [[round(v, 1) for v in x] for x in drawn], "bold": _bold(words, page[3], k), "dots": [[round(v * k, 1) for v in x] for x in page[4]]}
 

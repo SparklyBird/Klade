@@ -215,7 +215,7 @@ The model gets the list and the actions that are possible for this job, and pick
 
 **Hide private data.** Codes, accounts, phones and mail addresses are found by their form, names by the words around them and by the model. "Person 1" is the same person everywhere in the file. A PDF page with something to hide becomes a picture with black bars. The other words stay behind it, so they can still be searched and copied, and under the bars there is nothing left. Notes, properties and attached files are not taken over. The finished file is searched once more, also its headers, comments and properties. A name can still be missed, and text inside of pictures is not read, so look through the file before you send it. The first company in the file is "Company 1", and a number never moves to another name. Public offices and the central bank stay.
 
-**With an AI in the cloud.** Hide the names, press "Copy the text" and paste it into the chat. Put the answer into **Names back**: "[Person 1]" becomes the name again. The names are kept only in the list of last files on this computer. They are gone when the hidden file is removed there.
+**With an AI in the cloud.** Hide the names, press "Copy the text" and paste it into the chat. Put the answer into **Names back**: "[Person 1]" becomes the name again. Where the sentence is as before, the name has the same ending as before. The names are kept only in the list of last files on this computer. They are gone when the hidden file is removed there.
 
 Black bars work too, for Word files and text. A bar does not say who was under it, so Klade compares its length and the words around it with the file it was made from. A bar in a sentence that was written anew stays black and is listed.
 

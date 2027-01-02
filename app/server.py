@@ -148,7 +148,7 @@ async def create_job(source: Optional[UploadFile], text: Optional[str], style: O
     if others and not (opts.joined or opts.mode in ("check", "compare", "summarize", "ask", "invoices", "bank", "letters", "paid", "next", "pages", "dates", "match", "receipts", "accounts", "explain", "contract", "form", "names", "balance", "partners", "word", "swap", "digest", "minutes", "join", "stamp")):
         raise HTTPException(422, "Send one file after the other.")
     allowed = CONVERT_EXTS if opts.mode in ("convert", "check", "compare") else HELPER_EXTS.get(opts.mode, config.SOURCE_EXTS)
-    allowed = allowed | (config.PICTURES if opts.mode not in ("letters", "proof", "next", "back", "match", "mail", "swap") else set())
+    allowed = allowed | (config.PICTURES if opts.mode not in ("letters", "proof", "next", "back", "mail", "swap") else set())
     job = Job(id=new_job_id(), workdir=manager.new_workdir(), opts=opts, cfg=cfg, style_key=style_key, closer=opts.mode == "check" and opts.check.closer and has_model(cfg))
     try:
         if before is not None:
@@ -184,17 +184,14 @@ def _model_note(d: dict, n_ctx: int, gpu: Optional[dict]) -> str:
         return "No NVIDIA GPU was found, so it runs on the CPU and is slow."
     if not d["layers"]:
         return ""
-    own = held_here()                                     # the model of this program is no reason to call it slow
-    if says := gguf.crowded(d, n_ctx, gpu, own):
-        return says
+    own = held_here()                                           # what the loaded model takes is free for it
     n = gguf.suggest_gpu_layers(d, n_ctx, gpu["freeMiB"] + own)
     free = f"{(gpu['freeMiB'] + own) / 1024:.1f} GB of graphics memory is free"
     if n < 0:
         return f"It fits on the GPU ({free})."
     if n >= 0.85 * d["layers"]:
         return f"Nearly all of it runs on the GPU: about {n} of {d['layers']} layers ({free})."
-    return (f"It is bigger than your graphics memory ({free}). About {n} of {d['layers']} layers run on the GPU, "
-            "the rest on the CPU, so it is slower.")
+    return f"About {n} of {d['layers']} layers run on the GPU, the rest on the CPU, so it is slower ({free})."
 
 
 def check_model(model_path: str, n_ctx: int = 8192) -> dict:

@@ -22,6 +22,24 @@ _REG = re.compile(r"(?<![\dA-Z,/-])(?<!\d\.)([459]0\d{9})(?![\d/-]|[.,]\d)")
 _NAME = re.compile(r"nosaukum|klient|pircēj|piegādātāj|partner|uzņēmum|firma|\bname|customer|supplier|company|vendor|назван|клиент|поставщик|покупател|контрагент|компани", re.I)
 _FORM = re.compile(r"(?:(?<!\w)(?:SIA|AS|IK|ZS|UAB|AB|OÜ|GmbH|Ltd|LLC|ООО)\b\.?\s*[\"“„«]?[^\W\d_][^\n,;|:()]{1,60}|[^\W\d_][^\n,;|:()]{1,60}?,?\s(?:SIA|AS|UAB|AB|OÜ|GmbH|Ltd\.?|LLC)(?!\w))")
 
+_LABEL = re.compile(r":\s*$|\breģ|numur|\bnr\b|\breg\.?\s?(?:no|nr|code)|regist|\bvat\b|\bpvn\b|адрес|\bрег|\bндс\b|номер", re.I)            # "Reg. No.", and not a name
+
+
+def _firm(text: str) -> str:
+    """The first company with its legal form in a text, or nothing"""
+    for x in text.split("\n"):
+        if (m := _FORM.search(x)) and not _LABEL.search(name := re.split(r"\s+(?=(?:vienot\w*\.?\s)?(?:reģ|reg|рег)\b|\d{6,}|PVN\b|VAT\b)", m[0], maxsplit=1, flags=re.I)[0]):
+            return _clean(name)
+    return ""
+
+
+def _clean(name: str) -> str:
+    """Without what stands around it. Quotation marks stay when both are there: SIA “Morning”"""
+    name = name.strip(" ,;|:–-")
+    if len(re.findall("[\"“”„«»]", name)) % 2:
+        name = re.sub("[\"“”„«»]", "", name)
+    return name[1:-1] if name[:1] in "\"“„«" and name[-1:] in "\"”“»" else name
+
 
 def _numbers(text: str) -> tuple:
     """(VAT number, registration number, whether it is written wrong)"""
@@ -57,8 +75,7 @@ def read(desk: Desk) -> dict:
         for x in text.split("\n"):
             hits = [m.start() for m in _VAT.finditer(x.upper())] + [m.start() for m in _REG.finditer(x)] or ([0] if _ROUGH.search(x.upper()) else [])
             if hits:
-                name = m[0] if (m := _FORM.search(x)) else re.sub(r"[\s,;|:–-]+$", "", x[:min(hits)]) if min(hits) else ""
-                add(name.strip(" ,;|:\"“”„«»"), x)
+                add(_firm(x) or _clean(x[:min(hits)]), x)
     if desk.text:
         lines(desk.text)
     for path, ext, name in desk.files:
@@ -70,9 +87,14 @@ def read(desk: Desk) -> dict:
             c = next((c for c, h in enumerate(t.heads) if _NAME.search(h) and not re.search(r"\bnr\b|numur|kod|code|number|№|номер", h, re.I)), None)
             if c is None:
                 c = next((c for c, k in enumerate(t.columns) if k.kind == "text" and sum(bool(r[c] and re.search(r"[^\W\d_]{3}", r[c].text)) for r in t.body) > len(t.body) / 2), None)
+            named = c is not None and bool(_NAME.search(t.heads[c]))
+            whole = ["\n".join(x.text for x in r if x is not None and x.text) for r in t.body]
             for i, r in enumerate(t.body):
                 if i not in sums:
-                    add(r[c].text if c is not None and r[c] is not None else "", " | ".join(" ".join(x.text.split()) for x in r if x is not None and x.text))
+                    name = r[c].text if c is not None and r[c] is not None else ""
+                    if not named and (not name.strip() or _LABEL.search(name)):                # no list, but a page about one company: its name stands above the number
+                        name = next((n for k in range(i, max(-1, i - 7), -1) if (n := _firm(whole[k]))), "")
+                    add(name, " | ".join(" ".join(x.text.split()) for x in r if x is not None and x.text))
         if len(rows) == before:
             lines("\n".join(p.text for p in content.pieces if p.text))
     if not rows:

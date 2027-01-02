@@ -1495,7 +1495,7 @@ function Back({ job, view, send, busy }) {
             </ul>
           </div>
         )}
-        <p className="note">{view.rows.some((r) => r.label) ? 'Every name comes back in one form, so check the endings of the words.' : 'The bars were matched by the words around them. Look through the file once.'}</p>
+        <p className="note">{view.rows.some((r) => r.label) ? 'Where the sentence is as before, a name comes back as it was. In new sentences check the endings of the words.' : 'The bars were matched by the words around them. Look through the file once.'}</p>
       </div>
       {view.text ? (
         <div>

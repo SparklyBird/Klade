@@ -10,5 +10,7 @@ test-result.*
 test-report/
 test-temp/
 test-report.zip
+my-files-report/
+my-files-report.zip
 report-*.zip
 *.patch

@@ -1,6 +1,7 @@
 """The way back from hide.py: "[Person 1]" or a black bar becomes the name again, after somebody else, or an AI in the cloud, worked on
 the file. The names never left this computer. They are in the list of last files, with the file they were hidden in, and go when that goes.
-A bar does not say whose name it covers. So the words around it and its length are compared with the file it was made from."""
+A bar does not say whose name it covers. So the words around it and its length are compared with the file it was made from. For labels the
+same is done, because a name can stand there in several forms: Jānis, Jānim, SIA “Morning” or just Morning."""
 import re
 from collections import Counter
 from pathlib import Path
@@ -14,18 +15,23 @@ from .hide import LABELS, _Cover, _cover_paragraph
 from .language import Doc
 
 _TOKEN = re.compile(r"\u2588+|\w+")
+_LABELED = re.compile(rf"{LABEL.pattern}|\w+")
 _NEAR = (4, 2, 1)                               # what the first, second and third word beside a bar are worth
 _MOST = 1500                                    # bars that are compared
 
 
 class _Names:
-    """Puts names in the place of their labels and bars. The bars are counted, so the paragraphs have to come in their order."""
+    """Puts names in the place of their labels and bars. Both are counted, so the paragraphs have to come in their order."""
 
-    def __init__(self, names: dict, bars: dict):
-        self.names, self.bars, self.n = names, bars, 0
+    def __init__(self, names: dict, bars: dict, forms: dict = None):
+        self.names, self.bars, self.forms, self.n, self.m = names, bars, forms or {}, 0, 0
 
     def spots(self, text: str) -> list:
-        out = [(m.start(), m.end(), name) for m in LABEL.finditer(text) if (name := self.names.get(" ".join(m[0][1:-1].split()))) is not None]
+        out = []
+        for m in LABEL.finditer(text):
+            if (name := self.names.get(" ".join(m[0][1:-1].split()))) is not None:
+                out.append((m.start(), m.end(), self.forms.get(str(self.m), name)))
+            self.m += 1
         for m in BAR.finditer(text):
             if (name := self.bars.get(str(self.n))) is not None:
                 out.append((m.start(), m.end(), name))
@@ -62,6 +68,13 @@ def _places(text: str) -> list:
     tokens = [(m[0], m.start()) for m in _TOKEN.finditer(text)]
     plain = ["\u2588" if t[0] == "\u2588" else t.lower() for t, _ in tokens]
     return [(len(t), plain[max(0, i - 3):i][::-1], plain[i + 1:i + 4]) for i, (t, _) in enumerate(tokens) if t[0] == "\u2588" and len(t) >= 4][:_MOST]
+
+
+def _labeled(text: str) -> list:
+    """[(label, the words before, the words after)] of every label"""
+    plain = [" ".join(m[0][1:-1].split()) if m[0][0] == "[" else m[0].lower() for m in _LABELED.finditer(text)]
+    marks = [m[0][0] == "[" for m in _LABELED.finditer(text)]
+    return [(t, plain[max(0, i - 3):i][::-1], plain[i + 1:i + 4]) for i, t in enumerate(plain) if marks[i]][:_MOST]
 
 
 def _alike(a: tuple, b: tuple) -> int:
@@ -105,24 +118,46 @@ def _pairs(bars: list, truth: list) -> dict:
     return out
 
 
-def _under(d: dict, desk: Desk, bars: list) -> dict:
-    """{number of the bar: words} from the file of an earlier job"""
+def _covered(d: dict, desk: Desk, style: str, lang: str) -> tuple:
+    """(what was hidden in the file of an earlier job, in the order of the text, and that text as it was then)"""
     if d["source"] is None and not d["text"]:
-        return {}
+        return [], ""
     try:
         word = d["source"] is not None and d["source"].suffix == ".docx"
         parts = _lines(d["source"], desk.folder) if word else [d["text"] or d["source"].read_text("utf-8", "replace")]
     except Exception:                                           # noqa: BLE001 - a file that cannot be read any more knows no names
-        return {}
-    cover, names, hidden = _Cover(d["state"]["items"], "bars", "en"), [], []
+        return [], ""
+    cover, names, hidden = _Cover(d["state"]["items"], style, lang), [], []
     for part in parts:
         at, new = 0, ""
-        for a, b, bar in reversed(cover.spots(part)):
+        for a, b, said in reversed(cover.spots(part)):
             names.append(part[a:b])
-            new, at = new + part[at:a] + bar, b
+            new, at = new + part[at:a] + said, b
         hidden.append(new + part[at:])
-    truth = _places("\n".join(hidden))
+    return names, "\n".join(hidden)
+
+
+def _under(d: dict, desk: Desk, bars: list) -> dict:
+    """{number of the bar: words} from the file of an earlier job"""
+    names, text = _covered(d, desk, "bars", "en")
+    truth = _places(text)
     return {str(i): names[j] for i, j in _pairs(bars, truth).items() if j < len(names)} if len(truth) == min(len(names), _MOST) else {}
+
+
+def _with_forms(desk: Desk, state: dict) -> dict:
+    """The chosen file with {number of the label: the words that stood there}, where they are not the ones of the list"""
+    one = next(k for k in state["known"] if k["id"] == state["key"])
+    here = _labeled(_text(desk))
+    if "forms" in one or not here:
+        return state
+    forms, d = {}, next((d for d in recent.states("hide") if d["id"] == one["id"]), None)
+    if d is not None:
+        lang = next((k for k, words in LABELS.items() if any(x.rsplit(" ", 1)[0] in words for x in one["names"] if x in {h[0] for h in here})), "en")
+        names, text = _covered(d, desk, "labels", lang)
+        truth = _labeled(text)
+        if len(truth) == min(len(names), _MOST):
+            forms = {str(i): said for i, j in _pairs(here, truth).items() if (said := names[j]) != one["names"].get(here[i][0]) and "\n" not in said}
+    return {**state, "known": [{**k, "forms": forms} if k is one else k for k in state["known"]]}
 
 
 def _known(found: Counter, bars: list, desk: Desk) -> list:
@@ -149,14 +184,14 @@ def read(desk: Desk) -> dict:
     if not known:
         raise UserError("Klade does not know the names for this file. They are kept with the hidden file in the list of last files, until it is removed there.")
     around = [" ".join(text[max(0, m.start() - 40):m.end() + 20].split()) for m in list(BAR.finditer(text))[:len(bars)]]
-    return {"found": found.most_common(), "around": around, "known": known, "key": known[0]["id"]}
+    return _with_forms(desk, {"found": found.most_common(), "around": around, "known": known, "key": known[0]["id"]})
 
 
 def build(desk: Desk, state: dict) -> Made:
     path, kind, stem = _source(desk)
     one, n = next(k for k in state["known"] if k["id"] == state["key"]), desk.cache.get("n", 0)
     names, bars = one["names"], one.get("bars", {})
-    put, out, pdf, text = _Names(names, bars), desk.folder / f"back{n}.{kind}", None, ""
+    put, out, pdf, text = _Names(names, bars, one.get("forms")), desk.folder / f"back{n}.{kind}", None, ""
     if kind == "docx":
         doc = Doc(path, desk.folder)
         for p in doc.lines:
@@ -182,5 +217,5 @@ def build(desk: Desk, state: dict) -> Made:
 
 def act(desk: Desk, state: dict, a: dict) -> dict:
     if a["do"] == "key" and any(k["id"] == a.get("key") for k in state["known"]):
-        return {**state, "key": a["key"]}
+        return _with_forms(desk, {**state, "key": a["key"]})
     raise UserError("This is not possible here.")

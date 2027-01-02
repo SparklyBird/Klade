@@ -5,11 +5,9 @@ even on a 15 GB file.
 """
 from __future__ import annotations
 
-import os
 import struct
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 _FIXED = {0: ("<B", 1), 1: ("<b", 1), 2: ("<H", 2), 3: ("<h", 2), 4: ("<I", 4), 5: ("<i", 4),
@@ -177,58 +175,6 @@ def detect_gpu() -> dict | None:
         return {"name": name, "totalMiB": int(float(total)), "freeMiB": int(float(free))}
     except Exception:
         return None
-
-
-# Windows counts the graphics memory of every program. These classes have the same names in every language of Windows.
-_USERS = r"""
-[Console]::OutputEncoding = [Text.Encoding]::UTF8
-$sum = @{}
-Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory -ErrorAction SilentlyContinue | ForEach-Object {
-  if ($_.Name -match 'pid_(\d+)_') { $sum[$matches[1]] = [double]$sum[$matches[1]] + [double]$_.DedicatedUsage } }
-if ($sum.Count -eq 0) { (Get-Counter '\GPU Process Memory(*)\Dedicated Usage' -ErrorAction SilentlyContinue).CounterSamples | ForEach-Object {
-  if ($_.InstanceName -match 'pid_(\d+)_') { $sum[$matches[1]] = [double]$sum[$matches[1]] + [double]$_.CookedValue } } }
-$sum.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 12 | ForEach-Object {
-  $p = Get-Process -Id $_.Key -ErrorAction SilentlyContinue
-  if ($p) { '{0}|{1}|{2}|{3}' -f $_.Key, [long]$_.Value, $p.ProcessName, $p.Description } }
-"""
-_users_seen: list = [0.0, []]
-
-
-def gpu_users(most: int = 3) -> list:
-    """The other programs that hold graphics memory: [(name, MiB)], the largest first. Empty when nobody can tell."""
-    if time.monotonic() - _users_seen[0] < 15 and _users_seen[0]:
-        return _users_seen[1][:most]
-    sums: dict = {}
-    try:
-        if sys.platform == "win32":
-            r = _run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _USERS], timeout=12)
-            rows = [x.split("|", 3) for x in r.stdout.splitlines() if x.count("|") >= 3]
-            rows = [(pid, float(size.replace(",", ".")) / MIB, about.strip() or name) for pid, size, name, about in rows]
-        else:
-            r = _run(["nvidia-smi", "--query-compute-apps=pid,used_memory,process_name", "--format=csv,noheader,nounits"])
-            rows = [(pid.strip(), float(size), Path(name.strip()).name) for pid, size, name in (x.split(",", 2) for x in r.stdout.splitlines() if x.count(",") >= 2)]
-        for pid, size, name in rows:
-            if pid.strip() != str(os.getpid()):
-                sums[name[:40]] = sums.get(name[:40], 0) + size
-    except Exception:                                           # it is only a hint, so it never stops anything
-        sums = {}
-    _users_seen[:] = time.monotonic(), sorted(((n, v) for n, v in sums.items() if v >= 200), key=lambda x: -x[1])
-    return _users_seen[1][:most]
-
-
-def crowded(desc: dict, n_ctx: int, gpu: dict | None, own: float = 0) -> str:
-    """Why a model that would fit does not: a sentence about the other programs. "" when they are not the reason. own: MiB this program holds itself"""
-    total = desc.get("layers")
-    if not gpu or not total:
-        return ""
-    now = suggest_gpu_layers(desc, n_ctx, gpu["freeMiB"] + own)
-    best = suggest_gpu_layers(desc, n_ctx, gpu["totalMiB"] - 1300)      # Windows itself takes about that much
-    now, best = (total if n < 0 else min(n, total) for n in (now, best))
-    if now >= 0.8 * total or best - now < 0.25 * total:
-        return ""
-    held, users = (gpu["totalMiB"] - gpu["freeMiB"] - own) / 1024, gpu_users()
-    most = f" Most of it: {', '.join(f'{n} ({v / 1024:.1f} GB)' for n, v in users)}." if users else ""
-    return f"Other programs hold {held:.1f} of {gpu['totalMiB'] / 1024:.0f} GB of graphics memory, so the AI is slow.{most} Close what you do not need."
 
 
 # ---------- GPU layer suggestion ----------

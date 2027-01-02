@@ -194,7 +194,7 @@ def _one(desk: Desk, path: Path, ext: str, name: str) -> dict:
     if ext == ".pdf":
         with pdf.open(path) as doc:
             flat = "\n".join(p.lined_up() for p in doc)
-    if ext not in (".xlsx", ".xlsm", ".csv"):
+    if ext not in (".xlsx", ".xlsm", ".csv") or kinds.of_text(flat) == "report":         # in a table of a bank a word like "līgums" says nothing
         kinds.refuse(flat, "statement")
     rows = [r for t in read.tables for r in _from_table(t)]
     lines = _from_lines(flat)

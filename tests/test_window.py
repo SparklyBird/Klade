@@ -84,7 +84,7 @@ def test_what_a_model_says_when_it_does_not_work_is_known():
                 texts = said(node.args[0])
             if isinstance(node, ast.Assign) and getattr(node.targets[0], "attr", "") == "blind":
                 texts = said(node.value)
-            if isinstance(node, ast.FunctionDef) and node.name in ("_model_note", "crowded", "check_model", "_too_old_for_pictures"):
+            if isinstance(node, ast.FunctionDef) and node.name in ("_model_note", "check_model", "_too_old_for_pictures"):
                 texts = [t for x in ast.walk(node) for t in (said(x.value) if isinstance(x, ast.Return) and x.value is not None else
                          [t for k, v in zip(x.keys, x.values) if getattr(k, "value", "") == "message" for t in said(v)] if isinstance(x, ast.Dict) else [])]
             missing += [f"{file.name}: {t}" for t in texts if t.strip() and not (known(t.strip()) or known(raw(t)))]

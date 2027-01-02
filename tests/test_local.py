@@ -6,7 +6,6 @@ import os
 import struct
 import sys
 import types
-import warnings
 
 import numpy as np
 import pytest
@@ -17,6 +16,8 @@ from app.llm import LLMError, gguf, local, runtime
 from app.llm.base import LLM, parse_json
 from app.server import check_model
 from app.summarize.pipeline import _chars_per_token
+
+SUGGEST = gguf.suggest_gpu_layers                          # the real one, some tests replace it
 
 
 def _s(x):
@@ -259,64 +260,22 @@ def test_check_model_messages(monkeypatch, tmp_path):
     assert r["exists"] and not r["gguf"] and not r["ready"]
 
 
-# ── somebody else holds the graphics memory ──────────────────────────────────────────────────────
+# ── a game was closed in the meantime ────────────────────────────────────────────────────────────
 GEMMA = {"layers": 48, "sizeBytes": 7_380_000_000, "kv": [(8192, None if i % 6 == 5 else 1536) for i in range(48)]}
 
 
-SUGGEST = gguf.suggest_gpu_layers
-
-
-def card(monkeypatch, free, users=()):
-    monkeypatch.setattr(gguf, "detect_gpu", lambda: {"name": "GPU", "totalMiB": 10240, "freeMiB": free})
-    monkeypatch.setattr(gguf, "gpu_users", lambda most=3: list(users)[:most])
-
-
-def test_who_takes_the_graphics_memory(monkeypatch):
-    card(monkeypatch, 2700, [("Some Game", 5222), ("Browser", 700)])
-    says = gguf.crowded(GEMMA, 8192, gguf.detect_gpu())
-    assert says == "Other programs hold 7.4 of 10 GB of graphics memory, so the AI is slow. Most of it: Some Game (5.1 GB), Browser (0.7 GB). Close what you do not need."
-    card(monkeypatch, 2700)
-    assert "Most of it" not in gguf.crowded(GEMMA, 8192, gguf.detect_gpu())
-    for free, own in ((8900, 0), (8000, 0), (1500, 7400)):       # enough, nearly enough, or it is Klade itself
-        card(monkeypatch, free)
-        assert gguf.crowded(GEMMA, 8192, gguf.detect_gpu(), own) == "", (free, own)
-    card(monkeypatch, 2700)
-    assert gguf.crowded({**GEMMA, "sizeBytes": 40_000_000_000}, 8192, gguf.detect_gpu()) == ""         # it would never fit, so nobody is to blame
-    assert gguf.crowded(GEMMA, 8192, None) == "" and gguf.crowded({**GEMMA, "layers": None}, 8192, gguf.detect_gpu()) == ""
-
-
-def test_the_programs_are_read_from_what_windows_says(monkeypatch):
-    real = gguf.gpu_users
-    for system, told, wanted in (("win32", f"11|5476083302|game|Some Game\r\n12|300000000,5|chrome|\r\n12b|299999999|chrome|\r\n{os.getpid()}|7000000000|python|Python\r\n13|1000|x|y\r\nnonsense", [("Some Game", 5222), ("chrome", 572)]),
-                                 ("linux", f"11, 5222, /usr/bin/game\n{os.getpid()}, 7000, python\n", [("game", 5222)]), ("win32", "a|b|c|d", []), ("win32", "", [])):
-        gguf._users_seen[:] = 0.0, []
-        monkeypatch.setattr(gguf.sys, "platform", system)
-        monkeypatch.setattr(gguf, "_run", lambda cmd, timeout=3, told=told: types.SimpleNamespace(stdout=told, returncode=0))
-        assert [(n, round(v)) for n, v in real()] == wanted
-    gguf._users_seen[:] = 0.0, []
-
-
-def test_the_real_question_never_fails():
-    gguf._users_seen[:] = 0.0, []
-    assert all(isinstance(n, str) and v >= 200 for n, v in gguf.gpu_users())
-    if sys.platform == "win32":                                 # the words of the question are right: no error comes back
-        r = gguf._run(["powershell", "-NoProfile", "-NonInteractive", "-Command", gguf._USERS], timeout=60)
-        if r.stderr.strip():
-            warnings.warn(f"PowerShell says: {r.stderr[:300]}", stacklevel=1)
-        assert all(x.count("|") >= 3 for x in r.stdout.splitlines() if x.strip()), r.stdout
-
-
 def test_a_slow_model_is_loaded_again_when_there_is_room(fake_llama, monkeypatch, tmp_path):
-    path = str(write_gguf(tmp_path / "m.gguf"))
+    path, suggest = str(write_gguf(tmp_path / "m.gguf")), SUGGEST
     monkeypatch.setattr(gguf, "describe_model", lambda p: {**GEMMA, "arch": "gemma", "name": "G", "trainCtx": None})
-    monkeypatch.setattr(gguf, "suggest_gpu_layers", lambda *a: 47 if SUGGEST(*a) < 0 else SUGGEST(*a))       # the stand-in knows no "all"
-    card(monkeypatch, 2700, [("Some Game", 5222)])
+    monkeypatch.setattr(gguf, "suggest_gpu_layers", lambda *a: 47 if suggest(*a) < 0 else suggest(*a))       # the stand-in knows no "all"
+    room = [2700]
+    monkeypatch.setattr(gguf, "detect_gpu", lambda: {"name": "GPU", "totalMiB": 10240, "freeMiB": room[0] - local.held_here()})
     slow = local.LocalLLM(path)
-    assert "Some Game (5.1 GB)" in slow.slow and 0 < fake_llama.loads[-1] < 20 and 1000 < local.held_here() < 2700
+    assert 0 < fake_llama.loads[-1] < 20 and 1000 < local.held_here() < 2700
     assert local.LocalLLM(path)._llm is slow._llm and len(fake_llama.loads) == 1                # nothing has changed
-    monkeypatch.setattr(gguf, "detect_gpu", lambda: {"name": "GPU", "totalMiB": 10240, "freeMiB": 9000 - local.held_here()})        # the game is closed, Klade itself still holds its part
+    room[0] = 9000
     quick = local.LocalLLM(path)
-    assert quick.slow == "" and fake_llama.loads[-1] == 47 and fake_llama.closed == 1 and len(local._CACHE) == 1
+    assert fake_llama.loads[-1] == 47 and fake_llama.closed == 1 and len(local._CACHE) == 1
     assert slow._awake() is quick._llm                          # a job that has the old one goes on with the new one
     assert local.LocalLLM(path)._llm is quick._llm and len(fake_llama.loads) == 2
 

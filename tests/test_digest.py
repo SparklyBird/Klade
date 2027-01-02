@@ -202,20 +202,6 @@ def test_a_comma_before_ka(text, right):
     assert minutes._commas(text, "") == right
 
 
-def test_why_the_model_is_slow_stands_on_the_page(client, monkeypatch):  # noqa: F811
-    from app import jobs
-    with_model(monkeypatch, lambda system, user: {"title": "Sapulce", "topics": [{"name": "Jumts", "text": "Jumts tek."}]})
-    build = jobs.build_llm
-    for why in ("Other programs hold 7.4 of 10 GB of graphics memory, so the AI is slow. Close what you do not need.", ""):
-        def slow(cfg, why=why):
-            llm = build(cfg)
-            llm.slow = why
-            return llm
-        monkeypatch.setattr(jobs, "build_llm", slow)
-        s = run(client, "minutes", text=SHORT_NOTES)
-        assert s["slow"] == why and (why in s["warnings"]) == bool(why)
-
-
 def test_a_year_with_a_full_stop_does_not_end_the_sentence(client, monkeypatch, tmp_path):  # noqa: F811
     """The short text ended with "un vidējais darbinieku skaits 2025.", because every year counted as the end of a sentence."""
     import annual_report
