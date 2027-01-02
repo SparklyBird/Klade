@@ -1303,6 +1303,10 @@
   "Kā stila failam ({x})",
   "Как у файла стиля ({x})"
  ],
+ "Follows the style file ({x}).": [
+  "Kā stila failam ({x}).",
+  "Как у файла стиля ({x})."
+ ],
  "Auto": [
   "Automātiski",
   "Авто"
@@ -11769,6 +11773,22 @@
  "This looks like an annual report, not like a receipt.": [
   "Tas izskatās pēc gada pārskata, nevis pēc čeka.",
   "Это похоже на годовой отчёт, а не на чек."
+ ],
+ "No text layer found. Scanned PDFs need OCR first.": [
+  "Teksta šajā failā nav, tikai attēli.",
+  "Текста в файле нет, только картинки."
+ ],
+ "No JSON data supplied: template variables were rendered empty.": [
+  "Datu nav, tāpēc veidnes mainīgie palika tukši.",
+  "Данных нет, поэтому переменные шаблона остались пустыми."
+ ],
+ "Slide planning failed ({t}); slides were grouped by topic instead.": [
+  "Slaidu plāns neizdevās ({t}), tāpēc slaidi sakārtoti pēc tēmām.",
+  "План слайдов не получился ({t}), поэтому слайды сгруппированы по темам."
+ ],
+ "Part {n} was skipped: {t}": [
+  "{n}. daļa izlaista: {t}",
+  "Часть {n} пропущена: {t}"
  ],
  "A total does not add up": [
   "Summa nesakrīt",

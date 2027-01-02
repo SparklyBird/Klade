@@ -59,7 +59,7 @@ export default function Joined({ job, view, send, busy }) {
             {view.columns.map((c, i) => (
               <li key={i} data-off={c.off || undefined}>
                 <div>
-                  <Tick on={!c.off} busy={busy} label={c.name} onChange={() => send({ do: 'column', n: i })} />
+                  <Tick on={!c.off} busy={busy} label={c.name} own onChange={() => send({ do: 'column', n: i })} />
                   <Line value={c.name} busy={busy} label="Name of the column" onSave={(text) => send({ do: 'name', n: i, text })} />
                   {c.in < view.on && <small data-few>{`in ${c.in} of ${view.on}`}</small>}
                   <button type="button" className="icon-btn" aria-expanded={open === i} aria-label={`Where it comes from: ${c.name}`} title="Where it comes from" onClick={() => setOpen(open === i ? null : i)}>

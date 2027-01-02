@@ -83,13 +83,15 @@ function useClicked(value, busy) {
   return [clicked === null ? value : clicked, setClicked]
 }
 
-export function Tick({ on, busy, onChange, label }) {
+export function Tick({ on, busy, onChange, label, own }) {
+  // own: the label is a word of the user
   const [shown, click] = useClicked(on, busy)
   return (
     <input
       type="checkbox"
       checked={shown}
       disabled={busy}
+      translate={own ? 'no' : undefined}
       aria-label={label}
       onChange={() => {
         click(!on)

@@ -88,6 +88,11 @@ function look(text) {
     const m = p.find.exec(text)
     if (m) return filled(p.words, Object.fromEntries(p.names.map((name, i) => [name, m[i + 1]])))
   }
+  const file = /^([^\n]{1,200}\.[A-Za-z0-9]{2,5}): (.+)$/s.exec(text) // of several files: "Report.docx: One total ..."
+  if (file) {
+    const rest = look(file[2])
+    if (rest !== null) return `${file[1]}: ${rest}`
+  }
   if (/^[^.!?]*[a-z]\.$/.test(text)) {
     const plain = look(text.slice(0, -1)) // a list of short texts that ends like a sentence
     return plain === null ? null : `${plain}.`

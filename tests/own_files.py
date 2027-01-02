@@ -131,6 +131,7 @@ class Own:
     def __init__(self, r: Report, walk, files: dict, examples: Path, ai: bool, office: bool, limit=LONG):
         self.limit = limit
         self.r, self.w, self.files, self.examples, self.ai, self.office = r, walk, files, examples, ai, office
+        self.untold = set()
         self.page, self.texts, self.opened = walk.page, {n: text_of(f) for n, f in files.items()}, set()
         self.said = open(OUT / "results.txt", "w", encoding="utf-8")
         self.saved = Path(tempfile.mkdtemp(prefix="klade_own_"))
@@ -237,6 +238,12 @@ class Own:
             self.w.rest(200)
             self.w.place = f"{title}, {size[0]}x{size[1]}"
             self.w.report(self.page.evaluate(self.w.look, {"quick": False}))
+        if self.w.lang != "en" and what != "chat":
+            from walk import SAME
+            for x in self.page.evaluate("[...window.untranslated]"):
+                if not SAME.match(x.strip()) and x not in self.untold:
+                    self.untold.add(x)
+                    self.w.note(f"not translated: {x.strip()[:160]!r}")
         self.page.screenshot(path=OUT / "pictures" / f"{self.n:03d} {re.sub(r'[^A-Za-z0-9-]+', ' ', title)[:50].strip()} {what}.jpg", type="jpeg", quality=60)
 
     def tabs(self, title: str):
